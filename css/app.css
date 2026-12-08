@@ -293,6 +293,21 @@ table.ro td { white-space: nowrap; }
 .karsilama .secim:hover { border-color: var(--turuncu); }
 .karsilama .secim b { display: block; font-size: 15px; margin: 8px 0 4px; color: var(--lacivert); }
 .karsilama .secim .ik { font-size: 26px; }
+.karsilama .secim.vurgu { border-color: var(--turuncu); }
+
+/* ---------- ana ekrana ekle (telefona kurulum) ---------- */
+.kurulum-serit { display: flex; align-items: center; gap: 10px; background: var(--kart); border: 1px solid var(--cizgi, #d3c9b4); border-left: 4px solid var(--turuncu); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+.kurulum-serit .ik { font-size: 24px; }
+.kurulum-serit > div { flex: 1; min-width: 0; }
+.kurulum-serit b { display: block; }
+.kurulum-serit .soluk { font-size: 13px; }
+.kurulum { max-width: 480px; }
+.kurulum .adimlar { padding-left: 22px; line-height: 1.75; margin: 10px 0; }
+.kurulum .adimlar li { margin-bottom: 10px; }
+.kurulum .adimlar .btn { margin-top: 6px; }
+.kurulum .tus { display: inline-flex; align-items: center; gap: 4px; padding: 0 7px; border: 1px solid var(--cizgi, #d3c9b4); border-radius: 6px; background: var(--kart); font-weight: 600; white-space: nowrap; line-height: 1.6; }
+.kurulum .tus svg { width: 16px; height: 16px; }
+.kurulum .tus-sar { white-space: nowrap; }
 
 /* ---------- liste ---------- */
 .liste { list-style: none; margin: 0; padding: 0; }
