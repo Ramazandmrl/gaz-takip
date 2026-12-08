@@ -56,6 +56,8 @@
     const once = konut.concat(['kademe1', 'Kademe2'].filter((x) => l.includes(x)));
     return once.concat(l.filter((x) => !once.includes(x)));
   }
+  g.kademeSirasi = kademeSirasi;
+  g.kademeAd = kademeAd;
   /** Hep gösterilen (kaldırılamayan) kademe: Konut */
   const sabitKademe = (tum) => tum.find((x) => /^konut$/i.test(x.trim())) || tum.find((x) => /^konut/i.test(x)) || null;
   const lokasyonlar = () => (GT.S.ana.lokasyonlar || []).filter((l) => l.aktif !== false);
