@@ -102,6 +102,7 @@
       const kilit = app.durumKilitli(ay);
       app.baslik(kap, 'Ödemeler', `${u.ayAd(ay)} alışları · ödeme ayı ${u.ayAd(u.ayKaydir(ay, (GT.S.ana.ayarlar.odemeAyKaydir ?? 1)))} · ${tk.map((t) => `${u.tarih(t.tarih)} %${Math.round(t.oran * 100)}`).join(', ')}`, [
         { yazi: '✔ Toplu ödendi işaretle', tip: 'ana', tik: () => topluIsaretle(ay, yenile) },
+        { yazi: '📄 Rapor', ipucu: 'Yönetici özeti ve aylık rapor: neden değişti, şirket ve tedarikçi tabloları, yazdır / PDF', tik: () => app.git('rapor') },
         { yazi: '⬇ Excel', tik: () => excel(ay) },
       ]);
       // özetler
