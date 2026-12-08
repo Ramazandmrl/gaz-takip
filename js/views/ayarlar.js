@@ -28,34 +28,33 @@
         <button class="btn ana kaydet">Kaydet ve bağlan</button>
         <button class="btn senk" ${GT.gh.ayarli() ? '' : 'disabled'}>⟳ Şimdi senkronize et</button>
         <button class="btn kaldir" ${GT.gh.ayarli() ? '' : 'disabled'}>Bağlantıyı kaldır</button>
+        <button class="btn telefon" ${GT.gh.ayarli() ? '' : 'disabled'} title="Bu bağlantıyı telefona QR kodla aktarın: token yazmak gerekmez">📱 Telefona bağla (QR)</button>
       </div>
       <details style="margin-top:14px"><summary><b>Kurulum adımları</b></summary><ol class="kucuk" style="line-height:1.7">
         <li>GitHub'da <b>özel (private)</b> bir depo oluşturun (örn. <i>gaz-takip-veri</i>). Veriler yalnızca bu depoda tutulur.</li>
         <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained token</a> oluşturun: <i>Repository access → Only select repositories →</i> veri deposu; <i>Permissions → Contents: Read and write</i>. Süreyi ihtiyacınıza göre seçin.</li>
         <li>Token'ı bu sayfaya yapıştırıp "Kaydet ve bağlan"a basın. Token yalnızca bu cihazın tarayıcısında saklanır, başka yere gönderilmez (yalnızca api.github.com).</li>
-        <li>Telefonda programı açın, aynı bilgileri girin: veriler otomatik iner. Her değişiklik birkaç saniye içinde GitHub'a commit olarak kaydedilir; geçmiş sürümler aşağıdan geri alınabilir.</li>
+        <li>Telefon için: bilgisayarda <b>📱 Telefona bağla (QR)</b> düğmesine basıp kodu telefonun kamerasıyla okutun; program telefonda açılır ve bağlanır, veriler otomatik iner. Her değişiklik birkaç saniye içinde GitHub'a commit olarak kaydedilir; geçmiş sürümler aşağıdan geri alınabilir.</li>
       </ol></details></div>`);
     k.querySelector('.kaydet').onclick = async () => {
       const v = (n) => k.querySelector(`[name=${n}]`).value.trim();
       const yeni = { owner: v('owner'), repo: v('repo'), branch: v('branch') || 'main', token: v('token') || a.token || '' };
       if (!yeni.owner || !yeni.repo || !yeni.token) { u.toast('Kullanıcı, depo ve token gerekli', 'hata'); return; }
       if (v('cihaz')) localStorage.setItem('gt.cihaz', v('cihaz'));
-      const eski = GT.gh.ayar();
-      GT.gh.ayarKaydet(yeni);
-      try {
-        const t = await GT.gh.test();
-        if (!t.izin.push) throw new Error('Token bu depoya yazma iznine sahip değil (Contents: Read and write gerekli).');
-        if (!t.ozel && !(await u.onay(`"${t.ad}" deposu HERKESE AÇIK (public). Şirket verileri herkes tarafından görülebilir!\nYine de bu depoyu kullanmak istiyor musunuz? (Önerilen: depoyu Private yapın.)`, { baslik: 'Dikkat: açık depo', evet: 'Yine de kullan', tehlike: true }))) { if (eski) GT.gh.ayarKaydet(eski); else GT.gh.ayarSil(); GT.app.ciz(); return; }
-        if (t.varsayilanDal && !v('branch')) { yeni.branch = t.varsayilanDal; GT.gh.ayarKaydet(yeni); }
-        u.toast(`Bağlandı: ${t.ad}`, 'ok');
-      } catch (e) {
-        if (eski) GT.gh.ayarKaydet(eski); else GT.gh.ayarSil();
-        u.bilgi('Bağlanılamadı: ' + e.message, 'GitHub');
-        return;
-      }
-      await GT.sync.calistir();
+      await GT.baglan.kur(yeni, { dalBos: !v('branch') });
       GT.app.ciz();
     };
+    // QR'daki bağlantı adresi token kutusuna yapıştırılırsa alanlar kendiliğinden dolar
+    k.querySelector('[name=token]').addEventListener('input', (e) => {
+      const b = GT.baglan.coz(e.target.value);
+      if (!b) return;
+      k.querySelector('[name=owner]').value = b.owner;
+      k.querySelector('[name=repo]').value = b.repo;
+      k.querySelector('[name=branch]').value = b.branch;
+      e.target.value = b.token;
+      u.toast('Bağlantı bilgileri dolduruldu: "Kaydet ve bağlan"a basın', 'ok');
+    });
+    k.querySelector('.telefon').onclick = () => GT.baglan.qrGoster();
     k.querySelector('.senk').onclick = async () => { await GT.sync.calistir(); GT.app.ciz(); };
     k.querySelector('.kaldir').onclick = async () => {
       if (!(await u.onay('GitHub bağlantısı bu cihazdan kaldırılsın mı? Veriler bu cihazda ve GitHub\'da kalır.'))) return;
@@ -217,7 +216,7 @@
     const boyut = Math.round(JSON.stringify(GT.store.yedekNesnesi()).length / 1024);
     const k = u.el(`<div class="kart"><h3>📱 Bu cihaz</h3>
       <p>${dosyalar.length} veri dosyası · yaklaşık ${u.fmt0(boyut)} KB · ${GT.store.kirliSayisi()} dosya gönderilmeyi bekliyor.</p>
-      <p class="soluk kucuk">Telefona kurmak için: programın internet adresini telefonda açın → tarayıcı menüsü → <b>Ana ekrana ekle</b>. Masaüstünde "Gaz Takip Programı" kısayolu ile açılır.</p>
+      <p class="soluk kucuk">Telefona kurmak için: yukarıdaki <b>📱 Telefona bağla (QR)</b> kodunu telefonun kamerasıyla okutun → program açılıp bağlanınca tarayıcı menüsü → <b>Ana ekrana ekle</b>. Masaüstünde "Gaz Takip Programı" kısayolu ile açılır.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn tehlike sil">Bu cihazdaki verileri sil</button></div></div>`);
     k.querySelector('.sil').onclick = async () => {
       const kirli = GT.store.kirliSayisi();
