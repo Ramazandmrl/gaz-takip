@@ -18,19 +18,9 @@
   const ok = (v) => typeof v === 'number' && isFinite(v);
 
   function uyarilar(ay) {
-    const h = GT.h, S = GT.S, l = [];
-    const ka = h.tufeKaynakAy(ay);
-    if (h.tufeUygulanan(ay) === null) l.push({ tip: 'kirmizi', m: `${u.ayAd(ka)} TÜFE endeksi girilmemiş; ${u.ayAd(ay)} hizmet bedelleri artışsız hesaplanıyor.`, git: 'tufe' });
-    const d = S.donem[ay];
-    const fiyatVar = d && d.botasFiyat && Object.keys(d.botasFiyat).length;
-    if (!fiyatVar) {
-      const k = (S.ana.kategoriler || [])[0];
-      const kaynak = k ? h.botasFiyat(ay, k.ad).kaynak : null;
-      l.push({ tip: '', m: `Bu ay için Botaş birim fiyatı girilmedi; ${kaynak ? u.ayAd(kaynak) + ' fiyatları' : 'önceki fiyatlar'} kullanılıyor.`, git: 'fiyatlar' });
-    }
-    const eksik = h.sirketler().filter((s) => !(d && d.botas && d.botas[s.ad] && (d.botas[s.ad].donem || []).some((x) => x.s1 || x.s2)));
-    if (eksik.length) l.push({ tip: '', m: `Botaş miktarı girilmemiş şirketler: ${eksik.map((s) => s.ad).join(', ')}`, git: 'botas' });
-    // ödenmemiş revize kaydı sayısı ana sayfada gösterilmez (kullanıcı istemedi; Revize sayfasında var)
+    // veri kontrolünün hata ve uyarıları (GT.kontrol); bilgi seviyesi ve ödenmemiş revize sayısı ana sayfada gösterilmez
+    // (kullanıcı ana sayfayı sade istedi; tam liste "Veri Kontrolü" penceresinde)
+    const l = GT.kontrol.onemli(ay).map((b) => ({ tip: b.sev === 'hata' ? 'kirmizi' : '', m: b.m, git: b.git }));
     if (!GT.gh.ayarli()) l.push({ tip: 'mavi', m: 'GitHub yedeklemesi kurulmadı: veriler yalnızca bu cihazda. Telefondan erişim ve yedek için kurun.', git: 'ayarlar' });
     else if (GT.sync.durum === 'hata') l.push({ tip: 'kirmizi', m: 'Son senkron başarısız: ' + GT.sync.mesaj, git: 'ayarlar' });
     return l;
@@ -1252,6 +1242,9 @@
     const d = u.el(`<details class="uyari-ozet ${ciddi ? 'kirmizi' : ''}"><summary>⚠ ${uy.length} uyarı <span class="soluk">${u.esc(uy[0].m.slice(0, 70))}${uy[0].m.length > 70 ? '…' : ''}</span></summary><div class="uyarilar"></div></details>`);
     const k = d.querySelector('.uyarilar');
     uy.forEach((x) => { const e = u.el(`<div class="uyari-kutu ${x.tip}" style="cursor:pointer">${u.esc(x.m)} <u>Git →</u></div>`); e.onclick = () => GT.app.git(x.git); k.appendChild(e); });
+    const tum = u.el('<button type="button" class="btn kucuk">🔎 Tüm kontroller</button>');
+    tum.onclick = () => GT.kontrol.ac(ay);
+    k.appendChild(tum);
     return d;
   }
 
@@ -1266,6 +1259,7 @@
       const kp = kapanis(ay), yz = Math.round(kp.oran * 100);
       // ödeme işaretleme düğmesi ana sayfada yok (kullanıcı istemedi; Ödemeler sayfasında)
       app.baslik(kap, GT.ozet.baslik(), null, [
+        yil ? null : { yazi: '📄 Rapor', ipucu: 'Yönetici özeti ve aylık rapor: neden değişti, şirket ve tedarikçi tabloları, yazdır / PDF', tik: () => app.git('rapor') },
         yil ? null : { html: `<span class="mini-halka" style="--o:${yz}%"></span>Kapanış %${yz}`, ipucu: `Kapanış takip listesi · ${kp.dolu}/${kp.toplam} adım`, tik: () => app.popupAc('takip') },
         { yazi: '＋ Yeni ay aç', tik: () => app.yeniAy() },
       ]);
