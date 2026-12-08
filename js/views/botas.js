@@ -217,7 +217,7 @@
     ayBagli: true,
     ciz(kap, ay) {
       const app = GT.app, dr = durum();
-      app.baslik(kap, 'Botaş alışları', `${u.ayAd(ay)} · ${fiyatNotu(ay)}`, [{ yazi: '⬇ Excel', tik: () => excel(ay) }]);
+      app.baslik(kap, 'Botaş alışları', `${u.ayAd(ay)} · ${fiyatNotu(ay)}`, [GT.kontrol.dugme(ay), { yazi: '⬇ Excel', tik: () => excel(ay) }]);
       kap.appendChild(sirketSeridi(dr.sekme === 'sirket' ? dr.sirket : null, (ad) => { dr.sirket = ad; dr.sekme = 'sirket'; app.ciz(); }));
       const sek = u.el(`<div class="sekmeler">
         <button data-s="toplu">Toplu giriş · Dönem Ft</button><button data-s="topluRev">Toplu giriş · Revize</button><button data-s="sirket">Şirket detayı</button></div>`);
