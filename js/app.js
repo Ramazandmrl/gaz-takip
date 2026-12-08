@@ -9,15 +9,18 @@
     { ad: 'panel', yazi: 'Ana Sayfa', ik: '🏠', mobil: true },
     { ad: 'odemeler', yazi: 'Ödemeler', ik: '💳', mobil: true },
     { ad: 'botas', yazi: 'Botaş Alışları', kisa: 'Botaş', ik: '🔥', mobil: true },
-    { ad: 'cng', yazi: 'LNG / CNG', ik: '🚚', mobil: true },
-    { ad: 'analiz', yazi: 'Fiyat–Miktar Etkisi', kisa: 'Etki analizi', ik: '🧮', grup: 'Takip' },
-    { ad: 'revize', yazi: 'Revize Kayıtları', kisa: 'Revize', ik: '✏️', grup: 'Takip' },
-    { ad: 'fiyatlar', yazi: 'Fiyatlar & TÜFE', kisa: 'Fiyat/TÜFE', ik: '📈', grup: 'Takip' },
-    { ad: 'icmal', yazi: 'İcmal', ik: '📊', grup: 'Takip' },
+    { ad: 'cng', yazi: 'LNG / CNG Alışları', kisa: 'LNG / CNG', ik: '🚚', mobil: true },
+    { ad: 'revize', yazi: 'Revize', ik: '✏️' },
+    { ad: 'kayit', yazi: 'Kayıt', kisa: 'Kayıt (İcmal)', ik: '📊', ipucu: 'İcmal: alış ve maliyet özeti, fatura giriş tablosu' },
     { ad: 'takip', yazi: 'Kapanış Takip', kisa: 'Kapanış', ik: '✅', grup: 'Takip', popup: true },
-    { ad: 'tanimlar', yazi: 'Tanımlar & Giriş', kisa: 'Tanımlar', ik: '🗂️', grup: 'Sistem' },
+    // Fiyat–Miktar Etkisi menüden kaldırıldı (kullanıcı istedi; sayfa #/analiz adresiyle hâlâ açılır)
+    { ad: 'fiyatlar', yazi: 'Fiyatlar', ik: '📈', grup: 'Tanımlar & Giriş', ipucu: 'Botaş birim fiyatları ve LNG/CNG hizmet birim fiyatları' },
+    { ad: 'tufe', yazi: 'TÜFE', ik: '📉', grup: 'Tanımlar & Giriş', ipucu: 'TÜFE endeksleri ve hizmet bedeline uygulanan değişim (n-2)' },
+    { ad: 'tanimlar', yazi: 'Tanımlar', ik: '🗂️', grup: 'Tanımlar & Giriş', ipucu: 'Kullanıcılar, şirketler, tedarikçiler, lokasyonlar ve hesap ayarları' },
     { ad: 'ayarlar', yazi: 'Ayarlar & Yedek', kisa: 'Ayarlar', ik: '⚙️', grup: 'Sistem' },
   ];
+  /** Eski adresler: İcmal artık "Kayıt" içinde */
+  const ESKI_ADRES = { icmal: 'kayit' };
 
   const app = (GT.app = {
     ay: null,
@@ -85,7 +88,7 @@
   app.yetkiIste = async function (neden) {
     const yetkililer = app.kullanicilar().filter((k) => k.rol === 'yetkili');
     if (!yetkililer.length) {
-      return u.onay(`${neden}?\n\nNot: "Tanımlar & Giriş › 🔐 Sisteme giriş" bölümünden yetkili kullanıcı ve PIN tanımlarsanız bu işlem için PIN sorulur.`, { baslik: 'Yetkili işlemi', evet: 'Evet, aç' });
+      return u.onay(`${neden}?\n\nNot: "Tanımlar › 🔐 Sisteme giriş" bölümünden yetkili kullanıcı ve PIN tanımlarsanız bu işlem için PIN sorulur.`, { baslik: 'Yetkili işlemi', evet: 'Evet, aç' });
     }
     const simdi = app.kullanici();
     const ic = u.el(`<div><p>${u.esc(neden)}? Bu işlem için yetkili kullanıcının PIN'i gerekir.</p><div class="form">
@@ -277,7 +280,7 @@
     let grup = '';
     for (const m of MENU) {
       if ((m.grup || '') !== grup) { grup = m.grup || ''; h += `<div class="baslik">${u.esc(grup)}</div>`; }
-      h += `<a href="#/${m.ad}" data-s="${m.ad}"><span class="ik">${m.ik}</span>${u.esc(m.yazi)}</a>`;
+      h += `<a href="#/${m.ad}" data-s="${m.ad}"${m.ipucu ? ` title="${u.esc(m.ipucu)}"` : ''}><span class="ik">${m.ik}</span>${u.esc(m.yazi)}</a>`;
     }
     h += `<div class="alt-bilgi">Ödeme planı: ayın <b>18</b>'inde %70, <b>25</b>'inde %30.<br>TÜFE: n-2 ayın değişimi hizmet bedeline uygulanır.</div>`;
     u.$('#yanMenu').innerHTML = h;
@@ -314,6 +317,7 @@
     const kaydir = window.scrollY;
     try {
       kap.innerHTML = '';
+      kap.dataset.sayfa = app.sayfa; // sayfaya özel görünüm (örn. ana sayfada küçük tablolar)
       s.ciz(kap, app.ay);
       if (app.sayfa === 'panel') GT.kurulum.serit(kap);
     } catch (e) {
@@ -348,7 +352,8 @@
   }
   app.popupAc = popupAc;
   function rota() {
-    const h = (location.hash || '').replace(/^#\/?/, '').split('?')[0];
+    let h = (location.hash || '').replace(/^#\/?/, '').split('?')[0];
+    if (ESKI_ADRES[h]) { h = ESKI_ADRES[h]; history.replaceState(null, '', '#/' + h); }
     const m = MENU.find((x) => x.ad === h);
     if (m && m.popup) {
       history.replaceState(null, '', '#/' + (app.sayfa && app.sayfa !== h ? app.sayfa : 'panel'));
@@ -472,7 +477,7 @@
       inp.value = kayit && kayit.endeks ? u.fmt(kayit.endeks, 2) : '';
       const onceki = u.ayKaydir(ka, -1);
       icerik.querySelector('.tufeBilgi').innerHTML = `${u.ayAd(ay)} hizmet bedeli = ${u.ayAd(u.ayKaydir(ay, -1))} hizmet bedeli × (1 + <b>${u.ayAd(ka)}</b> TÜFE değişimi).<br>`
-        + (kayit ? `Kayıtlı ${u.ayAd(ka)} TÜFE değişimi: <b>${u.fmtYuzde(GT.h.tufeDegisim(ka))}</b>` : `${u.ayAd(ka)} TÜFE endeksi henüz girilmemiş (değişim ${u.ayAd(onceki)} endeksine göre hesaplanır). Şimdi girebilir ya da daha sonra "Fiyatlar & TÜFE" sayfasından ekleyebilirsiniz.`);
+        + (kayit ? `Kayıtlı ${u.ayAd(ka)} TÜFE değişimi: <b>${u.fmtYuzde(GT.h.tufeDegisim(ka))}</b>` : `${u.ayAd(ka)} TÜFE endeksi henüz girilmemiş (değişim ${u.ayAd(onceki)} endeksine göre hesaplanır). Şimdi girebilir ya da daha sonra "TÜFE" sayfasından ekleyebilirsiniz.`);
     };
     const sonuc = await u.modal({
       baslik: 'Yeni ay aç', icerik,
