@@ -515,7 +515,7 @@
       <h1>Gaz Takip Programı'na hoş geldiniz</h1>
       <p class="soluk">Bu cihazda henüz veri yok. Nasıl başlamak istersiniz?</p>
       <div class="secimler">
-        <div class="secim" data-s="github"><span class="ik">☁️</span><b>GitHub'daki verilerimi getir</b><span class="soluk">Telefon veya ikinci bilgisayar için: GitHub bağlantısını kurun, veriler otomatik iner.</span></div>
+        <div class="secim" data-s="github"><span class="ik">☁️</span><b>GitHub'daki verilerimi getir</b><span class="soluk">Telefon veya ikinci bilgisayar için: bilgisayardaki <i>Ayarlar → 📱 Telefona bağla</i> QR kodunu kamerayla okutun ya da GitHub bağlantısını burada kurun.</span></div>
         <div class="secim" data-s="excel"><span class="ik">📊</span><b>Excel verisini yükle</b><span class="soluk">Gaz Karşılık çalışma kitabından aktarılan tüm şirket, ay ve ödeme verileri (tek tık).</span></div>
         <div class="secim" data-s="dosya"><span class="ik">📥</span><b>Başlangıç verisini / yedeği yükle</b><span class="soluk">Excel'den aktarılan <i>baslangic-verisi.json</i> veya indirdiğiniz yedek dosyası.</span></div>
         <div class="secim" data-s="bos"><span class="ik">✨</span><b>Boş başla</b><span class="soluk">Şirket, tedarikçi ve lokasyonları "Tanımlar" sayfasından kendiniz girin.</span></div>
@@ -600,7 +600,14 @@
   // ---------------- başlangıç ----------------
   async function basla() {
     menuCiz();
+    // telefona bağlama QR'ından açıldıysa bağlantıyı al ve adresten hemen sil
+    const qrBaglanti = GT.baglan.adrestenAl();
     try { await GT.store.yukle(); } catch (e) { u.$('#icerik').innerHTML = `<div class="uyari-kutu kirmizi">Yerel veri deposu açılamadı: ${u.esc(e.message)}</div>`; return; }
+    let qrKuruldu = false; // kurulduysa veriler zaten indi: açılıştaki ikinci senkron gereksiz
+    if (qrBaglanti) {
+      u.$('#icerik').innerHTML = '<div class="yukleniyor">GitHub bağlantısı kuruluyor…</div>';
+      qrKuruldu = await GT.baglan.uygula(qrBaglanti);
+    }
     // bu cihazda veri yoksa Excel'den aktarılmış başlangıç verisini kendiliğinden yükle
     // (GitHub yedeklemesi kuruluysa veriler oradan iner; o durumda otomatik yükleme yapılmaz)
     if (veriYok() && !GT.gh.ayarli()) {
@@ -658,7 +665,7 @@
     if (!GT.store.bosMu() && app.kullanicilar().length && !app.kullanici()) await app.girisEkrani(true);
     kullaniciGoster();
     rota();
-    if (GT.gh.ayarli()) GT.sync.calistir(true);
+    if (GT.gh.ayarli() && !qrKuruldu) GT.sync.calistir(true);
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
   }
   document.addEventListener('DOMContentLoaded', basla);
