@@ -589,16 +589,39 @@
   };
 
   // ---------------- senkron göstergesi ----------------
+  /** Son başarılı senkronun zamanı: bugünse "14:32", değilse "07.12 14:32" */
+  function sonSenkronYazi() {
+    const t = GT.sync.son;
+    if (!t) return '';
+    const d = new Date(t), bugun = d.toDateString() === new Date().toDateString();
+    return (bugun ? '' : `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')} `) + u.saat(d);
+  }
+  /** Senkron durumu: masaüstünde üst çubukta, telefonda üst çubuğun altındaki şeritte (her sayfada) */
   function senkronGoster() {
-    const b = u.$('#senkron');
-    const s = GT.sync;
-    let durum = s.durum, metin = s.mesaj;
-    if (!GT.gh.ayarli()) { durum = 'yerel'; metin = 'Yedekleme kapalı'; }
-    else if (durum === 'tamam' && GT.store.kirliSayisi()) { durum = 'bekliyor'; metin = 'Kaydedilmeyi bekleyen değişiklik var'; }
-    b.dataset.durum = durum;
-    const kisa = { yerel: 'Yerel', bekliyor: 'Bekliyor', calisiyor: 'Kaydediliyor…', tamam: 'Yedeklendi', hata: 'Senkron hatası', cevrimdisi: 'Çevrimdışı' }[durum] || durum;
-    b.querySelector('.metin').textContent = kisa;
-    b.title = metin || kisa;
+    const s = GT.sync, bagli = GT.gh.ayarli(), kirli = GT.store.kirliSayisi();
+    let durum = s.durum;
+    if (!bagli) durum = 'yerel';
+    else if (durum === 'yerel') durum = 'bekliyor'; // bağlı ama ilk senkron henüz başlamadı
+    else if (durum === 'tamam' && kirli) durum = 'bekliyor';
+    const son = sonSenkronYazi(), sonEk = son ? ` · son ${son}` : '';
+    const html = {
+      yerel: '<b>Senkron kapalı</b> · veriler yalnız bu cihazda',
+      bekliyor: kirli ? `<b>Senkron</b> · ${kirli} değişiklik kaydedilecek` : '<b>Senkron</b> başlıyor…',
+      calisiyor: '<b>Senkronize ediliyor…</b>',
+      tamam: `<b>Senkronize</b>${sonEk}`,
+      hata: '<b>Senkron hatası</b> · tekrar denemek için tıklayın',
+      cevrimdisi: `<b>Çevrimdışı</b> · değişiklikler bu cihazda${sonEk}`,
+    }[durum] || u.esc(durum);
+    const ipucu = (bagli ? 'GitHub senkron: ' : '') + (s.mesaj || (bagli ? '' : 'GitHub yedekleme kurulmadı. Kurmak için tıklayın.'));
+    for (const b of [u.$('#senkron'), u.$('#senkronSerit')]) {
+      if (!b) continue;
+      b.dataset.durum = durum;
+      b.title = ipucu;
+      const e = b.querySelector('.eylem');
+      // telefon şeridinde sağda düğme var: hata yazısı kısa, düğme "Tekrar"
+      b.querySelector('.metin').innerHTML = e && durum === 'hata' ? '<b>Senkron hatası</b>' + (s.mesaj ? ' · ' + u.esc(s.mesaj) : '') : html;
+      if (e) e.textContent = !bagli ? 'Kur ›' : durum === 'calisiyor' ? '' : durum === 'hata' ? '⟳ Tekrar' : '⟳ Şimdi';
+    }
   }
 
   // ---------------- başlangıç ----------------
@@ -626,7 +649,7 @@
     u.$('#ayGeri').onclick = () => { if (app.yil) return yilKaydir(-1); const l = aylar(); const i = l.indexOf(app.ay); if (i > 0) app.ayDegistir(l[i - 1]); };
     u.$('#ayIleri').onclick = () => { if (app.yil) return yilKaydir(1); const l = aylar(); const i = l.indexOf(app.ay); if (i >= 0 && i < l.length - 1) app.ayDegistir(l[i + 1]); else app.yeniAy(); };
     window.addEventListener('resize', u.debounce(() => app.ayDoldur(), 200));
-    u.$('#senkron').onclick = () => { if (!GT.gh.ayarli()) app.git('ayarlar'); else GT.sync.calistir(); };
+    u.$('#senkron').onclick = u.$('#senkronSerit').onclick = () => { if (!GT.gh.ayarli()) app.git('ayarlar'); else GT.sync.calistir(); };
     GT.on('senkron', senkronGoster);
     GT.on('degisti', senkronGoster);
     GT.on('uzaktanGeldi', () => {
