@@ -1,0 +1,29 @@
+/* Gaz Takip Programı - çevrimdışı çalışma için uygulama dosyalarını önbelleğe alır.
+   Veriler önbelleğe alınmaz (IndexedDB + GitHub). Yeni sürüm yayınlarken SURUM değerini artırın. */
+const SURUM = 'gaz-takip-v14';
+const DOSYALAR = [
+  './', './index.html', './manifest.webmanifest', './css/app.css',
+  './js/util.js', './js/fark.js', './js/xlsx.js', './js/store.js', './js/github.js', './js/hesap.js', './js/grid.js', './js/app.js', './js/paylas.js', './js/ozet.js', './js/trend.js', './js/odeme-aylik.js',
+  './js/views/panel.js', './js/views/analiz.js', './js/views/odemeler.js', './js/views/botas.js', './js/views/cng.js', './js/views/revize.js',
+  './js/views/fiyatlar.js', './js/views/icmal.js', './js/views/takip.js', './js/views/tanimlar.js', './js/views/ayarlar.js',
+  './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
+  './fonts/Montserrat-wght.ttf', './fonts/CourierPrime-Regular.ttf', './fonts/CourierPrime-Bold.ttf',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(SURUM).then((c) => c.addAll(DOSYALAR)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== SURUM).map((x) => caches.delete(x)))).then(() => self.clients.claim()));
+});
+// Ağ öncelikli: güncel sürüm varsa onu al, yoksa (çevrimdışı) önbellekten aç
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  e.respondWith(
+    fetch(e.request).then((r) => {
+      if (r.ok) { const kopya = r.clone(); caches.open(SURUM).then((c) => c.put(e.request, kopya)); }
+      return r;
+    }).catch(() => caches.match(e.request).then((r) => r || caches.match('./index.html')))
+  );
+});
