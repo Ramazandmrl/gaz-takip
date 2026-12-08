@@ -28,6 +28,8 @@
       return r === '-0,00' ? '0,00' : r;
     },
     fmt0(n) { return u.fmt(n, 0); },
+    /** Milyon (6 sıfır atılmış) tutar: 6.510.703.032 → "6.510,70" (ana sayfa tabloları) */
+    fmtMn(n, d = 2) { return typeof n === 'number' && isFinite(n) ? u.fmt(n / 1e6, d) : ''; },
     fmtYuzde(n, d = 2) { return n === null || n === undefined || !isFinite(n) ? '' : '%' + nf(d).format(n * 100); },
     /** Türkçe/İngilizce sayı metnini sayıya çevirir. Boş -> null, hatalı -> NaN */
     parseNum(s) {
