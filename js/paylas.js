@@ -38,9 +38,10 @@
   P.html = function (m) {
     const F = "font-family:'Segoe UI',Calibri,Arial,Helvetica,sans-serif;";
     let h = `<div style="${F}color:${R.murekkep};font-size:13px">`;
-    if (m.ust) h += `<div style="${F}font-size:11px;color:${R.soluk};letter-spacing:1px">${u.esc(buyuk(m.ust))}</div>`;
+    // ay / dönem ve ayrıntı satırları e-postada belirgin olsun (silik değil; kullanıcı istedi)
+    if (m.ust) h += `<div style="${F}font-size:12px;font-weight:bold;color:${R.murekkep};letter-spacing:1px">${u.esc(buyuk(m.ust))}</div>`;
     h += `<div style="${F}font-size:18px;font-weight:bold;color:${R.murekkep};margin:2px 0 0;padding-bottom:4px;border-bottom:3px solid ${R.kirmizi};display:inline-block">${u.esc(buyuk(m.baslik))}</div>`;
-    if (m.alt) h += `<div style="${F}font-size:12px;color:#5a5246;margin:6px 0 10px">${u.esc(m.alt)}</div>`;
+    if (m.alt) h += `<div style="${F}font-size:13px;font-weight:bold;color:${R.murekkep};margin:7px 0 10px;padding:4px 8px;background:#f3ecdd;border-left:4px solid ${R.kirmizi};display:inline-block">${u.esc(m.alt)}</div>`;
     for (const b of m.bolumler) {
       const dk = dKolonlari(b);
       if (b.baslik) h += `<div style="${F}font-size:12px;font-weight:bold;color:${R.kirmizi};margin:14px 0 5px;letter-spacing:.5px">${u.esc(buyuk(b.baslik))}</div>`;
@@ -79,7 +80,7 @@
       }
       h += '</tbody></table>';
     }
-    if (m.not) h += `<div style="${F}font-size:11px;color:${R.soluk};margin-top:7px">${u.esc(m.not)}</div>`;
+    if (m.not) h += `<div style="${F}font-size:12px;color:${R.altYazi};margin-top:8px">${u.esc(m.not)}</div>`;
     h += `<div style="${F}font-size:10px;color:${R.silik};margin-top:4px">Gaz Takip Programı · ${tarihYazi()}</div></div>`;
     return h;
   };
@@ -119,7 +120,7 @@
   const FB = 'Montserrat, "Century Gothic", "Segoe UI", sans-serif';
   const FD = '"Courier Prime", "Courier New", monospace';
   const YT = {
-    ust: `700 10px ${FD}`, bas: `800 18px ${FB}`, alt: `400 11px ${FD}`, bolum: `700 11px ${FD}`,
+    ust: `700 10px ${FD}`, bas: `800 18px ${FB}`, alt: `700 11px ${FD}`, bolum: `700 11px ${FD}`,
     kol: `700 9.5px ${FB}`, hucre: `500 12px ${FB}`, kalin: `700 12px ${FB}`, toplam: `800 12.5px ${FB}`, d: `700 9.5px ${FB}`,
     not: `400 10px ${FD}`, imza: `400 9.5px ${FD}`,
   };
@@ -186,7 +187,7 @@
       // üstte siyah şerit ve kırmızı çizgi
       kutu(R.murekkep, 0, 0, W, 5); kutu(R.kirmizi, 0, 5, W, 2);
       let y = 7 + PAD - 4;
-      if (m.ust) { yaz(buyuk(m.ust), YT.ust, R.soluk, PAD, y + 6); y += 15; }
+      if (m.ust) { yaz(buyuk(m.ust), YT.ust, R.murekkep, PAD, y + 6); y += 15; }
       yaz(buyuk(m.baslik), YT.bas, R.murekkep, PAD, y + 11); y += 23;
       kutu(R.kirmizi, PAD, y + 1, 40, 3); y += 10;
       for (const s of altSatir) { yaz(s, YT.alt, R.altYazi, PAD, y + 7); y += 15; }
