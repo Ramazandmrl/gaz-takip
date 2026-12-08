@@ -315,6 +315,7 @@
     try {
       kap.innerHTML = '';
       s.ciz(kap, app.ay);
+      if (app.sayfa === 'panel') GT.kurulum.serit(kap);
     } catch (e) {
       console.error(e);
       kap.innerHTML = `<div class="uyari-kutu kirmizi"><b>Sayfa çizilirken hata oluştu:</b> ${u.esc(e.message)}</div>`;
@@ -515,11 +516,14 @@
       <h1>Gaz Takip Programı'na hoş geldiniz</h1>
       <p class="soluk">Bu cihazda henüz veri yok. Nasıl başlamak istersiniz?</p>
       <div class="secimler">
+        ${GT.kurulum.panoSecenegi() ? '<div class="secim vurgu" data-s="pano"><span class="ik">📋</span><b>Panodan bağlan</b><span class="soluk">Safari\'de "📋 Bağlantıyı kopyala" ile kopyaladığınız bağlantıyla GitHub\'daki verilerinizi getirin.</span></div>' : ''}
         <div class="secim" data-s="github"><span class="ik">☁️</span><b>GitHub'daki verilerimi getir</b><span class="soluk">Telefon veya ikinci bilgisayar için: bilgisayardaki <i>Ayarlar → 📱 Telefona bağla</i> QR kodunu kamerayla okutun ya da GitHub bağlantısını burada kurun.</span></div>
         <div class="secim" data-s="excel"><span class="ik">📊</span><b>Excel verisini yükle</b><span class="soluk">Gaz Karşılık çalışma kitabından aktarılan tüm şirket, ay ve ödeme verileri (tek tık).</span></div>
         <div class="secim" data-s="dosya"><span class="ik">📥</span><b>Başlangıç verisini / yedeği yükle</b><span class="soluk">Excel'den aktarılan <i>baslangic-verisi.json</i> veya indirdiğiniz yedek dosyası.</span></div>
         <div class="secim" data-s="bos"><span class="ik">✨</span><b>Boş başla</b><span class="soluk">Şirket, tedarikçi ve lokasyonları "Tanımlar" sayfasından kendiniz girin.</span></div>
       </div></div>`;
+    const pano = kap.querySelector('[data-s=pano]');
+    if (pano) pano.onclick = () => GT.kurulum.panodanBaglan();
     kap.querySelector('[data-s=github]').onclick = () => { app.sayfa = 'ayarlar'; GT.sayfalar.ayarlar.ciz(kap, app.ay); };
     kap.querySelector('[data-s=dosya]').onclick = async () => { await app.yedekYukle('degistir'); };
     kap.querySelector('[data-s=excel]').onclick = async () => {
@@ -666,6 +670,8 @@
     kullaniciGoster();
     rota();
     if (GT.gh.ayarli() && !qrKuruldu) GT.sync.calistir(true);
+    // QR ile telefonda bağlandıysa sıradaki adım: programı ana ekrana eklemek
+    if (qrKuruldu && GT.kurulum.oner()) GT.kurulum.rehber();
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
   }
   document.addEventListener('DOMContentLoaded', basla);
