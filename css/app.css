@@ -1531,3 +1531,45 @@ table.fd-tablo { width: max(100%, calc(160px + (var(--n, 2) + 1) * 66px)); }
   .rp-ayak { font-size: 9.5px; margin: 4px 0 0; padding-top: 5px; }
   .sayfa-bas { margin-bottom: 8px; }
 }
+
+/* ---------- v23 (kullanıcı istedi) ---------- */
+/* bölüm 1'de üç kutucuk (ortalama maliyet kaldırıldı) */
+.kutular.uc { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1199px) { .kutular.uc { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .kutular.uc { grid-template-columns: minmax(0, 1fr); } }
+/* ödenecek çerçevesi: çizginin altında Botaş toplamı (altında aynı alanda küçük 18 / 25) ve LNG / CNG toplamı */
+.oc-taksit { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.oc-taksit .os.yakin { border-left-color: var(--turuncu); }
+.oc-taksit .os-tk { display: grid; gap: 2px; margin-top: 6px; max-width: 300px; }
+.oc-taksit .os-tk-s { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-family: var(--f-daktilo); font-size: 12px; line-height: 1.35; color: var(--soluk); }
+.oc-taksit .os-tk-t { font-variant-numeric: tabular-nums; font-weight: 700; color: #3d362e; white-space: nowrap; }
+.oc-taksit .os-tk-s.siradaki, .oc-taksit .os-tk-s.siradaki .os-tk-t { color: var(--turuncu); }
+@media (max-width: 600px) {
+  .oc-taksit { grid-template-columns: minmax(0, 1fr); }
+  .oc-taksit .os-botas .os-tutar { grid-row: 1; }
+  .oc-taksit .os-tk { grid-column: 1 / -1; max-width: none; margin-top: 4px; }
+}
+/* hızlı bilgi TÜFE: başlığın altında yalnız oran ve › */
+.hb-oge.sade { grid-template-columns: minmax(0, 1fr) 12px; grid-template-areas: "deger ok"; padding: 3px 3px 6px; }
+.hb-oge.sade .hb-deger { text-align: left; font-size: 24px; }
+/* aylar matrisi (Botaş, LNG/CNG, kademe "Önceki aylar"): üstte yıllar (+ / −), en yeni ay solda, ▲▼ küçük */
+.pn-matris th, .pn-matris td { padding-left: 6px; padding-right: 6px; }
+.pn-matris thead tr.fd-aylar th { text-align: right; text-transform: none; letter-spacing: 0; font-size: 12px; }
+.pn-matris thead tr.fd-aylar th:first-child { text-align: left; }
+.pn-matris thead th small { font-size: 10px; }
+.pn-matris thead tr.fd-yillar th.fd-yil { text-align: left; padding-left: 8px; }
+.pn-matris thead tr.fd-yillar th.fd-yil small { display: inline; margin-left: 6px; font-family: var(--f-daktilo); font-weight: 400; color: var(--soluk); }
+.pn-matris tbody th { min-width: 140px; }
+.pn-matris .yb { border-left: 1.5px solid var(--yazi); }
+.pn-matris td.kapali, .pn-matris thead th.kapali { background: rgba(26, 23, 20, .045); }
+.pn-matris thead th.secili, .pn-matris td.secili { color: var(--turuncu); }
+.pn-matris td.secili { background: rgba(215, 38, 46, .06); }
+.pn-matris tr.grup-satir td.secili { background: #ead9cf; }
+.pn-tablo tr.ek-satir th, .pn-tablo tr.ek-satir td { font-size: 12px; font-weight: 500; color: #4f463b; border-bottom: 0; }
+.pn-tablo tr.ek-satir th small { display: inline; margin-left: 6px; }
+.pn-tablo td.ek { color: #4f463b; }
+.pn-ek .kd-cip { font-weight: 700; }
+@media (max-width: 600px) {
+  .pn-matris tbody th { min-width: 96px; max-width: 132px; white-space: normal; }
+  .pn-matris th, .pn-matris td { padding-left: 4px; padding-right: 4px; }
+}
