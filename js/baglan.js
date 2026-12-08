@@ -78,7 +78,7 @@
       <p>Telefonun <b>kamerasıyla</b> bu kodu okutun ve çıkan bağlantıya dokunun. Program telefonda açılır, <b>${u.esc(a.owner)}/${u.esc(a.repo)}</b> deposuna bağlanır ve veriler kendiliğinden iner.</p>
       <div class="qr-kutu"></div>
       <div class="uyari-kutu kirmizi kucuk">Bu kod GitHub erişim anahtarınızı içerir: kimseye göstermeyin, fotoğrafını ya da ekran görüntüsünü paylaşmayın. Telefon bağlanınca pencereyi kapatın.</div>
-      <p class="soluk kucuk">Bağlandıktan sonra telefonda tarayıcı menüsünden <b>Ana ekrana ekle</b> diyerek programı uygulama gibi açabilirsiniz. iPhone'da ana ekrandaki uygulama Safari'den ayrı çalışır; orada bağlantı yoksa Ayarlar'daki "Erişim anahtarı" kutusuna QR'daki bağlantıyı yapıştırabilirsiniz.</p>
+      <p class="soluk kucuk">Telefon bağlanınca <b>📲 Ana ekrana ekle</b> penceresi açılır ve programı uygulama gibi kurmanın adımlarını gösterir (iPhone'da: Paylaş → Ana Ekrana Ekle, ardından uygulamada "📋 Panodan bağlan").</p>
       <details class="kucuk"><summary>Program adresi</summary><label>Telefonda açılacak adres<input type="text" name="adres" value="${u.esc(programAdresi(a))}" autocomplete="off"></label></details>
     </div>`);
     const kutu = ic.querySelector('.qr-kutu'), adres = ic.querySelector('[name=adres]');
