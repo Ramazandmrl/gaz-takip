@@ -71,10 +71,12 @@
     GT.xlsx.indir(`Icmal_${ay}`, sayfalar);
   }
 
-  GT.sayfalar.icmal = {
+  /** "Kayıt" sayfası: İcmal bu sayfanın içinde (kullanıcı istedi; eski #/icmal adresi buraya gelir) */
+  GT.sayfalar.kayit = GT.sayfalar.icmal = {
     ciz(kap, ay) {
       const app = GT.app, dr = durum();
-      app.baslik(kap, 'İcmal', `${u.ayAd(ay)} · alış ve maliyet özeti, fatura giriş tablosu`, [{ yazi: '⬇ Excel (tüm şirketler)', tik: () => excel(ay) }]);
+      app.baslik(kap, 'Kayıt', `${u.ayAd(ay)} · İcmal: alış ve maliyet özeti, fatura giriş tablosu`, [{ yazi: '⬇ Excel (tüm şirketler)', tik: () => excel(ay) }]);
+      kap.appendChild(u.el('<div class="sekmeler"><button class="aktif" aria-current="page">İcmal</button></div>'));
       const ara = u.el(`<div class="cizgi-ara"><label>Şirket <select>${u.secenekler(GT.h.sirketler().map((s) => s.ad), dr.sirket, 'Tüm şirketler (özet)')}</select></label></div>`);
       ara.querySelector('select').onchange = (e) => { dr.sirket = e.target.value; app.ciz(); };
       kap.appendChild(ara);
