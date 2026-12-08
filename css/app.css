@@ -669,6 +669,13 @@ button.tk-ay.secili:hover, button.tk-ay.yilda:hover { background: var(--yazi); }
 .paylas-menu span { font-family: var(--f-daktilo); font-size: 11.5px; color: var(--soluk); }
 .paylas-menu button:hover span, .paylas-menu button:focus-visible span { color: rgba(244, 240, 231, .78); }
 .paylas-menu .wa-ik { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #25d366; margin-right: 6px; vertical-align: 1px; }
+/* Telefona bağla (QR) penceresi */
+.qr-bag { max-width: 460px; }
+.qr-bag .qr-kutu { display: flex; justify-content: center; margin: 14px 0; }
+.qr-bag .qr-kutu svg { width: min(300px, 72vw); height: auto; background: #fff; padding: 6px; border: 1px solid var(--cizgi, #d3c9b4); border-radius: 8px; }
+.qr-bag details { margin-top: 10px; }
+.qr-bag details label { display: block; margin-top: 6px; }
+.qr-bag details input { width: 100%; }
 .artis { color: var(--artis); font-weight: 600; }
 .azalis { color: var(--azalis); font-weight: 600; }
 
