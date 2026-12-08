@@ -216,8 +216,10 @@
     const boyut = Math.round(JSON.stringify(GT.store.yedekNesnesi()).length / 1024);
     const k = u.el(`<div class="kart"><h3>📱 Bu cihaz</h3>
       <p>${dosyalar.length} veri dosyası · yaklaşık ${u.fmt0(boyut)} KB · ${GT.store.kirliSayisi()} dosya gönderilmeyi bekliyor.</p>
-      <p class="soluk kucuk">Telefona kurmak için: yukarıdaki <b>📱 Telefona bağla (QR)</b> kodunu telefonun kamerasıyla okutun → program açılıp bağlanınca tarayıcı menüsü → <b>Ana ekrana ekle</b>. Masaüstünde "Gaz Takip Programı" kısayolu ile açılır.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn tehlike sil">Bu cihazdaki verileri sil</button></div></div>`);
+      <p class="soluk kucuk">Telefona kurmak için: yukarıdaki <b>📱 Telefona bağla (QR)</b> kodunu telefonun kamerasıyla okutun → program açılıp bağlanınca <b>📲 Ana ekrana ekle</b> adımlarını izleyin. Masaüstünde "Gaz Takip Programı" kısayolu ile açılır.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${GT.kurulum.oner() ? '<button class="btn ana anaekran">📲 Ana ekrana ekle</button>' : ''}<button class="btn tehlike sil">Bu cihazdaki verileri sil</button></div></div>`);
+    const ae = k.querySelector('.anaekran');
+    if (ae) ae.onclick = () => GT.kurulum.rehber();
     k.querySelector('.sil').onclick = async () => {
       const kirli = GT.store.kirliSayisi();
       if (!(await u.onay(`Bu cihazdaki tüm veriler silinecek.${kirli ? `\nDİKKAT: ${kirli} dosya henüz GitHub'a gönderilmedi ve kaybolacak!` : '\nGitHub\'daki veriler etkilenmez.'}`, { baslik: 'Verileri sil', evet: 'Sil', tehlike: true }))) return;
