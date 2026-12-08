@@ -12,7 +12,9 @@
     { ad: 'cng', yazi: 'LNG / CNG Alışları', kisa: 'LNG / CNG', ik: '🚚', mobil: true },
     { ad: 'revize', yazi: 'Revize', ik: '✏️' },
     { ad: 'kayit', yazi: 'Kayıt', kisa: 'Kayıt (İcmal)', ik: '📊', ipucu: 'İcmal: alış ve maliyet özeti, fatura giriş tablosu' },
+    { ad: 'rapor', yazi: 'Rapor', ik: '📄', ipucu: 'Yönetici özeti ve aylık rapor: ne ödenecek, neden değişti, şirket ve tedarikçi tabloları' },
     { ad: 'takip', yazi: 'Kapanış Takip', kisa: 'Kapanış', ik: '✅', grup: 'Takip', popup: true },
+    { ad: 'kontrol', yazi: 'Veri Kontrolü', kisa: 'Veri kontrolü', ik: '🔎', grup: 'Takip', popup: true, ipucu: 'Eksik giriş, olağan dışı miktar ve Kayıt ↔ Ödemeler mutabakatı' },
     // Fiyat–Miktar Etkisi menüden kaldırıldı (kullanıcı istedi; sayfa #/analiz adresiyle hâlâ açılır)
     { ad: 'fiyatlar', yazi: 'Fiyatlar', ik: '📈', grup: 'Tanımlar & Giriş', ipucu: 'Botaş birim fiyatları ve LNG/CNG hizmet birim fiyatları' },
     { ad: 'tufe', yazi: 'TÜFE', ik: '📉', grup: 'Tanımlar & Giriş', ipucu: 'TÜFE endeksleri ve hizmet bedeline uygulanan değişim (n-2)' },
@@ -349,6 +351,7 @@
   app.git = function (sayfa) { location.hash = '#/' + sayfa; };
   function popupAc(ad) {
     if (ad === 'takip' && GT.takip) GT.takip.ac(app.ay);
+    if (ad === 'kontrol' && GT.kontrol) GT.kontrol.ac(app.ay);
   }
   app.popupAc = popupAc;
   function rota() {
