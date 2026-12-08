@@ -88,6 +88,8 @@
     t.dQ = t.Q0 ? t.Q1 / t.Q0 - 1 : null; t.dP = t.P0 && t.P1 !== null ? t.P1 / t.P0 - 1 : null; t.dV = t.V0 ? t.V1 / t.V0 - 1 : null;
     return t;
   }
+  /** Rapor sayfası aynı ayrıştırmayı kullanır ("neden değişti" köprüsü) */
+  GT.analiz = { kalemler, ayristir, topla };
 
   // ---------------- çizimler ----------------
   const isaretli = (v, d = 0) => (v > 0.5 ? '+' : v < -0.5 ? '−' : '') + u.fmt(Math.abs(v), d);
