@@ -1,0 +1,275 @@
+/* Gaz Takip Programı - ortak yardımcılar */
+(function () {
+  'use strict';
+  const GT = (window.GT = window.GT || {});
+  const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  const nfCache = {};
+  function nf(d) {
+    if (!nfCache[d]) nfCache[d] = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    return nfCache[d];
+  }
+
+  // basit olay sistemi
+  const dinleyiciler = {};
+  GT.on = (ad, fn) => { (dinleyiciler[ad] = dinleyiciler[ad] || []).push(fn); };
+  GT.emit = (ad, veri) => { (dinleyiciler[ad] || []).forEach((fn) => { try { fn(veri); } catch (e) { console.error(e); } }); };
+
+  const u = (GT.u = {
+    AYLAR,
+    esc(s) {
+      if (s === null || s === undefined) return '';
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    },
+    sayi(v) { return typeof v === 'number' && isFinite(v) ? v : 0; },
+    fmt(n, d = 2) {
+      if (n === null || n === undefined || n === '' || typeof n !== 'number' || !isFinite(n)) return '';
+      const r = nf(d).format(n);
+      return r === '-0,00' ? '0,00' : r;
+    },
+    fmt0(n) { return u.fmt(n, 0); },
+    fmtYuzde(n, d = 2) { return n === null || n === undefined || !isFinite(n) ? '' : '%' + nf(d).format(n * 100); },
+    /** Türkçe/İngilizce sayı metnini sayıya çevirir. Boş -> null, hatalı -> NaN */
+    parseNum(s) {
+      if (s === null || s === undefined) return null;
+      if (typeof s === 'number') return isFinite(s) ? s : NaN;
+      let t = String(s).trim().replace(/\s| |TL|₺/gi, '');
+      if (t === '' || t === '-') return null;
+      let neg = false;
+      if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
+      if (t.endsWith('-')) { neg = true; t = t.slice(0, -1); }
+      if (t.startsWith('%')) t = t.slice(1);
+      const virgul = t.lastIndexOf(','), nokta = t.lastIndexOf('.');
+      if (virgul >= 0 && nokta >= 0) {
+        if (virgul > nokta) t = t.replace(/\./g, '').replace(',', '.');
+        else t = t.replace(/,/g, '');
+      } else if (virgul >= 0) {
+        if ((t.match(/,/g) || []).length > 1) t = t.replace(/,/g, '');
+        else t = t.replace(',', '.');
+      } else if (nokta >= 0) {
+        // tek nokta: "12.345" / "1.234.567" binlik; "0.1468" / "10.62" ondalık
+        if ((t.match(/\./g) || []).length > 1 || /^-?\d{1,3}\.\d{3}$/.test(t)) t = t.replace(/\./g, '');
+      }
+      const v = Number(t);
+      if (!isFinite(v)) return NaN;
+      return neg ? -v : v;
+    },
+    // ---- ay işlemleri ("YYYY-MM") ----
+    ayAd(ay) { if (!ay || ay.length < 7) return ay || ''; const [y, m] = ay.split('-'); return AYLAR[+m - 1] + ' ' + y; },
+    ayKisa(ay) { if (!ay || ay.length < 7) return ay || ''; const [y, m] = ay.split('-'); return AYLAR[+m - 1].slice(0, 3) + ' ' + y.slice(2); },
+    ayKaydir(ay, k) {
+      const [y, m] = ay.split('-').map(Number);
+      const t = y * 12 + (m - 1) + k;
+      return Math.floor(t / 12) + '-' + String((t % 12) + 1).padStart(2, '0');
+    },
+    ayFark(a, b) { const [y1, m1] = a.split('-').map(Number), [y2, m2] = b.split('-').map(Number); return (y2 * 12 + m2) - (y1 * 12 + m1); },
+    buAy() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); },
+    ayTarih(ay, gun) {
+      const [y, m] = ay.split('-').map(Number);
+      const son = new Date(y, m, 0).getDate();
+      return new Date(y, m - 1, Math.min(gun, son));
+    },
+    tarih(d) { if (!d) return ''; if (typeof d === 'string') d = new Date(d); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(); },
+    isoTarih(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
+    gunAd(d) { return GUNLER[d.getDay()]; },
+    saat(d) { d = d || new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); },
+    /** "2026-11", "11.2026", "Kasım 2026", "Kas.26", Excel seri no -> "YYYY-MM" */
+    ayParse(s) {
+      if (s === null || s === undefined || s === '') return '';
+      if (typeof s === 'number' || /^\d{5}(\.\d+)?$/.test(String(s).trim())) {
+        const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(s)) * 86400000);
+        return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+      }
+      const t = String(s).trim();
+      let m = t.match(/^(\d{4})[-./](\d{1,2})/); if (m) return m[1] + '-' + m[2].padStart(2, '0');
+      m = t.match(/^(\d{1,2})[-./](\d{1,2})[-./](\d{2,4})$/); if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return y + '-' + m[2].padStart(2, '0'); }
+      m = t.match(/^(\d{1,2})[-./](\d{4})$/); if (m) return m[2] + '-' + m[1].padStart(2, '0');
+      const k = u.trLower(t);
+      for (let i = 0; i < 12; i++) {
+        const ad = u.trLower(AYLAR[i]);
+        if (k.startsWith(ad.slice(0, 3))) {
+          const y = (k.match(/(\d{4}|\d{2})\s*$/) || [])[1];
+          if (y) return (y.length === 2 ? '20' + y : y) + '-' + String(i + 1).padStart(2, '0');
+        }
+      }
+      return '';
+    },
+    trLower(s) { return String(s || '').toLocaleLowerCase('tr-TR'); },
+    trUpper(s) { return String(s || '').toLocaleUpperCase('tr-TR'); },
+    karsilastir(a, b) { return String(a || '').localeCompare(String(b || ''), 'tr'); },
+    sum(arr, f) { let t = 0; for (const x of arr) { const v = f ? f(x) : x; if (typeof v === 'number' && isFinite(v)) t += v; } return t; },
+    yuvarla(v, d) { const p = Math.pow(10, d); return Math.round((v + Number.EPSILON * Math.sign(v)) * p) / p; },
+    debounce(fn, ms) { let t; return function (...a) { clearTimeout(t); t = setTimeout(() => fn.apply(this, a), ms); }; },
+    uid() { return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); },
+    clone(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); },
+    $(sel, root) { return (root || document).querySelector(sel); },
+    $$(sel, root) { return Array.from((root || document).querySelectorAll(sel)); },
+    el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; },
+    indir(ad, icerik, tip) {
+      const blob = icerik instanceof Blob ? icerik : new Blob([icerik], { type: tip || 'application/octet-stream' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = ad;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    },
+    dosyaSec(accept, coklu) {
+      return new Promise((res) => {
+        const i = document.createElement('input');
+        i.type = 'file'; if (accept) i.accept = accept; if (coklu) i.multiple = true;
+          // Chromium tabanlı bazı tarayıcılar DOM'a eklenmemiş input.click() için
+          // dosya seçimini açsa da change olayını üretmiyor. Seçiciyi görünmez
+          // biçimde DOM'a ekle; seçim, iptal ve pencere odağı dönüşünde temizle.
+          i.style.cssText = 'position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0';
+          i.setAttribute('aria-hidden', 'true');
+          document.body.appendChild(i);
+          let bitti = false;
+          const temizle = (dosyalar) => {
+            if (bitti) return;
+            bitti = true;
+            window.removeEventListener('focus', odakDondu);
+            i.remove();
+            res(dosyalar);
+          };
+          const odakDondu = () => setTimeout(() => {
+            if (!bitti && !(i.files && i.files.length)) temizle([]);
+          }, 350);
+          i.addEventListener('change', () => temizle(Array.from(i.files || [])), { once: true });
+          i.addEventListener('cancel', () => temizle([]), { once: true });
+          window.addEventListener('focus', odakDondu, { once: true });
+          try { i.click(); } catch (e) { temizle([]); }
+      });
+    },
+    dosyaOku(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsText(f, 'utf-8'); }); },
+    /** Excel'den yapıştırılan metni (TSV) satır/sütun dizisine çevirir */
+    tsv(metin) {
+      const satirlar = String(metin || '').replace(/\r\n?/g, '\n').split('\n');
+      while (satirlar.length && satirlar[satirlar.length - 1] === '') satirlar.pop();
+      return satirlar.map((s) => s.split('\t'));
+    },
+    toast(mesaj, tip) {
+      let kutu = document.getElementById('toastlar');
+      if (!kutu) { kutu = document.createElement('div'); kutu.id = 'toastlar'; document.body.appendChild(kutu); }
+      const t = document.createElement('div');
+      t.className = 'toast ' + (tip || '');
+      t.textContent = mesaj;
+      kutu.appendChild(t);
+      setTimeout(() => t.classList.add('gor'), 10);
+      // uzun yönerge (ör. "WhatsApp'ta sohbeti seçip Ctrl+V") okunabilsin diye daha uzun kalır
+      setTimeout(() => { t.classList.remove('gor'); setTimeout(() => t.remove(), 300); }, tip === 'hata' ? 6000 : String(mesaj).length > 60 ? 5200 : 3200);
+    },
+    /** Modal pencere. butonlar: [{yazi, tip:'ana'|'tehlike'|'', deger}] -> seçilen deger ile çözülür */
+    modal({ baslik, icerik, butonlar, genis, kapanabilir = true, acilinca }) {
+      return new Promise((res) => {
+        const arka = u.el(`<div class="modal-arka"><div class="modal ${genis ? 'genis' : ''}" role="dialog" aria-modal="true">
+          <div class="modal-bas"><h3>${u.esc(baslik || '')}</h3>${kapanabilir ? '<button class="ikon-btn kapat" title="Kapat">✕</button>' : ''}</div>
+          <div class="modal-icerik"></div><div class="modal-alt"></div></div></div>`);
+        const ic = arka.querySelector('.modal-icerik');
+        if (typeof icerik === 'string') ic.innerHTML = icerik; else if (icerik) ic.appendChild(icerik);
+        const alt = arka.querySelector('.modal-alt');
+        const kapat = (deger) => { arka.remove(); document.removeEventListener('keydown', esc); res(deger); };
+        // iç içe pencerelerde Esc yalnız en üsttekini kapatır
+        const esc = (e) => { if (e.key === 'Escape' && kapanabilir && arka === Array.from(document.querySelectorAll('.modal-arka')).pop()) { e.stopImmediatePropagation(); kapat(null); } };
+        (butonlar || [{ yazi: 'Tamam', tip: 'ana', deger: true }]).forEach((b) => {
+          const btn = document.createElement('button');
+          btn.className = 'btn ' + (b.tip || '');
+          btn.textContent = b.yazi;
+          btn.onclick = async () => {
+            if (b.dogrula) { const ok = await b.dogrula(ic); if (!ok) return; }
+            kapat(typeof b.deger === 'function' ? b.deger(ic) : b.deger);
+          };
+          alt.appendChild(btn);
+        });
+        if (kapanabilir) {
+          arka.querySelector('.kapat').onclick = () => kapat(null);
+          arka.addEventListener('mousedown', (e) => { if (e.target === arka) kapat(null); });
+        }
+        document.addEventListener('keydown', esc);
+        document.body.appendChild(arka);
+        const ilk = ic.querySelector('input,select,textarea');
+        if (ilk) setTimeout(() => ilk.focus(), 30);
+        if (acilinca) acilinca(ic, kapat);
+      });
+    },
+    onay(mesaj, { baslik = 'Onay', evet = 'Evet', hayir = 'Vazgeç', tehlike = false } = {}) {
+      return u.modal({ baslik, icerik: `<p>${u.esc(mesaj).replace(/\n/g, '<br>')}</p>`, butonlar: [{ yazi: hayir, deger: false }, { yazi: evet, tip: tehlike ? 'tehlike' : 'ana', deger: true }] }).then((v) => !!v);
+    },
+    bilgi(mesaj, baslik) {
+      return u.modal({ baslik: baslik || 'Bilgi', icerik: `<p>${u.esc(mesaj).replace(/\n/g, '<br>')}</p>` });
+    },
+    secenekler(liste, secili, bosYazi) {
+      let h = bosYazi !== undefined ? `<option value="">${u.esc(bosYazi)}</option>` : '';
+      for (const o of liste) {
+        const v = typeof o === 'object' ? o.v : o, y = typeof o === 'object' ? o.y : o;
+        h += `<option value="${u.esc(v)}" ${String(v) === String(secili) ? 'selected' : ''}>${u.esc(y)}</option>`;
+      }
+      return h;
+    },
+    sinifSayi(v) { return v < -0.004 ? 'neg' : v > 0.004 ? 'pos' : ''; },
+    /** Kısa tutar: 6,23 Mr · 512,4 Mn · 84,0 B */
+    fmtKisa(n) {
+      if (typeof n !== 'number' || !isFinite(n)) return '';
+      const a = Math.abs(n);
+      if (a >= 1e9) return nf(2).format(n / 1e9) + ' Mr';
+      if (a >= 1e6) return nf(1).format(n / 1e6) + ' Mn';
+      if (a >= 1e3) return nf(1).format(n / 1e3) + ' B';
+      return nf(0).format(n);
+    },
+    /** Panoya zengin (HTML) + düz metin (TSV) kopyalama: Excel ve e-posta ikisini de doğru yapıştırır */
+    async kopyala(html, metin) {
+      try {
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([metin], { type: 'text/plain' }) })]);
+          return true;
+        }
+      } catch (e) { /* aşağıdaki yönteme düş */ }
+      let ok = false;
+      const dinle = (e) => { e.clipboardData.setData('text/html', html); e.clipboardData.setData('text/plain', metin); e.preventDefault(); ok = true; };
+      document.addEventListener('copy', dinle);
+      try { document.execCommand('copy'); } catch (e) { /* yok */ }
+      document.removeEventListener('copy', dinle);
+      if (!ok && navigator.clipboard) { try { await navigator.clipboard.writeText(metin); ok = true; } catch (e) { /* yok */ } }
+      return ok;
+    },
+    /** Excel'e yapıştırmaya uygun sayı metni: binlik ayırıcısız, virgüllü ondalık */
+    excelSayi(v) { return typeof v === 'number' && isFinite(v) ? String(u.yuvarla(v, 6)).replace('.', ',') : v === null || v === undefined ? '' : String(v); },
+    /** SHA-256 (hex). Şifre/PIN özetleri için; kriptografik API'ye bağlı değildir (file:// adresinde de çalışır). */
+    sha256(metin) {
+      const k = [];
+      for (let i = 0, n = 2; i < 64; n++) { let asal = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { asal = false; break; } if (asal) { k[i++] = (Math.pow(n, 1 / 3) * 0x100000000) | 0; } }
+      const H = [];
+      for (let i = 0, n = 2; i < 8; n++) { let asal = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { asal = false; break; } if (asal) H[i++] = (Math.sqrt(n) * 0x100000000) | 0; }
+      const bayt = Array.from(new TextEncoder().encode(String(metin)));
+      const bitUz = bayt.length * 8;
+      bayt.push(0x80);
+      while (bayt.length % 64 !== 56) bayt.push(0);
+      for (let i = 7; i >= 0; i--) bayt.push(i >= 4 ? 0 : (bitUz >>> (i * 8)) & 0xff);
+      const r = (x, n) => (x >>> n) | (x << (32 - n));
+      for (let o = 0; o < bayt.length; o += 64) {
+        const w = new Array(64);
+        for (let i = 0; i < 16; i++) w[i] = (bayt[o + i * 4] << 24) | (bayt[o + i * 4 + 1] << 16) | (bayt[o + i * 4 + 2] << 8) | bayt[o + i * 4 + 3];
+        for (let i = 16; i < 64; i++) { const s0 = r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0; }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 64; i++) {
+          const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i]) | 0;
+          const t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+          h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+        }
+        H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0; H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+      }
+      return H.map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('');
+    },
+  });
+
+  // ---------- şirket renkleri ----------
+  // İlk sekiz: doğrulanmış kategorik palet (renk körlüğüne uygun sıra); sonrakiler koyu tonlar. Şirket adı her zaman yazılır, renk ek ayırt edicidir.
+  const PALET = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647', '#0f4a96', '#a0522d', '#5b6b7f', '#b0177a'];
+  u.PALET = PALET;
+  u.sirketRenk = function (ad) {
+    const liste = (GT.S && GT.S.ana && GT.S.ana.sirketler) || [];
+    const s = liste.find((x) => x.ad === ad);
+    if (s && s.renk) return s.renk;
+    const sirali = liste.slice().sort((a, b) => (a.sira || 0) - (b.sira || 0));
+    const i = sirali.findIndex((x) => x.ad === ad);
+    return PALET[(i < 0 ? 0 : i) % PALET.length];
+  };
+})();
