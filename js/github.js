@@ -53,7 +53,7 @@
   const gh = (GT.gh = {
     ayar,
     ayarKaydet(a) { localStorage.setItem(AYAR, JSON.stringify(a)); },
-    ayarSil() { localStorage.removeItem(AYAR); },
+    ayarSil() { localStorage.removeItem(AYAR); localStorage.removeItem('gt.sonSenkron'); if (GT.sync) GT.sync.son = 0; },
     ayarli() { const a = ayar(); return !!(a && a.token && a.owner && a.repo); },
     cihaz() { return localStorage.getItem('gt.cihaz') || (/Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'Telefon' : 'Masaüstü'); },
     async test() {
@@ -102,7 +102,7 @@
   const sync = (GT.sync = {
     durum: 'yerel', // yerel | bekliyor | calisiyor | tamam | hata | cevrimdisi
     mesaj: '',
-    son: 0,
+    son: +localStorage.getItem('gt.sonSenkron') || 0, // son başarılı senkron (yeniden açılışta da gösterilir)
     calisiyor: false,
     tekrar: false,
   });
@@ -181,6 +181,7 @@
         gonderilen++;
       }
       sync.son = Date.now();
+      localStorage.setItem('gt.sonSenkron', String(sync.son));
       durumYaz('tamam', `GitHub ile eşit · ${u.saat()}` + (gonderilen ? ` · ${gonderilen} dosya kaydedildi` : '') + (indirilen ? ` · ${indirilen} dosya alındı` : ''));
       if (indirilen) { GT.h && GT.h.temizle(); GT.emit('uzaktanGeldi', indirilen); }
     } catch (e) {
