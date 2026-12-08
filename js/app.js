@@ -1,0 +1,665 @@
+/* Gaz Takip Programı - uygulama iskeleti: menü, yönlendirme, ay seçimi, senkron göstergesi, yeni ay sihirbazı */
+(function () {
+  'use strict';
+  const GT = (window.GT = window.GT || {});
+  const u = GT.u;
+  GT.sayfalar = {};
+
+  const MENU = [
+    { ad: 'panel', yazi: 'Ana Sayfa', ik: '🏠', mobil: true },
+    { ad: 'odemeler', yazi: 'Ödemeler', ik: '💳', mobil: true },
+    { ad: 'botas', yazi: 'Botaş Alışları', kisa: 'Botaş', ik: '🔥', mobil: true },
+    { ad: 'cng', yazi: 'LNG / CNG', ik: '🚚', mobil: true },
+    { ad: 'analiz', yazi: 'Fiyat–Miktar Etkisi', kisa: 'Etki analizi', ik: '🧮', grup: 'Takip' },
+    { ad: 'revize', yazi: 'Revize Kayıtları', kisa: 'Revize', ik: '✏️', grup: 'Takip' },
+    { ad: 'fiyatlar', yazi: 'Fiyatlar & TÜFE', kisa: 'Fiyat/TÜFE', ik: '📈', grup: 'Takip' },
+    { ad: 'icmal', yazi: 'İcmal', ik: '📊', grup: 'Takip' },
+    { ad: 'takip', yazi: 'Kapanış Takip', kisa: 'Kapanış', ik: '✅', grup: 'Takip', popup: true },
+    { ad: 'tanimlar', yazi: 'Tanımlar & Giriş', kisa: 'Tanımlar', ik: '🗂️', grup: 'Sistem' },
+    { ad: 'ayarlar', yazi: 'Ayarlar & Yedek', kisa: 'Ayarlar', ik: '⚙️', grup: 'Sistem' },
+  ];
+
+  const app = (GT.app = {
+    ay: null,
+    yil: null, // "2026" ise ana sayfa yılın tamamını gösterir
+    durum: {}, // sayfa bazlı geçici durum (seçili şirket vb.)
+    sayfa: 'panel',
+    MENU,
+    kilit: false, // çizilen sayfa kilitli ayda mı
+    acik: new Set(), // bu oturumda yetkiliyle düzenlemeye açılan geçmiş aylar
+  });
+
+  // ---------------- kullanıcı / giriş / yetki ----------------
+  const pinOzet = (ad, pin) => u.sha256('gaz-takip|' + u.trLower(ad) + '|' + String(pin).trim());
+  app.kullanicilar = () => ((GT.S.ana && GT.S.ana.kullanicilar) || []).filter((k) => k.aktif !== false);
+  app.kullanici = () => { const ad = localStorage.getItem('gt.kullanici'); return app.kullanicilar().find((k) => k.ad === ad) || null; };
+  app.kullaniciAdi = () => { const k = app.kullanici(); return k ? k.ad : ''; };
+  app.cihaz = () => (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Telefon' : 'Masaüstü');
+  app.pinOzet = pinOzet;
+  app.pinDogru = (k, pin) => !!k && !!k.pin && k.pin === pinOzet(k.ad, pin);
+  /** Sisteme giriş ekranı (kullanıcı tanımlıysa) */
+  app.girisEkrani = async function (zorunlu) {
+    const liste = app.kullanicilar();
+    if (!liste.length) return true;
+    const onceki = localStorage.getItem('gt.sonKullanici') || '';
+    const ic = u.el(`<div><div class="giris-logo"><img src="icons/icon.svg" alt=""><div><b>Gaz Takip Programı</b><span class="soluk">Sisteme giriş</span></div></div>
+      <div class="form"><label>Kullanıcı<select name="ad">${u.secenekler(liste.map((k) => ({ v: k.ad, y: k.ad + (k.rol === 'yetkili' ? ' (yetkili)' : '') })), onceki)}</select></label>
+      <label>PIN<input type="password" name="pin" inputmode="numeric" autocomplete="current-password"></label></div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" name="hatirla" checked> Bu cihazda oturumum açık kalsın</label></div>`);
+    const r = await u.modal({
+      baslik: 'Sisteme giriş', icerik: ic, kapanabilir: !zorunlu,
+      butonlar: [{
+        yazi: 'Giriş yap', tip: 'ana',
+        dogrula: (c) => {
+          const k = liste.find((x) => x.ad === c.querySelector('[name=ad]').value);
+          if (!k) return false;
+          if (k.pin && !app.pinDogru(k, c.querySelector('[name=pin]').value)) { u.toast('PIN hatalı', 'hata'); c.querySelector('[name=pin]').select(); return false; }
+          return true;
+        },
+        deger: (c) => ({ ad: c.querySelector('[name=ad]').value, hatirla: c.querySelector('[name=hatirla]').checked }),
+      }],
+      acilinca: (c, kapat) => { c.querySelector('[name=pin]').addEventListener('keydown', (e) => { if (e.key === 'Enter') c.closest('.modal').querySelector('.modal-alt .btn.ana').click(); }); void kapat; },
+    });
+    if (!r) return false;
+    localStorage.setItem('gt.kullanici', r.ad);
+    localStorage.setItem('gt.sonKullanici', r.ad);
+    if (!r.hatirla) localStorage.setItem('gt.oturumluk', '1'); else localStorage.removeItem('gt.oturumluk');
+    sessionStorage.setItem('gt.oturumAcik', '1');
+    const a = GT.S.ana;
+    if (!Array.isArray(a.girisler)) a.girisler = [];
+    a.girisler.unshift({ ad: r.ad, t: new Date().toISOString(), c: app.cihaz() });
+    if (a.girisler.length > 100) a.girisler.length = 100;
+    GT.store.anaDegisti();
+    kullaniciGoster();
+    u.toast(`Hoş geldiniz, ${r.ad}`, 'ok');
+    return true;
+  };
+  app.cikis = async function () {
+    localStorage.removeItem('gt.kullanici');
+    app.acik.clear();
+    kullaniciGoster();
+    await app.girisEkrani(true);
+    app.ciz();
+  };
+  /** Yetkili onayı: kullanıcı tanımlı değilse basit onay, tanımlıysa yetkili kullanıcının PIN'i */
+  app.yetkiIste = async function (neden) {
+    const yetkililer = app.kullanicilar().filter((k) => k.rol === 'yetkili');
+    if (!yetkililer.length) {
+      return u.onay(`${neden}?\n\nNot: "Tanımlar & Giriş › 🔐 Sisteme giriş" bölümünden yetkili kullanıcı ve PIN tanımlarsanız bu işlem için PIN sorulur.`, { baslik: 'Yetkili işlemi', evet: 'Evet, aç' });
+    }
+    const simdi = app.kullanici();
+    const ic = u.el(`<div><p>${u.esc(neden)}? Bu işlem için yetkili kullanıcının PIN'i gerekir.</p><div class="form">
+      <label>Yetkili<select name="ad">${u.secenekler(yetkililer.map((k) => k.ad), simdi && simdi.rol === 'yetkili' ? simdi.ad : yetkililer[0].ad)}</select></label>
+      <label>PIN<input type="password" name="pin" inputmode="numeric"></label></div></div>`);
+    const r = await u.modal({
+      baslik: '🔐 Yetkili onayı', icerik: ic,
+      butonlar: [{ yazi: 'Vazgeç', deger: null }, {
+        yazi: 'Onayla', tip: 'ana',
+        dogrula: (c) => { const k = yetkililer.find((x) => x.ad === c.querySelector('[name=ad]').value); if (!app.pinDogru(k, c.querySelector('[name=pin]').value)) { u.toast('PIN hatalı', 'hata'); return false; } return true; },
+        deger: (c) => c.querySelector('[name=ad]').value,
+      }],
+      acilinca: (c) => { c.querySelector('[name=pin]').addEventListener('keydown', (e) => { if (e.key === 'Enter') c.closest('.modal').querySelector('.modal-alt .btn.ana').click(); }); },
+    });
+    return !!r;
+  };
+  function kullaniciGoster() {
+    const b = u.$('#kullanici');
+    if (!b) return;
+    const k = app.kullanici();
+    b.classList.toggle('gizli', !app.kullanicilar().length);
+    b.querySelector('.metin').textContent = k ? k.ad : 'Giriş';
+    b.title = k ? `${k.ad}${k.rol === 'yetkili' ? ' (yetkili)' : ''} · çıkış için tıklayın` : 'Sisteme giriş';
+  }
+
+  // ---------------- ay kilidi ----------------
+  /** Cari ay: verideki en son ay. Ondan önceki aylar kilitlidir (yetkili açabilir). */
+  app.sonAy = () => { const a = GT.store.aylar(); return a.length ? a[a.length - 1] : u.buAy(); };
+  app.kilitli = (ay) => !!ay && ay < app.sonAy() && !app.acik.has(ay);
+  /** Ödeme / kapanış işaretleri cari ay ile bir önceki ayda serbesttir (ödeme ertesi ay yapılır) */
+  app.durumKilitli = (ay) => !!ay && ay < u.ayKaydir(app.sonAy(), -1) && !app.acik.has(ay);
+  app.kilitKontrol = function (ay, durum) {
+    const k = durum ? app.durumKilitli(ay) : app.kilitli(ay);
+    if (k) u.toast(`🔒 ${u.ayAd(ay)} kilitli. Değiştirmek için üstteki "Düzenlemeye aç" düğmesini kullanın.`, 'uyari');
+    return !k;
+  };
+  app.kilitAc = async function (ay) {
+    if (!(await app.yetkiIste(`${u.ayAd(ay)} düzenlemeye açılsın mı`))) return false;
+    app.acik.add(ay);
+    GT.store.kayitNotu(GT.store.donemYolu(ay), `🔓 Düzenlemeye açıldı`);
+    u.toast(`${u.ayAd(ay)} düzenlemeye açıldı. İşiniz bitince "Tekrar kilitle"ye basın.`, 'ok');
+    app.ciz();
+    return true;
+  };
+  app.kilitle = function (ay) { app.acik.delete(ay); GT.store.kayitNotu(GT.store.donemYolu(ay), '🔒 Tekrar kilitlendi'); app.ciz(); };
+  /** store.degisti tarafından çağrılır: izinsiz değişiklikte açıklama döner */
+  app.kilitIhlali = function (path, farklar) {
+    if (!farklar.length) return null;
+    const m = path.match(/^veri\/donem\/(.+)\.json$/);
+    if (m) {
+      const ay = m[1];
+      if (!app.kilitli(ay)) return null;
+      // ödeme / kapanış / not alanları ve revize kayıtlarının ödeme-durum-kod alanları bir önceki ayda da açıktır
+      const durumAlani = farklar.every((f) => ['odeme', 'takip', 'notlar'].includes(f.yol[0]) || (f.yol[0] === 'revize' && f.yol.length === 3 && ['odeme', 'durum', 'kod'].includes(f.yol[2])));
+      if (durumAlani && !app.durumKilitli(ay)) return null;
+      return `${u.ayAd(ay)} kilitli`;
+    }
+    if (path === GT.store.ANA) {
+      const a = GT.S.ana.ayarlar || {};
+      const gec = a.tufeGecikme === undefined ? 2 : a.tufeGecikme;
+      for (const f of farklar) {
+        if (f.yol[0] !== 'tufe' || !f.yol[1] || typeof f.yol[1] !== 'object') continue;
+        const tay = String(f.yol[1].k).replace(/^ay:/, '');
+        if (!/^\d{4}-\d{2}$/.test(tay)) continue;
+        const etki = u.ayKaydir(tay, gec);
+        if (app.kilitli(etki)) return `${u.ayAd(tay)} TÜFE kaydı (${u.ayAd(etki)} hizmet bedelini etkiler) kilitli`;
+      }
+      if (a.takipKilit && farklar.some((f) => f.yol[0] === 'takipSutunlari')) return 'Kapanış takip başlıkları kilitli';
+    }
+    return null;
+  };
+  function kilitSeridi(kap) {
+    const ay = app.ay;
+    const s = GT.sayfalar[app.sayfa];
+    if (!s || !s.ayBagli || !ay || ay >= app.sonAy()) return;
+    if (app.acik.has(ay)) {
+      const d = u.el(`<div class="kilit-serit acik"><span class="ik">🔓</span><div><b>${u.ayAd(ay)} düzenlemeye açık</b><span>Cari ay ${u.ayAd(app.sonAy())}. Yaptığınız değişiklikler kim/ne zaman bilgisiyle kaydedilir; geri almak için ↶ düğmesi.</span></div><button class="btn">🔒 Tekrar kilitle</button></div>`);
+      d.querySelector('button').onclick = () => app.kilitle(ay);
+      kap.appendChild(d);
+      return;
+    }
+    const durumAcik = !app.durumKilitli(ay);
+    const d = u.el(`<div class="kilit-serit"><span class="ik">🔒</span><div><b>${u.ayAd(ay)} kilitli · yalnızca görüntüleme</b><span>Cari ay ${u.ayAd(app.sonAy())}. Geçmiş aylar yanlışlıkla değişmesin diye kapalıdır${durumAcik ? '; ödeme ve kapanış işaretleri açıktır' : ''}.</span></div><button class="btn">🔓 Düzenlemeye aç</button></div>`);
+    d.querySelector('button').onclick = () => app.kilitAc(ay);
+    kap.appendChild(d);
+  }
+
+  // ---------------- ay ----------------
+  function aylar() {
+    const a = GT.store.aylar();
+    if (!a.length) a.push(u.buAy());
+    return a;
+  }
+  /** Açılışta cari (en son veri girilen) ay; yeni açılmış boş ay seçiliyse o korunur. Geçmiş aylarda gezinme açılışa taşınmaz. */
+  function varsayilanAy() {
+    const kayitli = localStorage.getItem('gt.ay');
+    const liste = GT.store.aylar();
+    const v = GT.store.veriAylari();
+    const cari = v.length ? v[v.length - 1] : liste.length ? liste[liste.length - 1] : u.buAy();
+    if (kayitli && liste.includes(kayitli) && kayitli > cari) return kayitli;
+    return cari;
+  }
+  app.ayDegistir = function (ay) {
+    if (ay === '__yeni') { app.ayDoldur(); app.yeniAy(); return; }
+    app.ay = ay;
+    app.yil = null;
+    localStorage.setItem('gt.ay', ay);
+    app.ayDoldur();
+    app.ciz();
+  };
+  /** Yılın tamamı (yalnız ana sayfa gösterir; başka sayfadaysa ana sayfaya geçer) */
+  app.yilSec = function (yil) {
+    const v = GT.store.veriAylari().filter((a) => a.slice(0, 4) === String(yil));
+    if (!v.length) return;
+    app.yil = String(yil);
+    app.ay = v[v.length - 1];
+    app.ayDoldur();
+    const s = GT.sayfalar[app.sayfa];
+    if (s && s.yilDestek) app.ciz(); else app.git('panel');
+  };
+  /** Üstteki takvim düğmesinin yazısı */
+  app.ayDoldur = function () {
+    const b = u.$('#ayTakvim');
+    if (!b) return;
+    const ay = app.ay || u.buAy();
+    const dar = window.matchMedia && window.matchMedia('(max-width: 480px)').matches;
+    b.querySelector('.metin').textContent = app.yil ? `${app.yil} · tüm yıl` : dar ? u.ayKisa(ay) : u.ayAd(ay);
+    b.classList.toggle('yil-modu', !!app.yil);
+  };
+  /** Takvim açılır kutusu: yıl oku + 12 ay ızgarası (ay altında o ayın toplam ödemesi) + yılın tamamı + yeni ay */
+  function takvimAc() {
+    const btn = u.$('#ayTakvim');
+    const acik = document.querySelector('.takvim-pop');
+    if (acik) { acik.kapat(); return; }
+    const liste = GT.store.aylar();
+    const veri = new Set(GT.store.veriAylari());
+    const yillar = liste.map((a) => +a.slice(0, 4));
+    const yeniAy = u.ayKaydir(app.sonAy(), 1);
+    const minY = Math.min(...yillar, +(app.ay || u.buAy()).slice(0, 4)), maxY = Math.max(...yillar, +yeniAy.slice(0, 4));
+    let yil = +(app.yil || app.ay || u.buAy()).slice(0, 4);
+    const pop = u.el('<div class="takvim-pop" role="dialog" aria-label="Ay veya yıl seç"></div>');
+    const toplam = (a) => { try { return GT.h.odemeBotas(a).toplam.J + GT.h.odemeCng(a).toplam.toplam; } catch (e) { return null; } };
+    const ciz = () => {
+      let h = `<div class="tk-bas"><button class="tk-ok" data-k="-1" ${yil <= minY ? 'disabled' : ''} aria-label="Önceki yıl">‹</button><b>${yil}</b><button class="tk-ok" data-k="1" ${yil >= maxY ? 'disabled' : ''} aria-label="Sonraki yıl">›</button></div><div class="tk-izgara">`;
+      for (let m = 1; m <= 12; m++) {
+        const a = `${yil}-${String(m).padStart(2, '0')}`;
+        const ad = u.AYLAR[m - 1].slice(0, 3);
+        if (liste.includes(a)) {
+          const t = veri.has(a) ? toplam(a) : null;
+          const sec = !app.yil && a === app.ay;
+          h += `<button class="tk-ay ${sec ? 'secili' : ''} ${app.yil === String(yil) && veri.has(a) ? 'yilda' : ''} ${a < app.sonAy() ? 'gecmis' : ''}" data-ay="${a}" title="${u.ayAd(a)}${t ? ' · ' + u.fmt(t, 0) + ' TL ödeme' : ''}"><b>${ad}</b><span>${t ? u.fmtKisa(t) : 'boş'}</span></button>`;
+        } else if (a === yeniAy) {
+          h += `<button class="tk-ay yeni" data-yeni="1" title="${u.ayAd(a)} ayını aç"><b>${ad}</b><span>＋ aç</span></button>`;
+        } else h += `<span class="tk-ay bos" aria-hidden="true"><b>${ad}</b></span>`;
+      }
+      const yilVeri = GT.store.veriAylari().some((a) => a.slice(0, 4) === String(yil));
+      h += `</div><div class="tk-alt"><button class="tk-yil ${app.yil === String(yil) ? 'secili' : ''}" data-yil="${yil}" ${yilVeri ? '' : 'disabled'}>📆 ${yil} yılının tamamı</button></div>`;
+      pop.innerHTML = h;
+    };
+    const kapat = () => { pop.remove(); document.removeEventListener('mousedown', disari, true); document.removeEventListener('keydown', tus, true); btn.setAttribute('aria-expanded', 'false'); };
+    const disari = (e) => { if (!pop.contains(e.target) && !btn.contains(e.target)) kapat(); };
+    const tus = (e) => { if (e.key === 'Escape') { e.stopPropagation(); kapat(); btn.focus(); } };
+    pop.kapat = kapat;
+    pop.addEventListener('click', (e) => {
+      const k = e.target.closest('[data-k]');
+      if (k) { yil += Number(k.dataset.k); ciz(); return; }
+      const a = e.target.closest('[data-ay]');
+      if (a) { kapat(); app.ayDegistir(a.dataset.ay); return; }
+      if (e.target.closest('[data-yeni]')) { kapat(); app.yeniAy(); return; }
+      const y = e.target.closest('[data-yil]');
+      if (y) { kapat(); app.yilSec(y.dataset.yil); }
+    });
+    ciz();
+    document.body.appendChild(pop);
+    const r = btn.getBoundingClientRect();
+    pop.style.top = Math.round(r.bottom + 6) + 'px';
+    pop.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - pop.offsetWidth - 8, r.left + r.width / 2 - pop.offsetWidth / 2))) + 'px';
+    btn.setAttribute('aria-expanded', 'true');
+    document.addEventListener('mousedown', disari, true);
+    document.addEventListener('keydown', tus, true);
+    const s = pop.querySelector('.tk-ay.secili, .tk-yil.secili') || pop.querySelector('.tk-ay');
+    if (s) s.focus();
+  }
+  app.takvimAc = takvimAc;
+
+  // ---------------- menü ----------------
+  function menuCiz() {
+    let h = '';
+    let grup = '';
+    for (const m of MENU) {
+      if ((m.grup || '') !== grup) { grup = m.grup || ''; h += `<div class="baslik">${u.esc(grup)}</div>`; }
+      h += `<a href="#/${m.ad}" data-s="${m.ad}"><span class="ik">${m.ik}</span>${u.esc(m.yazi)}</a>`;
+    }
+    h += `<div class="alt-bilgi">Ödeme planı: ayın <b>18</b>'inde %70, <b>25</b>'inde %30.<br>TÜFE: n-2 ayın değişimi hizmet bedeline uygulanır.</div>`;
+    u.$('#yanMenu').innerHTML = h;
+    let a = '';
+    for (const m of MENU.filter((x) => x.mobil)) a += `<a href="#/${m.ad}" data-s="${m.ad}"><span class="ik">${m.ik}</span>${u.esc(m.kisa || m.yazi)}</a>`;
+    a += `<button id="digerMenu"><span class="ik">☰</span>Diğer</button>`;
+    u.$('#altMenu').innerHTML = a;
+    // açılır pencere olarak çalışan menü öğeleri (Kapanış takip)
+    document.addEventListener('click', (e) => {
+      const l = e.target.closest('a[href^="#/"]');
+      if (!l) return;
+      const m = MENU.find((x) => '#/' + x.ad === l.getAttribute('href'));
+      if (m && m.popup) { e.preventDefault(); popupAc(m.ad); }
+    });
+    u.$('#digerMenu').onclick = () => {
+      const s = u.el(`<div class="menu-sayfa"><div class="ic">${MENU.filter((x) => !x.mobil).map((m) => `<a href="#/${m.ad}"><span class="ik">${m.ik}</span>${u.esc(m.kisa || m.yazi)}</a>`).join('')}</div></div>`);
+      s.addEventListener('click', () => s.remove());
+      document.body.appendChild(s);
+    };
+  }
+  function menuIsaretle() {
+    u.$$('#yanMenu a, #altMenu a').forEach((a) => a.classList.toggle('aktif', a.dataset.s === app.sayfa));
+  }
+
+  // ---------------- çizim ----------------
+  app.ciz = function () {
+    const kap = u.$('#icerik');
+    if (GT.store.bosMu() && app.sayfa !== 'ayarlar') { karsilama(kap); return; }
+    const s = GT.sayfalar[app.sayfa] || GT.sayfalar.panel;
+    menuIsaretle();
+    const m = MENU.find((x) => x.ad === app.sayfa);
+    document.title = (m ? m.yazi + ' · ' : '') + 'Gaz Takip Programı';
+    app.kilit = !!(s.ayBagli && app.kilitli(app.ay));
+    const kaydir = window.scrollY;
+    try {
+      kap.innerHTML = '';
+      s.ciz(kap, app.ay);
+    } catch (e) {
+      console.error(e);
+      kap.innerHTML = `<div class="uyari-kutu kirmizi"><b>Sayfa çizilirken hata oluştu:</b> ${u.esc(e.message)}</div>`;
+    }
+    if (kaydir && app._ayniSayfa === app.sayfa) window.scrollTo(0, kaydir);
+    app._ayniSayfa = app.sayfa;
+    geriGoster();
+  };
+  /** Sayfa başlığı + araç çubuğu (+ kilitli ay şeridi). Araç tanımında kilit:true olan düğme kilitli ayda pasif olur. */
+  app.baslik = function (kap, baslik, alt, araclar) {
+    const d = u.el(`<div class="sayfa-bas"><div><h2>${u.esc(baslik)}</h2>${alt ? `<div class="alt">${alt}</div>` : ''}</div><div class="araclar"></div></div>`);
+    const a = d.querySelector('.araclar');
+    (araclar || []).forEach((b) => {
+      if (!b) return;
+      const btn = document.createElement('button');
+      btn.className = 'btn ' + (b.tip || '');
+      btn.innerHTML = b.html || u.esc(b.yazi);
+      if (b.ipucu) btn.title = b.ipucu;
+      if (b.kilit && app.kilit) { btn.disabled = true; btn.title = 'Kilitli ay: önce "Düzenlemeye aç"'; }
+      btn.onclick = b.tik;
+      a.appendChild(btn);
+    });
+    kap.appendChild(d);
+    kilitSeridi(kap);
+    return d;
+  };
+  app.git = function (sayfa) { location.hash = '#/' + sayfa; };
+  function popupAc(ad) {
+    if (ad === 'takip' && GT.takip) GT.takip.ac(app.ay);
+  }
+  app.popupAc = popupAc;
+  function rota() {
+    const h = (location.hash || '').replace(/^#\/?/, '').split('?')[0];
+    const m = MENU.find((x) => x.ad === h);
+    if (m && m.popup) {
+      history.replaceState(null, '', '#/' + (app.sayfa && app.sayfa !== h ? app.sayfa : 'panel'));
+      if (!GT.sayfalar[app.sayfa]) app.sayfa = 'panel';
+      app.ciz();
+      if (!GT.store.bosMu()) popupAc(h);
+      return;
+    }
+    app.sayfa = GT.sayfalar[h] ? h : 'panel';
+    // "tüm yıl" görünümü yalnız destekleyen sayfalarda kalır
+    if (app.yil && !GT.sayfalar[app.sayfa].yilDestek) { app.yil = null; app.ayDoldur(); }
+    app.ciz();
+    window.scrollTo(0, 0);
+  }
+
+  // ---------------- geri al / yinele ----------------
+  function geriGoster() {
+    const g = u.$('#geriAl'), i = u.$('#ileriAl');
+    if (!g) return;
+    g.disabled = !GT.store.geriSayisi();
+    i.disabled = !GT.store.ileriSayisi();
+    g.title = g.disabled ? 'Geri alınacak işlem yok' : 'Geri al (Ctrl+Z): ' + GT.store.geriAd();
+    i.title = i.disabled ? 'Yinelenecek işlem yok' : 'Yinele (Ctrl+Y): ' + GT.store.ileriAd();
+  }
+  app.geriAl = function () {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    const ad = GT.store.geriAl();
+    if (!ad) { u.toast('Geri alınacak işlem yok'); return; }
+    u.toast('↶ Geri alındı: ' + ad, 'ok');
+    app.ciz();
+  };
+  app.ileriAl = function () {
+    const ad = GT.store.ileriAl();
+    if (!ad) { u.toast('Yinelenecek işlem yok'); return; }
+    u.toast('↷ Yinelendi: ' + ad, 'ok');
+    app.ciz();
+  };
+
+  // ---------------- veri yardımcıları ----------------
+  const satirAnahtar = (x) => x.satir + '|' + x.kat;
+  /** Botaş dönem satırları: tanımlı satırlar + veride olup tanımda olmayanlar. Eksikler yer tutucu (kayda yazılınca eklenir). */
+  app.botasSatirlari = function (ay, sirket) {
+    const d = GT.store.donem(ay);
+    const b = d && d.botas[sirket];
+    const mevcut = b && Array.isArray(b.donem) ? b.donem.slice() : [];
+    const sonuc = [];
+    for (const t of GT.S.ana.botasSatirlari || []) {
+      const i = mevcut.findIndex((x) => satirAnahtar(x) === satirAnahtar(t));
+      if (i >= 0) { sonuc.push(mevcut[i]); mevcut.splice(i, 1); } else sonuc.push({ satir: t.satir, kat: t.kat, tip: t.tip, s1: null, s2: null, _yer: true });
+    }
+    return sonuc.concat(mevcut);
+  };
+  app.botasRevizeSatirlari = function (ay, sirket) {
+    const d = GT.store.donem(ay);
+    const b = d && d.botas[sirket];
+    const mevcut = b && Array.isArray(b.revize) ? b.revize.slice() : [];
+    const sonuc = [];
+    for (const k of GT.S.ana.revizeKategorileri || []) {
+      const i = mevcut.findIndex((x) => x.kat === k);
+      if (i >= 0) { sonuc.push(mevcut[i]); mevcut.splice(i, 1); } else sonuc.push({ kat: k, _yer: true });
+    }
+    return sonuc.concat(mevcut);
+  };
+  /** Yer tutucu satırı ay verisine ekler */
+  app.botasYaz = function (ay, sirket, satir, tur) {
+    const d = GT.store.donem(ay, true);
+    if (!d.botas[sirket]) d.botas[sirket] = { donem: [], revize: [] };
+    const b = d.botas[sirket];
+    if (!Array.isArray(b.donem)) b.donem = [];
+    if (!Array.isArray(b.revize)) b.revize = [];
+    if (satir._yer) {
+      delete satir._yer;
+      const liste = tur === 'revize' ? b.revize : b.donem;
+      if (!liste.includes(satir)) liste.push(satir);
+      // sırayı tanımdaki gibi tut
+      if (tur === 'revize') b.revize = app.botasRevizeSatirlari(ay, sirket).filter((x) => !x._yer);
+      else b.donem = app.botasSatirlari(ay, sirket).filter((x) => !x._yer);
+    }
+  };
+  /** CNG satırları: aktif lokasyonlar (+ veride olan pasifler) için ilgili konunun satırı */
+  app.cngSatirlari = function (ay, konu) {
+    const d = GT.store.donem(ay);
+    const mevcut = d ? d.cng.filter((r) => (r.konu || 'Dönem Ft') === konu) : [];
+    const sonuc = [];
+    const kullanildi = new Set();
+    for (const l of GT.S.ana.lokasyonlar || []) {
+      const r = mevcut.find((x) => x.lok === l.id && !kullanildi.has(x));
+      if (r) { kullanildi.add(r); sonuc.push(r); } else if (l.aktif !== false) sonuc.push({ lok: l.id, konu, gaz: l.gaz, m: {}, _yer: true });
+    }
+    for (const r of mevcut) if (!kullanildi.has(r)) sonuc.push(r);
+    return sonuc;
+  };
+  app.cngYaz = function (ay, row) {
+    const d = GT.store.donem(ay, true);
+    if (row._yer) { delete row._yer; if (!d.cng.includes(row)) d.cng.push(row); }
+    if (!row.m) row.m = {};
+  };
+
+  // ---------------- yeni ay ----------------
+  app.yeniAy = async function () {
+    const liste = GT.store.aylar();
+    const son = liste.length ? liste[liste.length - 1] : u.ayKaydir(u.buAy(), -1);
+    const onerilen = u.ayKaydir(son, 1);
+    const tufeAy = (ay) => GT.h.tufeKaynakAy(ay);
+    const icerik = u.el(`<div>
+      <p>Yeni muhasebe dönemi açılır. Botaş birim fiyatları önceki aydan devralınır, hizmet bedelleri TÜFE ile otomatik güncellenir.</p>
+      <div class="form">
+        <label>Açılacak ay<input type="month" name="ay" value="${onerilen}"></label>
+        <label><span>TÜFE endeksi (<span class="tufeAd"></span>)</span><input type="text" name="endeks" inputmode="decimal" placeholder="örn. 4481,03"></label>
+      </div>
+      <div class="tufeBilgi uyari-kutu mavi" style="margin-top:12px"></div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" name="takip" checked> Kapanış takip listesini önceki aydan (boş olarak) oluştur</label>
+    </div>`);
+    const guncelle = () => {
+      const ay = icerik.querySelector('[name=ay]').value;
+      if (!/^\d{4}-\d{2}$/.test(ay)) return;
+      const ka = tufeAy(ay);
+      const kayit = GT.h.tufeKayit(ka);
+      icerik.querySelector('.tufeAd').textContent = u.ayAd(ka);
+      const inp = icerik.querySelector('[name=endeks]');
+      inp.value = kayit && kayit.endeks ? u.fmt(kayit.endeks, 2) : '';
+      const onceki = u.ayKaydir(ka, -1);
+      icerik.querySelector('.tufeBilgi').innerHTML = `${u.ayAd(ay)} hizmet bedeli = ${u.ayAd(u.ayKaydir(ay, -1))} hizmet bedeli × (1 + <b>${u.ayAd(ka)}</b> TÜFE değişimi).<br>`
+        + (kayit ? `Kayıtlı ${u.ayAd(ka)} TÜFE değişimi: <b>${u.fmtYuzde(GT.h.tufeDegisim(ka))}</b>` : `${u.ayAd(ka)} TÜFE endeksi henüz girilmemiş (değişim ${u.ayAd(onceki)} endeksine göre hesaplanır). Şimdi girebilir ya da daha sonra "Fiyatlar & TÜFE" sayfasından ekleyebilirsiniz.`);
+    };
+    const sonuc = await u.modal({
+      baslik: 'Yeni ay aç', icerik,
+      acilinca: (ic) => { guncelle(); ic.querySelector('[name=ay]').addEventListener('change', guncelle); },
+      butonlar: [{ yazi: 'Vazgeç', deger: null }, {
+        yazi: 'Ayı aç', tip: 'ana',
+        dogrula: (ic) => {
+          const ay = ic.querySelector('[name=ay]').value;
+          if (!/^\d{4}-\d{2}$/.test(ay)) { u.toast('Geçerli bir ay seçin', 'hata'); return false; }
+          const e = ic.querySelector('[name=endeks]').value;
+          if (e && Number.isNaN(u.parseNum(e))) { u.toast('TÜFE endeksi sayı olmalı', 'hata'); return false; }
+          return true;
+        },
+        deger: (ic) => ({ ay: ic.querySelector('[name=ay]').value, endeks: u.parseNum(ic.querySelector('[name=endeks]').value), takip: ic.querySelector('[name=takip]').checked }),
+      }],
+    });
+    if (!sonuc) { app.ayDoldur(); return; }
+    const { ay, endeks, takip } = sonuc;
+    if (typeof endeks === 'number') {
+      const ka = tufeAy(ay);
+      const t = GT.S.ana.tufe;
+      const k = t.find((x) => x.ay === ka);
+      if (k) { if (k.endeks !== endeks) { k.endeks = endeks; delete k.degisim; GT.store.anaDegisti(); } }
+      else { t.push({ ay: ka, endeks }); t.sort((a, b) => a.ay.localeCompare(b.ay)); GT.store.anaDegisti(); }
+    }
+    const varMi = !!GT.S.donem[ay];
+    const d = GT.store.donem(ay, true);
+    if (takip && !Object.keys(d.takip).length) {
+      for (const s of GT.h.sirketler()) d.takip[s.ad] = {};
+      GT.store.donemDegisti(ay);
+    }
+    u.toast(varMi ? `${u.ayAd(ay)} zaten açıktı, seçildi` : `${u.ayAd(ay)} açıldı`, 'ok');
+    app.ayDegistir(ay);
+  };
+
+  // ---------------- karşılama (ilk açılış) ----------------
+  function karsilama(kap) {
+    u.$$('#yanMenu a, #altMenu a').forEach((a) => a.classList.remove('aktif'));
+    kap.innerHTML = `<div class="karsilama">
+      <img src="icons/icon.svg" alt="">
+      <h1>Gaz Takip Programı'na hoş geldiniz</h1>
+      <p class="soluk">Bu cihazda henüz veri yok. Nasıl başlamak istersiniz?</p>
+      <div class="secimler">
+        <div class="secim" data-s="github"><span class="ik">☁️</span><b>GitHub'daki verilerimi getir</b><span class="soluk">Telefon veya ikinci bilgisayar için: GitHub bağlantısını kurun, veriler otomatik iner.</span></div>
+        <div class="secim" data-s="excel"><span class="ik">📊</span><b>Excel verisini yükle</b><span class="soluk">Gaz Karşılık çalışma kitabından aktarılan tüm şirket, ay ve ödeme verileri (tek tık).</span></div>
+        <div class="secim" data-s="dosya"><span class="ik">📥</span><b>Başlangıç verisini / yedeği yükle</b><span class="soluk">Excel'den aktarılan <i>baslangic-verisi.json</i> veya indirdiğiniz yedek dosyası.</span></div>
+        <div class="secim" data-s="bos"><span class="ik">✨</span><b>Boş başla</b><span class="soluk">Şirket, tedarikçi ve lokasyonları "Tanımlar" sayfasından kendiniz girin.</span></div>
+      </div></div>`;
+    kap.querySelector('[data-s=github]').onclick = () => { app.sayfa = 'ayarlar'; GT.sayfalar.ayarlar.ciz(kap, app.ay); };
+    kap.querySelector('[data-s=dosya]').onclick = async () => { await app.yedekYukle('degistir'); };
+    kap.querySelector('[data-s=excel]').onclick = async () => {
+      try { if (await app.baslangicYukle(false)) app.ciz(); else u.bilgi('Excel verisi bulunamadı (veri\\baslangic-verisi.js). "Başlangıç verisini / yedeği yükle" ile veri\\baslangic-verisi.json dosyasını seçin.', 'Bulunamadı'); }
+      catch (e) { u.bilgi(e.message, 'Yüklenemedi'); }
+    };
+    kap.querySelector('[data-s=bos]').onclick = async () => {
+      await GT.store.dosyaYaz(GT.store.ANA, GT.store.bosAna(), { dirty: true });
+      GT.store.anaDegisti();
+      app.ay = u.buAy(); app.ayDoldur(); app.ciz();
+    };
+  }
+  /** Yedek / başlangıç verisi dosyası seçip yükler */
+  app.yedekYukle = async function (mod) {
+    const [f] = await u.dosyaSec('.json,application/json');
+    if (!f) return false;
+    let yedek;
+    try { yedek = JSON.parse(await u.dosyaOku(f)); } catch (e) { u.bilgi('Dosya okunamadı: ' + e.message, 'Hata'); return false; }
+    const say = yedek && yedek.dosyalar ? Object.keys(yedek.dosyalar).length : 0;
+    if (!GT.store.bosMu()) {
+      const ok = await u.onay(`"${f.name}" içindeki ${say} dosya yüklenecek.\n` + (mod === 'degistir' ? 'Bu cihazdaki mevcut veriler bu yedekle DEĞİŞTİRİLECEK (eski hâli GitHub geçmişinde kalır).' : 'Aynı aylar yedekteki hâliyle güncellenecek, diğerleri korunacak.'), { baslik: 'Yedekten yükle', evet: 'Yükle', tehlike: mod === 'degistir' });
+      if (!ok) return false;
+    }
+    try { await GT.store.iceAktar(yedek, mod); } catch (e) { u.bilgi(e.message, 'Yüklenemedi'); return false; }
+    app.ay = varsayilanAy();
+    app.ayDoldur();
+    u.toast(`${say} dosya yüklendi`, 'ok');
+    if (GT.gh.ayarli()) GT.sync.calistir();
+    app.ciz();
+    return true;
+  };
+
+  // ---------------- Excel başlangıç verisi (otomatik yükleme) ----------------
+  /** Depoda gerçek veri yok mu? (hiç yok ya da "Boş başla" ile oluşmuş, şirketi/ayı olmayan iskelet) */
+  function veriYok() {
+    if (GT.store.bosMu()) return true;
+    const a = GT.S.ana || {};
+    return !GT.store.aylar().length && !(a.sirketler || []).length && !(a.lokasyonlar || []).length;
+  }
+  /** ../veri/baslangic-verisi.js dosyasını <script> ile yükler (file:// adresinde fetch çalışmadığı için) */
+  function baslangicGetir() {
+    if (window.GT_BASLANGIC) return Promise.resolve(window.GT_BASLANGIC);
+    return new Promise((coz) => {
+      const s = document.createElement('script');
+      s.src = '../veri/baslangic-verisi.js?t=' + Date.now();
+      const bitti = () => { clearTimeout(z); s.remove(); coz(window.GT_BASLANGIC || null); };
+      const z = setTimeout(bitti, 20000);
+      s.onload = bitti; s.onerror = bitti;
+      document.head.appendChild(s);
+    });
+  }
+  /** Depo boşsa Excel'den aktarılmış veriyi yükler. Yüklediyse true. */
+  app.baslangicYukle = async function (sor) {
+    const veri = await baslangicGetir();
+    if (!veri || !veri.dosyalar) return false;
+    const say = Object.keys(veri.dosyalar).length;
+    if (sor && !(await u.onay(`Excel'den aktarılmış ${say} dosya (tanımlar ve ${say - 1} ay) yüklenecek.${veriYok() ? '' : '\nBu cihazdaki mevcut veriler bunlarla DEĞİŞTİRİLECEK.'}`, { baslik: 'Excel verisini yükle', evet: 'Yükle', tehlike: !veriYok() }))) return false;
+    await GT.store.iceAktar(veri, 'degistir');
+    app.ay = varsayilanAy();
+    app.ayDoldur();
+    u.toast(`Excel verisi yüklendi: tanımlar + ${say - 1} ay`, 'ok');
+    return true;
+  };
+
+  // ---------------- senkron göstergesi ----------------
+  function senkronGoster() {
+    const b = u.$('#senkron');
+    const s = GT.sync;
+    let durum = s.durum, metin = s.mesaj;
+    if (!GT.gh.ayarli()) { durum = 'yerel'; metin = 'Yedekleme kapalı'; }
+    else if (durum === 'tamam' && GT.store.kirliSayisi()) { durum = 'bekliyor'; metin = 'Kaydedilmeyi bekleyen değişiklik var'; }
+    b.dataset.durum = durum;
+    const kisa = { yerel: 'Yerel', bekliyor: 'Bekliyor', calisiyor: 'Kaydediliyor…', tamam: 'Yedeklendi', hata: 'Senkron hatası', cevrimdisi: 'Çevrimdışı' }[durum] || durum;
+    b.querySelector('.metin').textContent = kisa;
+    b.title = metin || kisa;
+  }
+
+  // ---------------- başlangıç ----------------
+  async function basla() {
+    menuCiz();
+    try { await GT.store.yukle(); } catch (e) { u.$('#icerik').innerHTML = `<div class="uyari-kutu kirmizi">Yerel veri deposu açılamadı: ${u.esc(e.message)}</div>`; return; }
+    // bu cihazda veri yoksa Excel'den aktarılmış başlangıç verisini kendiliğinden yükle
+    // (GitHub yedeklemesi kuruluysa veriler oradan iner; o durumda otomatik yükleme yapılmaz)
+    if (veriYok() && !GT.gh.ayarli()) {
+      u.$('#icerik').innerHTML = '<div class="yukleniyor">Excel verisi yükleniyor…</div>';
+      try { await app.baslangicYukle(false); } catch (e) { u.bilgi('Excel verisi yüklenemedi: ' + e.message, 'Hata'); }
+    }
+    app.ay = varsayilanAy();
+    app.ayDoldur();
+    u.$('#ayTakvim').onclick = () => takvimAc();
+    // ‹ ›: ay ay gezer; "tüm yıl" seçiliyse yıl yıl gezer
+    const yilKaydir = (k) => { const y = String(+app.yil + k); if (GT.store.veriAylari().some((a) => a.slice(0, 4) === y)) app.yilSec(y); };
+    u.$('#ayGeri').onclick = () => { if (app.yil) return yilKaydir(-1); const l = aylar(); const i = l.indexOf(app.ay); if (i > 0) app.ayDegistir(l[i - 1]); };
+    u.$('#ayIleri').onclick = () => { if (app.yil) return yilKaydir(1); const l = aylar(); const i = l.indexOf(app.ay); if (i >= 0 && i < l.length - 1) app.ayDegistir(l[i + 1]); else app.yeniAy(); };
+    window.addEventListener('resize', u.debounce(() => app.ayDoldur(), 200));
+    u.$('#senkron').onclick = () => { if (!GT.gh.ayarli()) app.git('ayarlar'); else GT.sync.calistir(); };
+    GT.on('senkron', senkronGoster);
+    GT.on('degisti', senkronGoster);
+    GT.on('uzaktanGeldi', () => {
+      kullaniciGoster();
+      const eski = app.ay;
+      if (!GT.store.aylar().includes(eski)) app.ay = varsayilanAy();
+      app.ayDoldur();
+      // kullanıcı bir hücre düzenliyorsa sayfayı yeniden çizme
+      const odak = document.activeElement;
+      if (!(odak && odak.classList && odak.classList.contains('gi'))) app.ciz();
+      u.toast('Diğer cihazdan gelen değişiklikler alındı', 'ok');
+    });
+    window.addEventListener('hashchange', rota);
+    document.addEventListener('keydown', (e) => {
+      const tus = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && tus === 's') { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); if (GT.gh.ayarli()) GT.sync.calistir(); else u.toast('Değişiklikler bu cihazda kaydedildi (GitHub yedekleme kurulmadı)'); return; }
+      if ((e.ctrlKey || e.metaKey) && (tus === 'z' || tus === 'y')) {
+        // yazı kutusunda düzenleme sürerken tarayıcının kendi geri alması çalışsın
+        const o = document.activeElement;
+        const yaziyor = o && (o.tagName === 'TEXTAREA' || (o.tagName === 'INPUT' && /^(text|password|search|number|)$/.test(o.type)) || o.isContentEditable);
+        if (yaziyor || document.querySelector('.modal-arka')) return;
+        e.preventDefault();
+        if (tus === 'y' || e.shiftKey) app.ileriAl(); else app.geriAl();
+      }
+    });
+    u.$('#geriAl').onclick = () => app.geriAl();
+    u.$('#ileriAl').onclick = () => app.ileriAl();
+    u.$('#kullanici').onclick = async () => {
+      const k = app.kullanici();
+      if (!k) { await app.girisEkrani(false); app.ciz(); return; }
+      if (await u.onay(`${k.ad} olarak oturum açık. Çıkış yapılsın mı?`, { baslik: 'Oturum', evet: 'Çıkış yap' })) app.cikis();
+    };
+    GT.on('geriDurum', geriGoster);
+    GT.on('yenidenCiz', () => setTimeout(() => app.ciz(), 0));
+    senkronGoster();
+    // oturum: "açık kalsın" seçilmediyse tarayıcı kapanınca çıkış
+    if (localStorage.getItem('gt.kullanici') && !sessionStorage.getItem('gt.oturumAcik') && localStorage.getItem('gt.oturumluk') === '1') localStorage.removeItem('gt.kullanici');
+    sessionStorage.setItem('gt.oturumAcik', '1');
+    kullaniciGoster();
+    if (!GT.store.bosMu() && app.kullanicilar().length && !app.kullanici()) await app.girisEkrani(true);
+    kullaniciGoster();
+    rota();
+    if (GT.gh.ayarli()) GT.sync.calistir(true);
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  document.addEventListener('DOMContentLoaded', basla);
+})();
