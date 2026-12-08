@@ -109,30 +109,63 @@
     while (i > 0 && ayniFiyat(f(aylar[i - 1]), v)) i--;
     return { v, beri: aylar[i] || ay, onc: i > 0 ? f(aylar[i - 1]) : null, hepAyni: i === 0 };
   };
-  /** Gaz birim fiyatları: kademeler alt alta, üstte bütün aylar ayrı sütunda (en yeni solda; fiyatı değişmeyen aylar da yazılır,
-      kullanıcı istedi). ▲▼ bir önceki aya göre; sonda ilk aydan seçili aya toplam değişim */
+  /** Gaz birim fiyatları: kademeler alt alta; üstte yıllar, altında o yılın ayları (en yeni solda; fiyatı değişmeyen aylar da
+      yazılır). Cari yıl açık, önceki yıllar kapalı: kapalı yıl tek sütunda yılın son fiyatını gösterir; yılın yanındaki + / − ile
+      açılıp kapanır (kullanıcı istedi; seçim saklanır). ▲▼ sağındaki sütuna göre; sonda ilk aydan seçili aya toplam değişim */
+  const FIYAT_YIL = 'gt.pn.fiyatYil';
   g.fiyatDetay = function (ay) {
     const aylar = GT.store.veriAylari().filter((a) => a <= ay);
     const deger = (id, a) => { const f = h().botasFiyat(a, id); return f.yok ? null : f.f1; };
     const kad = kademeSirasi().filter((id) => aylar.some((a) => ok(deger(id, a))));
     const ana = g.anaKademeler().map((k) => k.id);
-    const sut = yeniOnce(aylar); // en yeni ay solda
     const ilk = aylar[0], son = aylar[aylar.length - 1];
+    const yillar = Array.from(new Set(aylar.map((a) => a.slice(0, 4)))).sort().reverse(); // en yeni yıl solda
+    const cari = ay.slice(0, 4);
+    let Y = {};
+    try { Y = JSON.parse(localStorage.getItem(FIYAT_YIL) || '{}') || {}; } catch (e) { Y = {}; }
+    const acikMi = (y) => (Object.prototype.hasOwnProperty.call(Y, y) ? !!Y[y] : y === cari);
     const ayniAy = aylar.filter((a, i) => i > 0 && kad.every((id) => ayniFiyat(deger(id, a), deger(id, aylar[i - 1])))).length;
     const ic = u.el(`<div class="fiyat-detay">
       <div class="fd-arac"><span class="daktilo kucuk">TL/Sm3 · ÖTV hariç · ${aylar.length ? `${u.esc(u.ayAd(ilk))} – ${u.esc(u.ayAd(son))} · ${aylar.length} ay` : ''}</span></div>
-      <div class="tablo-kap"><table class="tufe-tablo kademe-tablo fd-tablo" style="--n:${sut.length}"><thead><tr><th>Kademe</th>${sut.map((a, i) => `<th class="${i === 0 ? 'secili' : ''}" title="${u.esc(u.ayAd(a))}">${u.esc(ayKisa(a))}<small>${a.slice(0, 4)}</small></th>`).join('')}${sut.length > 1 ? `<th class="dgk">Değişim<small>${u.esc(ayYil(ilk))} → ${u.esc(ayYil(son))}</small></th>` : ''}</tr></thead>
+      <div class="fd-govde"></div>
+      <div class="trend-not kucuk">Yıllar üstte: cari yıl açık, önceki yıllar kapalıyken yılın son fiyatını gösterir; yılın yanındaki + / − ile açıp kapatın${ayniAy ? ` · ${ayniAy} ayda fiyat bir önceki ayla aynı` : ''} · ▲▼ sağındaki sütuna göre · son sütun ${u.esc(ayYil(ilk))}'dan bu yana toplam değişim · ÖTV hariç 1. fiyat.</div></div>`);
+    let sut = [];
+    const ciz = () => {
+      // sütunlar: açık yılın her ayı; kapalı yıl tek sütun (yılın son ayı; cari yılda seçili ay)
+      const gr = yillar.map((y) => {
+        const l = aylar.filter((a) => a.slice(0, 4) === y).reverse(), ac = acikMi(y);
+        return { y, l, ac, s: ac ? l.map((a, i) => ({ a, y, kapali: false, yb: i === 0 })) : [{ a: l[0], y, kapali: true, yb: true }] };
+      });
+      sut = gr.flatMap((x) => x.s);
+      const dgk = sut.length > 1 && aylar.length > 1;
+      const yilBas = gr.map((x, i) => `<th colspan="${x.s.length}" class="fd-yil${x.ac ? ' acik' : ''}${i ? ' yb' : ''}" scope="colgroup"><button type="button" class="fd-ac" data-yil="${x.y}" aria-expanded="${x.ac}" title="${x.ac ? `${x.y}: yalnız yılın son fiyatı` : `${x.y}: bütün ayları aç`}">${x.ac ? '−' : '+'}</button>${x.y}<small>${x.ac ? `${x.l.length} ay` : `son fiyat · ${u.esc(ayKisa(x.l[0]))}`}</small></th>`).join('');
+      const ayBas = sut.map((c, i) => `<th class="${c.a === ay ? 'secili' : ''}${c.kapali ? ' kapali' : ''}${c.yb && i ? ' yb' : ''}" title="${u.esc(u.ayAd(c.a))}${c.kapali ? ' · yılın son fiyatı' : ''}">${c.kapali ? `Son<small>${u.esc(ayKisa(c.a))}</small>` : u.esc(ayKisa(c.a))}</th>`).join('');
+      ic.querySelector('.fd-govde').innerHTML = `<div class="tablo-kap"><table class="tufe-tablo kademe-tablo fd-tablo fd-yilli" style="--n:${sut.length}"><thead>
+        <tr class="fd-yillar"><th>Yıl</th>${yilBas}${dgk ? `<th class="dgk" rowspan="2">Değişim<small>${u.esc(ayYil(ilk))} → ${u.esc(ayYil(son))}</small></th>` : ''}</tr>
+        <tr class="fd-aylar"><th>Kademe</th>${ayBas}</tr></thead>
         <tbody>${kad.map((id) => `<tr class="${ana.includes(id) ? 'ana' : ''}"><th>${u.esc(kademeAd(id))}${/^kademe\s*1$/i.test(id) ? '<small>serbest tüketici</small>' : ''}</th>`
-          + sut.map((a, i) => { const v = deger(id, a), o = sut[i + 1] ? deger(id, sut[i + 1]) : null; return `<td class="${i === 0 ? 'secili' : ''}">${dgSpan(v, o)}${ok(v) ? u.fmt(v, 4) : '<span class="bos">–</span>'}</td>`; }).join('')
-          + (sut.length > 1 ? oranHucre(oran(deger(id, ilk), deger(id, son))).replace('<td class="', '<td class="dgk ') : '') + '</tr>').join('')}</tbody></table></div>
-      <div class="trend-not kucuk">Bütün aylar ayrı sütunda, en yeni ay solda${ayniAy ? ` (${ayniAy} ayda fiyat bir önceki ayla aynı)` : ''} · ▲▼ bir önceki aya göre · son sütun ${u.esc(ayYil(ilk))}'dan bu yana toplam değişim · ÖTV hariç 1. fiyat.</div></div>`);
+          + sut.map((c, i) => { const v = deger(id, c.a), o = sut[i + 1] ? deger(id, sut[i + 1].a) : null; return `<td class="${c.a === ay ? 'secili' : ''}${c.kapali ? ' kapali' : ''}${c.yb && i ? ' yb' : ''}">${dgSpan(v, o)}${ok(v) ? u.fmt(v, 4) : '<span class="bos">–</span>'}</td>`; }).join('')
+          + (dgk ? oranHucre(oran(deger(id, ilk), deger(id, son))).replace('<td class="', '<td class="dgk ') : '') + '</tr>').join('')}</tbody></table></div>`;
+    };
+    ic.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-yil]');
+      if (!b) return;
+      const y = b.dataset.yil;
+      Y[y] = !acikMi(y);
+      localStorage.setItem(FIYAT_YIL, JSON.stringify(Y));
+      ciz();
+      const nb = ic.querySelector(`[data-yil="${y}"]`);
+      if (nb) nb.focus();
+    });
+    ciz();
+    const sutAd = (c) => (c.kapali ? `${c.y} son (${ayKisa(c.a)})` : ayYil(c.a));
     const model = () => ({
-      ust: GT.ozet.baslik(), baslik: 'Gaz birim fiyatları · kademeler', alt: `TL/Sm3 · ÖTV hariç · ${aylar.length ? `${u.ayAd(ilk)} – ${u.ayAd(son)}` : ''} · ▲▼ önceki aya göre`,
+      ust: GT.ozet.baslik(), baslik: 'Gaz birim fiyatları · kademeler', alt: `TL/Sm3 · ÖTV hariç · ${aylar.length ? `${u.ayAd(ilk)} – ${u.ayAd(son)}` : ''} · ▲▼ sağdaki sütuna göre`,
       bolumler: [{
-        kolonlar: [{ ad: 'Kademe' }].concat(sut.map((a) => ({ ad: ayYil(a) }))).concat(sut.length > 1 ? [{ ad: 'Değişim' }] : []),
-        satirlar: kad.map((id) => ({ tip: ana.includes(id) ? 'grup' : '', h: [kademeAd(id)].concat(sut.map((a, i) => { const v = deger(id, a); return Object.assign({ y: ok(v) ? u.fmt(v, 4) : '–', vurgu: i === 0 }, sut[i + 1] ? GT.paylas.degisim(v, deger(id, sut[i + 1]), 2) : {}); })).concat(sut.length > 1 ? [oranYazi(oran(deger(id, ilk), deger(id, son)))] : []) })),
+        kolonlar: [{ ad: 'Kademe' }].concat(sut.map((c) => ({ ad: sutAd(c) }))).concat(sut.length > 1 && aylar.length > 1 ? [{ ad: 'Değişim' }] : []),
+        satirlar: kad.map((id) => ({ tip: ana.includes(id) ? 'grup' : '', h: [kademeAd(id)].concat(sut.map((c, i) => { const v = deger(id, c.a); return Object.assign({ y: ok(v) ? u.fmt(v, 4) : '–', vurgu: c.a === ay }, sut[i + 1] ? GT.paylas.degisim(v, deger(id, sut[i + 1].a), 2) : {}); })).concat(sut.length > 1 && aylar.length > 1 ? [oranYazi(oran(deger(id, ilk), deger(id, son)))] : []) })),
       }],
-      not: 'En yeni ay solda; her ay ayrı sütunda.',
+      not: 'En yeni yıl ve ay solda; kapalı yıllar yılın son fiyatıyla.',
       dosya: `gaz-birim-fiyatlari-${ay}`,
     });
     ic.querySelector('.fd-arac').appendChild(GT.paylas.buton(model));
