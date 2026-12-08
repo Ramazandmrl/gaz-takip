@@ -1,6 +1,6 @@
 /* Gaz Takip Programı - çevrimdışı çalışma için uygulama dosyalarını önbelleğe alır.
    Veriler önbelleğe alınmaz (IndexedDB + GitHub). Yeni sürüm yayınlarken SURUM değerini artırın. */
-const SURUM = 'gaz-takip-v16';
+const SURUM = 'gaz-takip-v17';
 const DOSYALAR = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/util.js', './js/fark.js', './js/xlsx.js', './js/store.js', './js/github.js', './js/qr.js', './js/baglan.js', './js/kurulum.js','./js/hesap.js', './js/grid.js', './js/app.js', './js/paylas.js', './js/ozet.js', './js/trend.js', './js/odeme-aylik.js',
