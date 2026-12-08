@@ -1,11 +1,13 @@
-/* Fiyatlar & TÜFE: TÜFE endeksleri (n-2 kuralı), Botaş birim fiyatları, lokasyon hizmet bedelleri */
+/* Tanımlar & Giriş bölümünde iki ayrı sayfa (kullanıcı istedi):
+   - Fiyatlar: Botaş birim fiyatları, lokasyon hizmet bedelleri
+   - TÜFE: TÜFE endeksleri (n-2 kuralı) */
 (function () {
   'use strict';
   const GT = window.GT, u = GT.u;
 
   function durum() {
     const d = (GT.app.durum.fiyatlar = GT.app.durum.fiyatlar || {});
-    if (!d.sekme) d.sekme = 'tufe';
+    if (!d.sekme || d.sekme === 'tufe') d.sekme = 'botas';
     if (d.sirket === undefined) d.sirket = '';
     if (d.ted === undefined) d.ted = '';
     return d;
@@ -197,16 +199,26 @@
     ayBagli: true,
     ciz(kap, ay) {
       const app = GT.app, dr = durum();
-      app.baslik(kap, 'Fiyatlar & TÜFE', `${u.ayAd(ay)} · Botaş birim fiyatları, TÜFE değerlemesi ve hizmet birim fiyatları`);
-      const sek = u.el('<div class="sekmeler"><button data-s="tufe">TÜFE</button><button data-s="botas">Botaş birim fiyatları</button><button data-s="hizmet">Hizmet birim fiyatları (LNG/CNG)</button></div>');
+      app.baslik(kap, 'Fiyatlar', `${u.ayAd(ay)} · Botaş birim fiyatları ve LNG/CNG hizmet birim fiyatları · TÜFE ayrı sayfada`, [{ yazi: '📉 TÜFE →', tik: () => app.git('tufe') }]);
+      const sek = u.el('<div class="sekmeler"><button data-s="botas">Botaş birim fiyatları</button><button data-s="hizmet">Hizmet birim fiyatları (LNG/CNG)</button></div>');
       sek.querySelector(`[data-s="${dr.sekme}"]`).classList.add('aktif');
       sek.onclick = (e) => { const b = e.target.closest('button'); if (b) { dr.sekme = b.dataset.s; app.ciz(); } };
       kap.appendChild(sek);
       const alan = u.el('<div></div>');
       kap.appendChild(alan);
-      if (dr.sekme === 'tufe') tufe(alan, ay);
-      else if (dr.sekme === 'botas') botasFiyat(alan, ay);
+      if (dr.sekme === 'botas') botasFiyat(alan, ay);
       else hizmet(alan, ay, dr);
+    },
+  };
+
+  GT.sayfalar.tufe = {
+    ayBagli: true,
+    ciz(kap, ay) {
+      const app = GT.app;
+      app.baslik(kap, 'TÜFE', `${u.ayAd(ay)} · TÜFE endeksleri ve hizmet bedeline uygulanan değişim (n-2 kuralı)`, [{ yazi: '📈 Fiyatlar →', tik: () => app.git('fiyatlar') }]);
+      const alan = u.el('<div></div>');
+      kap.appendChild(alan);
+      tufe(alan, ay);
     },
   };
 })();
