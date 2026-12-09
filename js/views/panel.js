@@ -30,12 +30,8 @@
 
   /** Kapanış takip ilerlemesi */
   function kapanis(ay) {
-    const sut = GT.S.ana.takipSutunlari || [];
-    const d = GT.S.donem[ay];
-    const ss = GT.h.sirketler();
-    const toplam = ss.length * sut.length;
-    const dolu = u.sum(ss, (s) => sut.filter((c) => String((d && d.takip && d.takip[s.ad] && d.takip[s.ad][c]) || '').trim()).length);
-    return { toplam, dolu, oran: toplam ? dolu / toplam : 0 };
+    // v27: kapanış konuları şirketlere ve "Tümü"ne göre (GT.takip); yalnız tamamlananlar sayılır
+    return GT.takip.ilerleme(ay);
   }
 
   // =====================================================================
@@ -221,9 +217,54 @@
   const SIRA = 'gt.panelSira';
   const siraOku = () => { try { const v = JSON.parse(localStorage.getItem(SIRA) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } };
   const siraOgeleri = (kap) => Array.from(kap.children).filter((c) => c.dataset.sk);
-  // sıra ya da boyut değişince "Varsayılan düzen" düğmesi görünür (tek dinleyici; sayfa her çizildiğinde yeniden eklenmez)
-  const duzenDegisti = () => Object.keys(siraOku()).length > 0 || Object.keys(boyutOku()).length > 0;
-  document.addEventListener('gt-sira', () => { const yok = !duzenDegisti(); document.querySelectorAll('.sira-sifirla').forEach((b) => { b.hidden = yok; }); });
+  // sıra ya da boyut değişince düzen araçları güncellenir (tek dinleyici; sayfa her çizildiğinde yeniden eklenmez)
+  document.addEventListener('gt-sira', () => document.querySelectorAll('.duzen-arac').forEach((d) => { if (d.guncelle) d.guncelle(); }));
+
+  // ---- v27 (kullanıcı istedi): düzen kilidi. Kutuların yeri ve boyutu yalnız "Düzeni aç" denince değişir (⠿ ve köşe tutamacı
+  //      o zaman görünür); "Kaydet" düzeni kaydeder ve kilitler; "Varsayılan düzen" sorarak ilk düzene döndürür. Kilit
+  //      saklanmaz: program her açılışta kilitli başlar. sayfa: { sira(ad) → bool, sk(anahtar) → bool } o sayfanın kayıtları ----
+  let duzenAcik = false;
+  function duzenYaz(on) {
+    duzenAcik = on;
+    document.documentElement.classList.toggle('duzen-acik', on);
+    document.dispatchEvent(new CustomEvent('gt-sira'));
+  }
+  const ANA_SAYFA = { sira: (ad) => !/^od/.test(ad), sk: (k) => !/^od-/.test(k) };
+  const sayfaDegisti = (sayfa) => Object.keys(siraOku()).some(sayfa.sira) || Object.keys(boyutOku()).some(sayfa.sk);
+  function duzenSifirla(sayfa) {
+    const s = siraOku(), b = boyutOku();
+    Object.keys(s).forEach((k) => { if (sayfa.sira(k)) delete s[k]; });
+    Object.keys(b).forEach((k) => { if (sayfa.sk(k)) delete b[k]; });
+    if (Object.keys(s).length) localStorage.setItem(SIRA, JSON.stringify(s)); else localStorage.removeItem(SIRA);
+    boyutYaz(b);
+  }
+  /** Bölüm başlığındaki küçük düzen düğmeleri: kilitliyken "Düzeni aç"; açıkken "Kaydet" ve "Varsayılan düzen" */
+  function duzenAraci(sayfa = ANA_SAYFA) {
+    const d = u.el(`<span class="duzen-arac" role="group" aria-label="Kutuların düzeni">
+      <button type="button" class="btn kucuk duzen-ac" data-duzen="ac" title="Kutuların yerini ve boyutunu değiştirmek için açın">🔓 Düzeni aç</button>
+      <span class="sira-ipucu">⠿ tutup sürükleyerek yerini, sağ alt köşeden boyutunu değiştirin</span>
+      <button type="button" class="btn kucuk ana duzen-kaydet" data-duzen="kaydet" title="Düzeni kaydet ve kilitle">✓ Kaydet</button>
+      <button type="button" class="btn kucuk duzen-sifirla" data-duzen="sifirla" title="Kutuları ilk yerlerine ve ilk boyutlarına döndürür (sorar)">↺ Varsayılan düzen</button></span>`);
+    d.guncelle = () => {
+      d.classList.toggle('acik', duzenAcik);
+      const sf = d.querySelector('[data-duzen="sifirla"]');
+      sf.disabled = !sayfaDegisti(sayfa);
+      sf.title = sf.disabled ? 'Düzen zaten varsayılan' : 'Kutuları ilk yerlerine ve ilk boyutlarına döndürür (sorar)';
+    };
+    d.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-duzen]');
+      if (!b || b.disabled) return;
+      const ne = b.dataset.duzen;
+      if (ne === 'ac') { duzenYaz(true); const k = d.querySelector('[data-duzen="kaydet"]'); if (k) k.focus(); return; }
+      if (ne === 'kaydet') { duzenYaz(false); u.toast('Düzen kaydedildi ve kilitlendi', 'ok'); const a = d.querySelector('[data-duzen="ac"]'); if (a) a.focus(); return; }
+      if (ne === 'sifirla') {
+        if (!(await u.onay('Kutular ilk yerlerine ve ilk boyutlarına dönsün mü?\nBu sayfada yaptığınız yer ve boyut değişiklikleri silinir.', { baslik: 'Varsayılan düzen', evet: 'Varsayılana dön' }))) return;
+        duzenSifirla(sayfa); GT.app.ciz(); u.toast('Varsayılan düzene dönüldü', 'ok');
+      }
+    });
+    d.guncelle();
+    return d;
+  }
   /** Saklanan sırayı uygular; saklı listede olmayan (yeni) kutular varsayılan yerlerine göre sona eklenir */
   function siraUygula(kap, ad) {
     const l = siraOku()[ad];
@@ -339,16 +380,54 @@
     const cs = getComputedStyle(kap), g = parseFloat(cs.columnGap) || 0;
     return { g, kol: (kap.clientWidth + g) / IZ, acik: cs.getPropertyValue('--boy-gen').trim() === '1' };
   }
-  /** Saklanan boyutu kutuya uygular (genişlik o anki ekrana göre en az sınırına yükseltilir) */
+  /** Saklanan boyutu kutuya uygular (genişlik o anki ekrana göre en az sınırına yükseltilir); içerik kutuyla birlikte ölçeklenir */
   function boyutUygula(el, b = boyutOku()) {
     const x = b[el.dataset.sk] || {}, kap = el.parentElement;
     el.style.removeProperty('--sp'); el.style.removeProperty('--h');
     el.classList.remove('boy-h');
+    let z = null;
     if (x.s && kap && kap.clientWidth) {
-      const z = izgaraOlc(kap);
+      z = izgaraOlc(kap);
       if (z.acik) el.style.setProperty('--sp', String(Math.min(IZ, Math.max(Math.ceil((enAzG(el) + z.g) / z.kol), x.s))));
     }
     if (x.h) { el.style.setProperty('--h', Math.max(enAzY(el), x.h) + 'px'); el.classList.add('boy-h'); }
+    olcekUygula(el, x, z);
+  }
+  // ---- v27 (kullanıcı istedi): kutu küçülünce içeriği de küçülür (hepsi görünür), büyüyünce büyür. Ölçek = kutunun genişliği /
+  //      ilk (varsayılan) genişliği; yükseklik verildiyse ve içerik sığmıyorsa ölçek sığana kadar küçülür. CSS zoom ile
+  //      (kutunun çocukları; köşe tutamacı hariç). Kutu ilk boyutundaysa ölçek yok ----
+  const OLCEK_AZ = 0.5, OLCEK_COK = 1.6;
+  function olcekYaz(el, s) {
+    if (Math.abs(s - 1) < 0.02) { el.style.removeProperty('--olcek'); el.classList.remove('olcekli'); }
+    else { el.style.setProperty('--olcek', s.toFixed(3)); el.classList.add('olcekli'); }
+  }
+  function olcekUygula(el, x, z) {
+    olcekYaz(el, 1);
+    const kap = el.parentElement;
+    if (!x || (!x.s && !x.h) || !kap || !kap.clientWidth) return;
+    let s = 1;
+    if (x.s) {
+      z = z || izgaraOlc(kap);
+      const spv = parseFloat(getComputedStyle(el).getPropertyValue('--sp-v')) || IZ;
+      const ilk = Math.min(IZ, spv) * z.kol - z.g, w = el.getBoundingClientRect().width;
+      if (z.acik && ilk > 0 && w > 0) s = w / ilk;
+    }
+    s = Math.max(OLCEK_AZ, Math.min(OLCEK_COK, s));
+    olcekYaz(el, s);
+    if (!x.h) return;
+    // yükseklik: içeriğin doğal yüksekliği kutuya sığmıyorsa ölçeği küçült (satır kaymaları için birkaç kez). Ölçeklenmeyen
+    // kısım (kenar boşluğu, çerçeve, aralıklar) = doğal yükseklik − ölçeklenen çocukların yüksekliği
+    const hedef = el.getBoundingClientRect().height;
+    const cocuk = Array.from(el.children).filter((c) => !c.matches('.boyut-btn') && getComputedStyle(c).position !== 'absolute');
+    for (let i = 0; i < 6; i++) {
+      const as = el.style.alignSelf;
+      el.classList.remove('boy-h'); el.style.alignSelf = 'start';
+      const H = el.getBoundingClientRect().height, K = cocuk.reduce((t, c) => t + c.getBoundingClientRect().height, 0);
+      el.classList.add('boy-h'); el.style.alignSelf = as;
+      if (H <= hedef + 0.5 || s <= OLCEK_AZ) break;
+      s = Math.max(OLCEK_AZ, s * Math.max(0.1, hedef - (H - K)) / Math.max(1, K) - 0.003);
+      olcekYaz(el, s);
+    }
   }
   /** Kabın kutularına köşeden boyutlandırma (fare, dokunmatik, ok tuşları; çift tık ilk boyut) */
   function boyutlanabilir(kap) {
@@ -912,11 +991,17 @@
       + `<div class="hb-kart-bas">${tasiBtn(T.ad)}<div class="hb-grup">${u.esc(T.ad)} ${T.birim(c)}</div><button type="button" class="hb-cikar" data-hb-cikar="${k}" title="Hızlı bilgiden çıkar" aria-label="${u.esc(T.ad)}: hızlı bilgiden çıkar">✕</button></div>${ic}</section>`;
   }
   /** Sağdaki hızlı bilgi alanı: ray.yenile() ile yeniden yazılır (konu eklenince / çıkınca, ÖTV dahil değişince) */
+  // v27 (kullanıcı istedi): hızlı bilginin tepesinde kilit. Kilitliyken (varsayılan) konular ✕ ile çıkarılamaz, yeri değişmez,
+  // ＋ görünmez; 🔓 ile açılır, 🔒 ile kapanır. Bu cihazda saklanır (gt.hbKilit: '0' açık)
+  const HB_KILIT = 'gt.hbKilit';
+  const hbKilitli = () => localStorage.getItem(HB_KILIT) !== '0';
   function hizliBilgiRay(ay, yil, aylar) {
     const ray = u.el('<aside class="hizli-bilgi ray" aria-label="Hızlı bilgi"></aside>');
     const ciz = () => {
-      const c = hbBaglam(ay, yil, aylar), l = hbKonular();
+      const c = hbBaglam(ay, yil, aylar), l = hbKonular(), kl = hbKilitli();
+      ray.classList.toggle('kilitli', kl);
       ray.innerHTML = `<div class="hb-bas"><span class="hb-bas-ad">Hızlı bilgi <span class="hb-bas-ay">${u.esc(u.ayAd(c.son))}</span></span>`
+        + `<button type="button" class="hb-kilit-btn${kl ? '' : ' acik'}" data-hb-kilit aria-pressed="${kl}" title="${kl ? 'Kilitli: konuları eklemek, çıkarmak ya da yerini değiştirmek için açın' : 'Açık: kilitlemek için tıklayın'}" aria-label="${kl ? 'Hızlı bilgi kilitli: aç' : 'Hızlı bilgi açık: kilitle'}"><span aria-hidden="true">${kl ? '🔒' : '🔓'}</span><span class="hb-kilit-yazi">${kl ? 'Kilitli' : 'Açık'}</span></button>`
         + '<button type="button" class="hb-ekle-btn" data-hb-ekle title="Hızlı bilgiye ekle: konu seçin" aria-label="Hızlı bilgiye ekle" aria-haspopup="dialog"><span aria-hidden="true">＋</span></button><span class="hb-kir" aria-hidden="true"></span>'
         + `<label class="hb-isaret${c.dahil ? ' dahil' : ''}" title="İşaretlenince gaz birim fiyatları ÖTV dahil gösterilir"><input type="checkbox" data-hb-otv${c.dahil ? ' checked' : ''}> Fiyatları ÖTV dahil göster</label></div>`
         + `<div class="hb-liste">${l.map((k) => hbKart(k, c)).join('')}</div>`
@@ -925,9 +1010,19 @@
     };
     ray.yenile = ciz;
     ray.addEventListener('click', (e) => {
-      if (e.target.closest('[data-hb-ekle]')) { hbEklePenceresi(ray); return; }
+      if (e.target.closest('[data-hb-kilit]')) {
+        localStorage.setItem(HB_KILIT, hbKilitli() ? '0' : '1'); ciz();
+        const nb = ray.querySelector('[data-hb-kilit]'); if (nb) nb.focus();
+        return;
+      }
+      if (e.target.closest('[data-hb-ekle]')) {
+        // kilitliyken yalnız boş alandaki "ekle" görünür: kilidi açıp pencereyi açar
+        if (hbKilitli()) { localStorage.setItem(HB_KILIT, '0'); ciz(); }
+        hbEklePenceresi(ray); return;
+      }
       const cx = e.target.closest('[data-hb-cikar]');
       if (cx) {
+        if (hbKilitli()) return;
         const k = cx.dataset.hbCikar, l = hbKonular(), i = l.indexOf(k);
         hbKaydet(l.filter((x) => x !== k)); ciz();
         const yeni = ray.querySelectorAll('[data-hb-cikar]'); (yeni[Math.min(i, yeni.length - 1)] || ray.querySelector('.hb-ekle-btn')).focus();
@@ -1784,7 +1879,7 @@
       const kp = kapanis(ay), yz = Math.round(kp.oran * 100);
       // ödeme işaretleme düğmesi ana sayfada yok (kullanıcı istemedi; Ödemeler sayfasında)
       app.baslik(kap, GT.ozet.baslik(), null, [
-        yil ? null : { yazi: '📄 Rapor', ipucu: 'Yönetici özeti ve aylık rapor: neden değişti, şirket ve tedarikçi tabloları, yazdır / PDF', tik: () => app.git('rapor') },
+        yil ? null : { yazi: '📄 Rapor & Sunum', ipucu: 'Yönetici özeti, aylık / yıllık değişim, aylık rapor ve sunum (PDF)', tik: () => app.git('rapor') },
         yil ? null : { html: `<span class="mini-halka" style="--o:${yz}%"></span>Kapanış %${yz}`, ipucu: `Kapanış takip listesi · ${kp.dolu}/${kp.toplam} adım`, tik: () => app.popupAc('takip') },
         { yazi: '＋ Yeni ay aç', tik: () => app.yeniAy() },
       ]);
@@ -1816,13 +1911,8 @@
       duzen.appendChild(hizliBilgiRay(ay, yil, aylar));
       kap.appendChild(duzen);
       duzenKur(duzen);
-      // sıra ya da boyut değiştirildiyse bölüm 1 başlığında "Varsayılan düzen" düğmesi (kutuları ilk yerlerine ve boyutlarına döndürür)
-      const sifirla = u.el('<button type="button" class="btn kucuk sira-sifirla" title="Kutuları ilk yerlerine ve ilk boyutlarına döndürür">↺ Varsayılan düzen</button>');
-      sifirla.onclick = () => { localStorage.removeItem(SIRA); localStorage.removeItem(BOYUT); app.ciz(); };
-      sifirla.hidden = !duzenDegisti();
-      b1.querySelector('.bolum-bas').appendChild(sifirla);
-      // ipucu: kutuların yerinin ve boyutunun değişebildiği (ilk kez görenler için, düzen hiç değişmediyse)
-      b1.querySelector('.bolum-bas').insertAdjacentHTML('beforeend', '<span class="sira-ipucu" aria-hidden="true">⠿ tutup sürükleyerek yerini, sağ alt köşeden tutup boyutunu değiştirebilirsiniz</span>');
+      // v27 (kullanıcı istedi): bölüm 1 başlığında düzen kilidi: "Düzeni aç" → "Kaydet" / "Varsayılan düzen" (sorar)
+      b1.querySelector('.bolum-bas').appendChild(duzenAraci(ANA_SAYFA));
       // "Kendi tablon" (bölüm 3) v23'te kaldırıldı (kullanıcı istedi)
     },
   };
@@ -1843,6 +1933,9 @@
       sol.querySelectorAll('.oc-sira > [data-sk], .kutular > [data-sk]').forEach((el) => { if (!el.classList.contains('boyutlaniyor')) boyutUygula(el, b); });
     };
     yerles();
+    // içerik ölçeği yazı tipleri yüklenince ve ilk çizimden sonra bir kez daha ölçülür (satır yükseklikleri değişebilir)
+    requestAnimationFrame(() => requestAnimationFrame(yerles));
+    if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(yerles);
     // yalnız genişlik değişince (yükseklik değişimi — içerik, boyutlandırma — yeniden yerleştirmez)
     let gD = d.clientWidth, gS = sol.clientWidth;
     if (window.ResizeObserver) {
@@ -1850,6 +1943,19 @@
       duzenRO.observe(d); duzenRO.observe(sol);
     }
   }
+  /** Kutuların yeri / boyutu bilinen kapta genişlik değişince boyutları (ve içerik ölçeğini) yeniden uygular (Ödemeler sayfası) */
+  function boyutIzle(kok) {
+    let g = kok.clientWidth;
+    const uygula = () => { const b = boyutOku(); kok.querySelectorAll('[data-sira] > [data-sk]').forEach((el) => { if (!el.classList.contains('boyutlaniyor')) boyutUygula(el, b); }); };
+    uygula();
+    requestAnimationFrame(() => requestAnimationFrame(uygula));
+    if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(uygula);
+    if (!window.ResizeObserver) return;
+    const ro = new ResizeObserver(() => { if (!kok.isConnected) { ro.disconnect(); return; } if (kok.clientWidth === g) return; g = kok.clientWidth; uygula(); });
+    ro.observe(kok);
+  }
+  // Ödemeler sayfası da aynı kutu düzenini kullanır (v27, kullanıcı istedi)
+  GT.kutuDuzen = { kutu, tasiBtn, boyutBtn, siralanabilir, boyutlanabilir, boyutUygula, boyutIzle, duzenAraci, rz, IKI, tamBtn, tamCevir };
   /** Ana sayfa bölümü: numaralı başlık şeridi + içerik */
   function bolum(no, baslik, alt) {
     return u.el(`<section class="ana-bolum"><header class="bolum-bas"><span class="no">${no}</span><h2>${u.esc(baslik)}</h2>${alt ? `<span class="alt">${u.esc(alt)}</span>` : ''}</header></section>`);
