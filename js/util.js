@@ -291,4 +291,33 @@
     const i = sirali.findIndex((x) => x.ad === ad);
     return PALET[(i < 0 ? 0 : i) % PALET.length];
   };
+
+  // ---------- v26 (kullanıcı istedi): her tablo başlığında birim belirgin ----------
+  // Sütun başlıklarının altındaki küçük birim yazıları ("mn TL", "Sm3", "TL/Sm3", "%") renkli etikete dönüşür (TL koyu,
+  // Sm3 mavi-gri, TL/Sm3 kahve); sayfa ya da pencere her değiştiğinde yeni tablolar da işaretlenir
+  const birimTuru = (s) => {
+    const t = String(s || '').trim();
+    if (!t || t.length > 22) return '';
+    if (/TL\s*\/\s*Sm3|TL\/m3|kr\/Sm3/i.test(t)) return 'fiyat';
+    if (/Sm3|m³|m3\b/.test(t)) return 'sm3';
+    if (/(^|\s)(mn\s+)?TL\b/.test(t)) return 'tl';
+    if (/^%|^\(%\)$|yüzde/i.test(t)) return 'oran';
+    return '';
+  };
+  u.birimVurgula = function (kok) {
+    (kok || document).querySelectorAll('th small:not([data-bk])').forEach((s) => {
+      s.dataset.bk = '';
+      const t = birimTuru((s.querySelector('.p-mn') || s).textContent); // ikili birimde ("mn TL" / "TL") milyon yazısına bakılır
+      if (t) s.classList.add('bk', 'bk-' + t);
+    });
+  };
+  if (typeof MutationObserver !== 'undefined') {
+    let bekleyen = 0;
+    const gozcu = new MutationObserver(() => {
+      if (bekleyen) return;
+      bekleyen = requestAnimationFrame(() => { bekleyen = 0; u.birimVurgula(document); });
+    });
+    const basla = () => { gozcu.observe(document.body, { childList: true, subtree: true }); u.birimVurgula(document); };
+    if (document.body) basla(); else document.addEventListener('DOMContentLoaded', basla);
+  }
 })();
