@@ -93,7 +93,8 @@
   const BOLUM = {
     botas: 'Botaş', cng: 'LNG/CNG', revize: 'Revize', odeme: 'Ödeme', takip: 'Kapanış', botasFiyat: 'Botaş fiyatı', hizmet: 'Hizmet bedeli',
     fiyatOzel: 'Özel fiyat', notlar: 'Ay notu', tufe: 'TÜFE', sirketler: 'Şirket', tedarikciler: 'Tedarikçi', lokasyonlar: 'Lokasyon',
-    kategoriler: 'Kategori', botasSatirlari: 'Botaş satırı', listeler: 'Liste', ayarlar: 'Ayar', takipSutunlari: 'Kapanış adımı',
+    kategoriler: 'Kategori', botasSatirlari: 'Botaş satırı', listeler: 'Liste', ayarlar: 'Ayar', takipSutunlari: 'Kapanış konusu',
+    takipNot: 'Kapanış notu', takipKonu: 'Kapanış konu ayarı', takipKisiler: 'Kapanış kişisi', takipAtama: 'Kapanış sorumlusu', sunumlar: 'Kayıtlı sunum',
     kullanicilar: 'Kullanıcı', revizeKategorileri: 'Revize kategorisi', cngKategorileri: 'LNG/CNG kategorisi', donem: 'Dönem Ft',
   };
   const ALAN = {
