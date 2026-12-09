@@ -1,11 +1,11 @@
 /* Gaz Takip Programı - çevrimdışı çalışma için uygulama dosyalarını önbelleğe alır.
    Veriler önbelleğe alınmaz (IndexedDB + GitHub). Yeni sürüm yayınlarken SURUM değerini artırın. */
-const SURUM = 'gaz-takip-v26';
+const SURUM = 'gaz-takip-v27';
 const DOSYALAR = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/util.js', './js/fark.js', './js/xlsx.js', './js/store.js', './js/github.js', './js/qr.js', './js/baglan.js', './js/kurulum.js','./js/hesap.js', './js/grid.js', './js/app.js', './js/paylas.js', './js/kontrol.js', './js/ozet.js', './js/trend.js', './js/odeme-aylik.js',
   './js/views/panel.js', './js/views/analiz.js', './js/views/odemeler.js', './js/views/botas.js', './js/views/cng.js', './js/views/revize.js',
-  './js/views/fiyatlar.js', './js/views/icmal.js', './js/views/rapor.js', './js/views/takip.js', './js/views/tanimlar.js', './js/views/ayarlar.js',
+  './js/views/fiyatlar.js', './js/views/icmal.js', './js/views/rapor.js', './js/views/sunum.js', './js/views/takip.js', './js/views/tanimlar.js', './js/views/ayarlar.js',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './fonts/Montserrat-wght.ttf', './fonts/CourierPrime-Regular.ttf', './fonts/CourierPrime-Bold.ttf',
 ];
