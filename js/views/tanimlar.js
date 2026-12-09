@@ -49,12 +49,16 @@
     if (GT.app.kullanicilar().length && !(await GT.app.yetkiIste(`"${eski}" tüm aylarda "${yeni}" olarak yeniden adlandırılsın mı`))) return;
     s.ad = yeni;
     A().lokasyonlar.forEach((l) => { if (l.sirket === eski) l.sirket = yeni; });
+    // kapanış takip: şirket sorumluları ve seçili şirketlerin konuları (v27)
+    if (A().takipAtama && A().takipAtama[eski]) { A().takipAtama[yeni] = A().takipAtama[eski]; delete A().takipAtama[eski]; }
+    Object.values(A().takipKonu || {}).forEach((k) => { if (Array.isArray(k.sirketler)) k.sirketler = k.sirketler.map((x) => (x === eski ? yeni : x)); });
     GT.store.serbestIslem(() => {
       for (const ay of Object.keys(GT.S.donem)) {
         const d = GT.S.donem[ay]; if (!d) continue;
         let degisti = false;
         if (d.botas && d.botas[eski]) { d.botas[yeni] = d.botas[eski]; delete d.botas[eski]; degisti = true; }
         if (d.takip && d.takip[eski]) { d.takip[yeni] = d.takip[eski]; delete d.takip[eski]; degisti = true; }
+        if (d.takipNot && d.takipNot[eski]) { d.takipNot[yeni] = d.takipNot[eski]; delete d.takipNot[eski]; degisti = true; }
         (d.revize || []).forEach((x) => { if (x.sirket === eski) { x.sirket = yeni; degisti = true; } });
         for (const k of Object.keys(d.odeme || {})) { const p = k.split('|'); if (p[0] === 'botas' && p[1] === eski) { d.odeme['botas|' + yeni + '|' + p[2]] = d.odeme[k]; delete d.odeme[k]; degisti = true; } }
         if (degisti) GT.store.donemDegisti(ay);
