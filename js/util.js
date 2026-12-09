@@ -160,9 +160,10 @@
       setTimeout(() => { t.classList.remove('gor'); setTimeout(() => t.remove(), 300); }, tip === 'hata' ? 6000 : String(mesaj).length > 60 ? 5200 : 3200);
     },
     /** Modal pencere. butonlar: [{yazi, tip:'ana'|'tehlike'|'', deger}] -> seçilen deger ile çözülür */
-    modal({ baslik, icerik, butonlar, genis, kapanabilir = true, acilinca }) {
+    modal({ baslik, icerik, butonlar, genis, sigdir, kapanabilir = true, acilinca }) {
+      // sigdir: pencere içeriği kadar genişler (en dar hâliyle açılır; tabloya sütun eklenince genişler)
       return new Promise((res) => {
-        const arka = u.el(`<div class="modal-arka"><div class="modal ${genis ? 'genis' : ''}" role="dialog" aria-modal="true">
+        const arka = u.el(`<div class="modal-arka"><div class="modal ${genis ? 'genis' : ''}${sigdir ? ' sigdir' : ''}" role="dialog" aria-modal="true">
           <div class="modal-bas"><h3>${u.esc(baslik || '')}</h3>${kapanabilir ? '<button class="ikon-btn kapat" title="Kapat">✕</button>' : ''}</div>
           <div class="modal-icerik"></div><div class="modal-alt"></div></div></div>`);
         const ic = arka.querySelector('.modal-icerik');
