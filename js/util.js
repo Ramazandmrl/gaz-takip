@@ -159,12 +159,28 @@
       // uzun yönerge (ör. "WhatsApp'ta sohbeti seçip Ctrl+V") okunabilsin diye daha uzun kalır
       setTimeout(() => { t.classList.remove('gor'); setTimeout(() => t.remove(), 300); }, tip === 'hata' ? 6000 : String(mesaj).length > 60 ? 5200 : 3200);
     },
-    /** Modal pencere. butonlar: [{yazi, tip:'ana'|'tehlike'|'', deger}] -> seçilen deger ile çözülür */
-    modal({ baslik, icerik, butonlar, genis, sigdir, kapanabilir = true, acilinca }) {
+    /** Birim rozeti (v25, kullanıcı istedi): rakamların ne olduğu ilk bakışta anlaşılsın ("TL", "Sm3", "TL/Sm3", "%").
+        tur: tl | sm3 | fiyat | oran | adet; ek: yanındaki kısa açıklama (ör. "KDV dahil"); tam: true tam rakam, false milyon,
+        'iki' ikisi birlikte yazılır ve kabın "tam-acik" sınıfı (000 düğmesi) hangisinin görüneceğini seçer */
+    birimRozet(tur, ek = '', tam = false) {
+      const ad = { tl: 'TL', sm3: 'Sm3', fiyat: 'TL/Sm3', oran: '%', adet: 'adet', liste: 'Liste' }[tur] || tur;
+      const uzun = { tl: 'Tutar (TL)', sm3: 'Miktar (Sm3)', fiyat: 'Birim fiyat (TL/Sm3)', oran: 'Oran (%)', adet: 'Sayı (adet)', liste: 'Liste (tutar yok)' }[tur] || ad;
+      const olcekli = tur === 'tl' || tur === 'sm3';
+      let alt = u.esc(ek);
+      if (olcekli) {
+        const ay = ek ? ' · ' : '';
+        alt = tam === 'iki' ? `<span class="p-mn">milyon${ay}</span><span class="p-tam">tam${ay}</span>${alt}` : `${tam ? 'tam' : 'milyon'}${ay}${alt}`;
+      }
+      const ipucu = `${uzun}${olcekli ? (tam === 'iki' ? '' : tam ? ' · tam rakam' : ' · milyon (6 sıfır atılmış)') : ''}${ek ? ' · ' + ek : ''}`;
+      return `<span class="birim-rozet ${tur}" title="${u.esc(ipucu)}"><b>${ad}</b>${alt ? `<span>${alt}</span>` : ''}</span>`;
+    },
+    /** Modal pencere. butonlar: [{yazi, tip:'ana'|'tehlike'|'', deger}] -> seçilen deger ile çözülür.
+        birim: başlığın yanındaki birim rozeti(leri) (html; u.birimRozet) */
+    modal({ baslik, icerik, butonlar, genis, sigdir, kapanabilir = true, acilinca, birim }) {
       // sigdir: pencere içeriği kadar genişler (en dar hâliyle açılır; tabloya sütun eklenince genişler)
       return new Promise((res) => {
         const arka = u.el(`<div class="modal-arka"><div class="modal ${genis ? 'genis' : ''}${sigdir ? ' sigdir' : ''}" role="dialog" aria-modal="true">
-          <div class="modal-bas"><h3>${u.esc(baslik || '')}</h3>${kapanabilir ? '<button class="ikon-btn kapat" title="Kapat">✕</button>' : ''}</div>
+          <div class="modal-bas"><h3>${u.esc(baslik || '')}</h3><span class="modal-birim">${birim || ''}</span>${kapanabilir ? '<button class="ikon-btn kapat" title="Kapat">✕</button>' : ''}</div>
           <div class="modal-icerik"></div><div class="modal-alt"></div></div></div>`);
         const ic = arka.querySelector('.modal-icerik');
         if (typeof icerik === 'string') ic.innerHTML = icerik; else if (icerik) ic.appendChild(icerik);
