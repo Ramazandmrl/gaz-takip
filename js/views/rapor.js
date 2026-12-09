@@ -198,10 +198,18 @@
     return `<${etiket}>${c.nokta ? `<i class="renk-nokta" style="--renk:${c.nokta}"></i>` : ''}${u.esc(c.y)}${c.alt ? `<small>${u.esc(c.alt)}</small>` : ''}</${etiket}>`;
   }
   const SINIF = { grup: 'grup-satir', alt: 'alt-satir', toplam: 'genel', vurgu: 'secili' };
+  /** v25 (kullanıcı istedi): bölüm başlığında birim rozetleri; tablodaki rakamların TL mi, Sm3 mü, TL/Sm3 mü olduğu ilk bakışta */
+  function rozetler(b) {
+    const hucre = (fn) => b.satirlar.some((s) => s.h.some((c) => c && typeof c === 'object' && fn(c)));
+    const t = b.kolonlar.some((k) => k.b === 't') || hucre((c) => 't' in c || 'fark' in c);
+    const m = b.kolonlar.some((k) => k.b === 'm') || hucre((c) => 'm' in c);
+    const f = /TL\/Sm3/.test(b.alt || '') || b.kolonlar.some((k) => /TL\/Sm3/.test(k.ad)) || hucre((c) => 'f' in c);
+    return (t ? u.birimRozet('tl', /KDV dahil/.test(b.alt || '') ? 'KDV dahil' : '', 'iki') : '') + (m ? u.birimRozet('sm3', '', 'iki') : '') + (f ? u.birimRozet('fiyat') : '');
+  }
   function bolumHtml(b) {
     const bas = b.kolonlar.map((k) => `<th${k.cubuk ? ' class="rp-cubuk-h" aria-hidden="true"' : ''}>${u.esc(k.ad)}${k.b ? `<small>${k.b === 'm' ? IKI().mb : IKI().b}</small>` : ''}</th>`).join('');
     const govde = b.satirlar.map((s) => `<tr class="${SINIF[s.tip] || ''}">${s.h.map((c, i) => hucreHtml(c, i === 0)).join('')}</tr>`).join('');
-    return `<section class="kart rp-kart" data-rp="${b.id}"><h3>${u.esc(b.baslik)} <span class="soluk kucuk">${u.esc(b.alt || '')}</span></h3><div class="rp-kap"><table class="pn-tablo rp-tablo rp-${b.id}"><thead><tr>${bas}</tr></thead><tbody>${govde}</tbody></table></div>${b.not ? `<p class="pn-not">${u.esc(b.not)}</p>` : ''}</section>`;
+    return `<section class="kart rp-kart" data-rp="${b.id}"><h3>${u.esc(b.baslik)} <span class="rp-birim">${rozetler(b)}</span> <span class="soluk kucuk">${u.esc((b.alt || '').replace(/^TL\/Sm3 · /, ''))}</span></h3><div class="rp-kap"><table class="pn-tablo rp-tablo rp-${b.id}"><thead><tr>${bas}</tr></thead><tbody>${govde}</tbody></table></div>${b.not ? `<p class="pn-not">${u.esc(b.not)}</p>` : ''}</section>`;
   }
   /** Paylaşım modeli hücresi (B: seçili birim) */
   function hucreModel(c, B) {
@@ -289,7 +297,7 @@
         <header class="rp-yazdir-bas"><b>${u.esc(GT.ozet.baslik())}</b><span>${u.ayAd(ay)} raporu · hazırlanma ${u.tarih(new Date())}${app.kullaniciAdi() ? ' · ' + u.esc(app.kullaniciAdi()) : ''}</span></header>
         <section class="rp-hero">
           <div class="rp-hero-sol">
-            <div class="rp-et">Ödenecek toplam · KDV dahil</div>
+            <div class="rp-et">Ödenecek toplam ${u.birimRozet('tl', 'KDV dahil', 'iki')}</div>
             <div class="rp-tutar">${IKI().f(v.a1.toplam)} <small>${IKI().b}</small></div>
             <div class="rp-alt">${u.ayAd(ay)} alışları · ödemesi ${u.ayAd(v.odemeAy)}</div>
             ${fark === null ? '' : `<div class="rp-deg ${fark > 0 ? 'artis' : fark < 0 ? 'azalis' : ''}">${oranMetin(oran)} · ${isaret(fark)}${IKI().f(Math.abs(fark))} ${IKI().b} <span class="rp-deg-not">${u.ayAd(v.pm)} ayına göre</span></div>`}
