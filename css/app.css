@@ -1705,3 +1705,70 @@ table.fd-tablo { width: max(100%, calc(160px + (var(--n, 2) + 1) * 66px)); }
 .hizmet-tablo td.kapali, .hizmet-tablo thead th.kapali { background: rgba(26, 23, 20, .05); }
 .hizmet-tablo thead tr.ay-bas th small { display: block; font-family: var(--f-daktilo); font-weight: 400; font-size: 10px; color: var(--soluk); }
 .hizmet-tablo thead tr.yil-bas th.dgk { vertical-align: bottom; }
+
+/* ---------- v25 (kullanıcı istedi) ---------- */
+/* birim rozeti: rakamların ne olduğu ilk bakışta (TL koyu, Sm3 lacivert-gri, TL/Sm3 kahve, % kırmızı) */
+.birim-rozet { display: inline-flex; align-items: stretch; vertical-align: middle; flex: none; border: 1px solid var(--yazi); border-radius: 4px; overflow: hidden; font-family: var(--f-daktilo); font-size: 10.5px; font-weight: 400; line-height: 16px; white-space: nowrap; text-transform: none; letter-spacing: 0; color: #3d362e; background: rgba(255, 255, 255, .55); }
+.birim-rozet > b { padding: 0 5px; background: var(--yazi); color: #f4f0e7; font-family: var(--f-baslik); font-weight: 800; font-size: 10.5px; letter-spacing: .02em; }
+.birim-rozet > span { padding: 0 5px; color: #3d362e; font-weight: 400; font-size: 10.5px; font-family: var(--f-daktilo); letter-spacing: 0; text-transform: none; }
+.birim-rozet.sm3 { border-color: #33546e; }
+.birim-rozet.sm3 > b { background: #33546e; }
+.birim-rozet.fiyat { border-color: #6b5233; }
+.birim-rozet.fiyat > b { background: #6b5233; }
+.birim-rozet.oran { border-color: var(--turuncu); }
+.birim-rozet.oran > b { background: var(--turuncu); color: #fff; }
+.birim-rozet.liste { border-color: #8c8270; }
+.birim-rozet.liste > b { background: #8c8270; }
+.birim-rozet + .birim-rozet { margin-left: 4px; }
+.ust-et .birim-rozet, .hb-grup .birim-rozet { margin-left: 6px; position: relative; top: -1px; }
+/* kutucuk başlığı: ⠿ ad · 000 · ›; birim rozeti hemen altında kendi satırında (her genişlikte aynı düzen) */
+.ku-bas { flex-wrap: wrap; row-gap: 3px; }
+.ku-bas h3 { flex: 1 1 0; min-width: 0; }
+.ku-birim { order: 10; flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.ku-birim .birim-rozet + .birim-rozet { margin-left: 0; }
+/* pencere başlığı: ad hemen yanında birim */
+.modal-bas h3 { flex: 0 1 auto; min-width: 0; }
+.modal-bas .modal-birim { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 10px; min-width: 0; }
+.modal-bas .modal-birim .birim-rozet { font-size: 11px; line-height: 18px; }
+.modal-bas .modal-birim .birim-rozet + .birim-rozet { margin-left: 0; }
+
+/* kutuların yerini değiştirme: ⠿ tutamacı (fare ve dokunmatik; ok tuşlarıyla da) */
+.tasi-btn { flex: none; display: inline-grid; place-items: center; width: 22px; height: 24px; margin: -2px 0 -2px -4px; padding: 0; border: 1px solid transparent; border-radius: 4px; background: none; color: #8c8270; font-size: 15px; line-height: 1; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.tasi-btn:hover, .tasi-btn:focus-visible { color: var(--yazi); border-color: rgba(26, 23, 20, .35); background: rgba(26, 23, 20, .06); outline: none; }
+.oc-arac .tasi-btn { margin: 0; }
+.tasiniyor { opacity: .93; box-shadow: 8px 10px 0 rgba(26, 23, 20, .22) !important; transform: rotate(-.6deg); cursor: grabbing; transition: none !important; }
+.tasi-yer { flex: 0 0 auto; max-width: 100%; border: 2px dashed rgba(26, 23, 20, .4); border-radius: 8px; background: rgba(26, 23, 20, .04); box-sizing: border-box; }
+.kutular > .tasi-yer { width: auto !important; }
+html.tasima-var, html.tasima-var * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }
+.sira-sifirla { margin-left: auto; }
+.sira-sifirla[hidden] { display: none !important; }
+.sira-ipucu { margin-left: auto; font-family: var(--f-daktilo); font-size: 10.5px; color: var(--soluk); }
+.sira-sifirla:not([hidden]) + .sira-ipucu { display: none; }
+@media (max-width: 600px) { .sira-ipucu { flex-basis: 100%; margin-left: 0; } }
+
+/* hızlı bilgi: "Fiyatları ÖTV dahil göster" sağ üstte; ÖTV fiyatların altında Konut gibi bir satır (altında kademeler) */
+.hb-bas { align-items: center; flex-wrap: wrap; row-gap: 5px; }
+.hb-bas > .hb-bas-ad { font-family: var(--f-baslik); font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--yazi); white-space: nowrap; }
+.hb-bas-ad .hb-bas-ay { margin-left: 6px; }
+.hb-bas .hb-isaret { margin: 0 0 0 auto; padding: 2px 7px 2px 5px; border: 1px solid rgba(26, 23, 20, .3); border-radius: 4px; background: #f1ece2; font-size: 11px; text-transform: none; letter-spacing: 0; white-space: nowrap; color: #3d362e; }
+.hb-bas .hb-isaret:hover { border-color: var(--yazi); background: #fff; }
+.hb-bas .hb-isaret.dahil { color: var(--yazi); border-color: var(--yazi); background: #fff; }
+.hb-bas .hb-isaret input { width: 14px; height: 14px; }
+.hb-oge.otv .hb-ad small { text-transform: none; }
+@container (min-width: 600px) {
+  .hb-ic { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .ana-bolum .hizli-bilgi .hb-kutu.fiyat { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); column-gap: 16px; }
+  .ana-bolum .hizli-bilgi .hb-kutu.fiyat > .hb-grup { grid-column: 1 / -1; }
+}
+
+/* ödenecek toplam penceresi "Önceki yıllar": diğer pencereler gibi dar açılır, yıl eklendikçe genişler */
+.modal.sigdir table.yil-liste.yil-yan { width: calc(150px + var(--n, 2) * 132px); min-width: 0; }
+.modal.sigdir .pn-toplam .serit-dikey { max-width: 100%; }
+@media (max-width: 820px) {
+  .modal.sigdir table.yil-liste.yil-yan { width: calc(118px + var(--n, 2) * 112px); }
+}
+/* rapor: bölüm başlığında birim rozetleri; yazdırırken renkleri korunur */
+.rp-birim { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; margin: 0 4px; }
+.rp-birim .birim-rozet + .birim-rozet { margin-left: 0; }
+.rp-et .birim-rozet { margin-left: 6px; }
+.birim-rozet, .birim-rozet > b { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
