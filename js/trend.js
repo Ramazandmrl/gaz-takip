@@ -158,10 +158,13 @@
       <div class="fd-govde"></div>
       <div class="trend-not kucuk"></div></div>`);
     let sut = [], kad = [];
+    // v25 (kullanıcı istedi): başlığın yanında birim rozeti (TL/Sm3 · ÖTV hariç / dahil)
+    const birimRz = () => u.birimRozet('fiyat', M === 'haric' ? 'ÖTV hariç' : M === 'dahil' ? 'ÖTV dahil' : 'ÖTV');
     const ciz = () => {
       kad = satirlar();
       u.$$('[data-fdmod]', ic).forEach((b) => { const on = b.dataset.fdmod === M; b.classList.toggle('aktif', on); b.setAttribute('aria-pressed', on); });
       ic.querySelector('.fd-birim').textContent = `${FD_MOD[M].birim}${aylar.length ? ` · ${u.ayAd(ilk)} – ${u.ayAd(son)} · ${aylar.length} ay` : ''}`;
+      const mb = ic.closest('.modal'); if (mb) mb.querySelector('.modal-birim').innerHTML = birimRz();
       const ayniAy = aylar.filter((a, i) => i > 0 && kad.every((r) => ayniFiyat(deger(r.id, a), deger(r.id, aylar[i - 1])))).length;
       ic.querySelector('.trend-not').textContent = `Yıllar üstte: cari yıl açık, önceki yıllar kapalıyken yılın son ${M === 'otv' ? 'ÖTV\'sini' : 'fiyatını'} gösterir; yılın yanındaki + / − ile açıp kapatın${ayniAy ? ` · ${ayniAy} ayda bir önceki ayla aynı` : ''} · ▲▼ sağındaki sütuna göre · son sütun ${ayYil(ilk)}'dan bu yana toplam değişim · ${M === 'haric' ? 'ÖTV hariç 1. fiyat' : M === 'dahil' ? '1. fiyat + ÖTV' : 'ÖTV, 1. kademe'}.`;
       // sütunlar: açık yılın her ayı; kapalı yıl tek sütun (yılın son ayı; cari yılda seçili ay)
@@ -204,7 +207,7 @@
       dosya: `${M === 'otv' ? 'otv' : 'gaz-birim-fiyatlari'}${M === 'dahil' ? '-otv-dahil' : ''}-${ay}`,
     });
     ic.querySelector('.fd-arac').appendChild(GT.paylas.buton(model));
-    return u.modal({ baslik: 'Gaz birim fiyatları ve ÖTV', icerik: ic, genis: true, sigdir: true, butonlar: [{ yazi: 'Fiyatları düzenle →', deger: 'git' }, { yazi: 'Kapat', tip: 'ana', deger: null }] })
+    return u.modal({ baslik: 'Gaz birim fiyatları ve ÖTV', birim: birimRz(), icerik: ic, genis: true, sigdir: true, butonlar: [{ yazi: 'Fiyatları düzenle →', deger: 'git' }, { yazi: 'Kapat', tip: 'ana', deger: null }] })
       .then((v) => { if (v === 'git') { GT.app.durum.fiyatlar = Object.assign(GT.app.durum.fiyatlar || {}, { sekme: 'botas' }); GT.app.git('fiyatlar'); } });
   };
   /** TÜFE penceresi: ana sayfada Hızlı bilgi ve TÜFE kutucuğu aynı pencereyi açar (kullanıcı istedi).
@@ -251,7 +254,7 @@
       D.g = b.dataset.v; localStorage.setItem(TUFE_PN, JSON.stringify(D)); ciz();
     });
     ciz();
-    return u.modal({ baslik: 'TÜFE · güncel ve cari aya etki eden', icerik: ic, genis: true, sigdir: true, butonlar: [{ yazi: 'TÜFE sayfası →', deger: 'git' }, { yazi: 'Kapat', tip: 'ana', deger: null }] })
+    return u.modal({ baslik: 'TÜFE · güncel ve cari aya etki eden', birim: u.birimRozet('oran', 'aylık değişim'), icerik: ic, genis: true, sigdir: true, butonlar: [{ yazi: 'TÜFE sayfası →', deger: 'git' }, { yazi: 'Kapat', tip: 'ana', deger: null }] })
       .then((v) => { if (v === 'git') GT.app.git('tufe'); });
   };
   /** TÜFE kayıtları listesi: endeks, aylık değişim, uygulandığı ay ve çarpan (en yeni üstte; seçili aya uygulanan kırmızı) */
