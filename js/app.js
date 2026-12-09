@@ -12,7 +12,7 @@
     { ad: 'cng', yazi: 'LNG / CNG Alışları', kisa: 'LNG / CNG', ik: '🚚', mobil: true },
     { ad: 'revize', yazi: 'Revize', ik: '✏️' },
     { ad: 'kayit', yazi: 'Kayıt', kisa: 'Kayıt (İcmal)', ik: '📊', ipucu: 'İcmal: alış ve maliyet özeti, fatura giriş tablosu' },
-    { ad: 'rapor', yazi: 'Rapor', ik: '📄', ipucu: 'Yönetici özeti ve aylık rapor: ne ödenecek, neden değişti, şirket ve tedarikçi tabloları' },
+    { ad: 'rapor', yazi: 'Rapor & Sunum', ik: '📄', ipucu: 'Yönetici özeti, aylık ve yıllık değişim, aylık rapor; seçtiğiniz aylardan ya da trendden sunum (PDF)' },
     { ad: 'takip', yazi: 'Kapanış Takip', kisa: 'Kapanış', ik: '✅', grup: 'Takip', popup: true },
     { ad: 'kontrol', yazi: 'Veri Kontrolü', kisa: 'Veri kontrolü', ik: '🔎', grup: 'Takip', popup: true, ipucu: 'Eksik giriş, olağan dışı miktar ve Kayıt ↔ Ödemeler mutabakatı' },
     // Fiyat–Miktar Etkisi menüden kaldırıldı (kullanıcı istedi; sayfa #/analiz adresiyle hâlâ açılır)
@@ -144,7 +144,7 @@
       const ay = m[1];
       if (!app.kilitli(ay)) return null;
       // ödeme / kapanış / not alanları ve revize kayıtlarının ödeme-durum-kod alanları bir önceki ayda da açıktır
-      const durumAlani = farklar.every((f) => ['odeme', 'takip', 'notlar'].includes(f.yol[0]) || (f.yol[0] === 'revize' && f.yol.length === 3 && ['odeme', 'durum', 'kod'].includes(f.yol[2])));
+      const durumAlani = farklar.every((f) => ['odeme', 'takip', 'takipNot', 'notlar'].includes(f.yol[0]) || (f.yol[0] === 'revize' && f.yol.length === 3 && ['odeme', 'durum', 'kod'].includes(f.yol[2])));
       if (durumAlani && !app.durumKilitli(ay)) return null;
       return `${u.ayAd(ay)} kilitli`;
     }
@@ -158,7 +158,7 @@
         const etki = u.ayKaydir(tay, gec);
         if (app.kilitli(etki)) return `${u.ayAd(tay)} TÜFE kaydı (${u.ayAd(etki)} hizmet bedelini etkiler) kilitli`;
       }
-      if (a.takipKilit && farklar.some((f) => f.yol[0] === 'takipSutunlari')) return 'Kapanış takip başlıkları kilitli';
+      if (a.takipKilit && farklar.some((f) => ['takipSutunlari', 'takipKonu', 'takipKisiler', 'takipAtama'].includes(f.yol[0]))) return 'Kapanış takip konuları ve tanımları kilitli';
     }
     return null;
   };
