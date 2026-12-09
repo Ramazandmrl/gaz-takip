@@ -128,11 +128,10 @@
     }
 
     // ---------- Kapanış ----------
-    const sut = S.ana.takipSutunlari || [];
-    if (sut.length && ss.length) {
-      const toplam = ss.length * sut.length;
-      const dolu = u.sum(ss, (s) => sut.filter((c) => String((d && d.takip && d.takip[s.ad] && d.takip[s.ad][c]) || '').trim()).length);
-      if (dolu < toplam) ekle('bilgi', 'kapanis', `Kapanış adımları: ${dolu} / ${toplam} tamamlandı (%${Math.round((dolu / toplam) * 100)}).`, 'takip');
+    if (GT.takip) {
+      // v27: konular şirketlere ve "Tümü"ne göre; yalnız tamamlananlar sayılır (devam edenler ayrıca yazılır)
+      const p = GT.takip.ilerleme(ay);
+      if (p.toplam && p.dolu < p.toplam) ekle('bilgi', 'kapanis', `Kapanış konuları: ${p.dolu} / ${p.toplam} tamamlandı (%${Math.round(p.oran * 100)})${p.devam ? `, ${p.devam} devam ediyor` : ''}.`, 'takip');
     }
 
     const say = (s) => l.filter((x) => x.sev === s).length;
