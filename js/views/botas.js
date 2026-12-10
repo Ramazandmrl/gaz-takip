@@ -10,8 +10,18 @@
     if (!d.sirket || !sir.some((s) => s.ad === d.sirket)) d.sirket = sir.length ? sir[0].ad : '';
     if (!d.sekme) d.sekme = 'toplu';
     if (!d.alan) d.alan = 's1';
+    // v33: grup seçiliyse (Enerya: 'Enerya', Büyük Marmara: '') şirket toplam detayında grubun toplamı gösterilir
+    if (typeof d.grup === 'string' && !sir.some((s) => (s.grup || '') === d.grup)) d.grup = null;
     return d;
   }
+  // v33 (kullanıcı istedi): grup başlıkları. Enerya = bütün illerin toplamı; grubu olmayan şirketler (Yalova, Çorlu) = Büyük Marmara
+  // (Tanımlar'da grubu boş ya da "Diğer" olan şirketler Büyük Marmara'dır)
+  const bmMi = (g) => !g || g === 'Diğer';
+  const grupKisa = (g) => (bmMi(g) ? 'Büyük Mar.' : g);
+  const grupUzun = (g) => (bmMi(g) ? 'Büyük Marmara' : g);
+  const grupVar = (dr) => typeof dr.grup === 'string';
+  /** Rakam sütunu genişliği (v33, kullanıcı istedi): Sm3 ve TL alanlarına 10 basamak + 2 ondalık sığar (−9.999.999.999,99) */
+  const RAKAM_W = 128;
 
   function fiyatNotu(ay) {
     const k = (GT.S.ana.botasSatirlari || [])[0];
@@ -24,21 +34,33 @@
   /** Şirket sütunları: şirket rengi + grup değişiminde kalın ayraç (Enerya | Yalova & Çorlu) */
   function sirketSutunlari(sirketler, ek) {
     return sirketler.map((s, i) => Object.assign({
-      b: s.ad, sirket: s.ad, tip: 'num', d: 2, w: 110,
+      b: s.ad, sirket: s.ad, tip: 'num', d: 2, w: RAKAM_W,
       renk: u.sirketRenk(s.ad), ayrac: i > 0 && (s.grup || '') !== (sirketler[i - 1].grup || ''),
       aciklama: s.grup ? `${s.ad} · ${s.grup} grubu` : s.ad,
     }, ek));
   }
-  /** Renkli şirket şeridi (hızlı geçiş + renk anahtarı) */
-  function sirketSeridi(secili, onSec) {
+  /** Renkli şirket şeridi (hızlı geçiş + renk anahtarı). onGrup verilirse grup başlıkları (ENERYA, BÜYÜK MAR.) düğmedir:
+      tıklanınca grubun toplamı (v33, kullanıcı istedi); grupSecili: seçili grup ('' = Büyük Marmara, null = yok) */
+  function sirketSeridi(secili, onSec, { grupSecili = null, onGrup = null } = {}) {
     const ss = GT.h.sirketler();
     let h = '<div class="sirket-seridi">', grup = null;
     ss.forEach((s) => {
-      if ((s.grup || '') !== grup) { if (grup !== null) h += '<span class="ayrac-cizgi"></span>'; grup = s.grup || ''; h += `<span class="grup-ad">${u.esc(grup || 'Diğer')}</span>`; }
+      if ((s.grup || '') !== grup) {
+        if (grup !== null) h += '<span class="ayrac-cizgi"></span>';
+        grup = s.grup || '';
+        const g = grup, uyeler = ss.filter((x) => (x.grup || '') === g).map((x) => x.ad);
+        h += onGrup
+          ? `<button type="button" class="grup-ad grup-btn${grupSecili === g ? ' secili' : ''}" data-grup="${u.esc(g)}" aria-pressed="${grupSecili === g}" title="${u.esc(grupUzun(g))}: ${bmMi(g) ? u.esc(uyeler.join(' + ')) : 'bütün illerin'} toplamı">${u.esc(grupKisa(g))}</button>`
+          : `<span class="grup-ad">${u.esc(grupKisa(g))}</span>`;
+      }
       h += `<button class="sirket-hap ${s.ad === secili ? 'secili' : ''}" data-s="${u.esc(s.ad)}" style="--renk:${u.sirketRenk(s.ad)}"><i></i>${u.esc(s.ad)}</button>`;
     });
     const el = u.el(h + '</div>');
-    if (onSec) el.addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) onSec(b.dataset.s); });
+    if (onSec || onGrup) el.addEventListener('click', (e) => {
+      const g = e.target.closest('[data-grup]');
+      if (g && onGrup) { onGrup(g.dataset.grup); return; }
+      const b = e.target.closest('[data-s]'); if (b && onSec) onSec(b.dataset.s);
+    });
     return el;
   }
   GT.ozet.sirketSeridi = sirketSeridi;
@@ -53,7 +75,7 @@
     const sut = [{ b: 'Satır / kademe', k: 'ad', tip: 'roText', w: 240 }].concat(sirketSutunlari(sirketler, {
       duzen: (r) => r.tur === 'satir',
       sinif: (r) => (r.tur === 'satir' ? '' : 'oto'),
-    })).concat([{ b: 'Toplam', k: 'toplam', tip: 'ro', d: 2, ayrac: true }]);
+    })).concat([{ b: 'Toplam', k: 'toplam', tip: 'ro', d: 2, ayrac: true, w: RAKAM_W }]);
     GT.grid.ciz(kap, {
       sutunlar: sut, satirlar,
       satirSinif: (r) => (r.tur !== 'satir' ? 'ara-toplam' : r.t.tip === 'Taşıma' ? 'pasif' : ''),
@@ -83,7 +105,7 @@
     const sut = [{ b: 'Kategori', k: 'ad', tip: 'roText', w: 220 }].concat(sirketSutunlari(sirketler, {
       duzen: (r) => r.tur === 'kat',
       sinif: (r) => (r.tur === 'kat' ? '' : 'oto'),
-    })).concat([{ b: 'Toplam', k: 'toplam', tip: 'ro', d: 2, ayrac: true }]);
+    })).concat([{ b: 'Toplam', k: 'toplam', tip: 'ro', d: 2, ayrac: true, w: RAKAM_W }]);
     GT.grid.ciz(kap, {
       sutunlar: sut, satirlar,
       satirSinif: (r) => (r.tur === 'kat' ? '' : r.tur === 'konut' ? 'grup-bas' : 'ara-toplam'),
@@ -110,15 +132,72 @@
     });
   }
 
+  // ---------- birim fiyat ayrıntısı (v33, kullanıcı istedi) ----------
+  // 1. / 2. birim fiyata tıklanınca hangi kalemlerden oluştuğu (Botaş fiyatı + ÖTV) açılır; "Fiyatlar'da düzenle" o kategorinin
+  // satırına gidip ilgili kutuya (Botaş fiyatı ya da 2. fiyat) odaklanır
+  function fiyatlaraGit(kat, no) {
+    const app = GT.app;
+    app.durum.fiyatlar = Object.assign(app.durum.fiyatlar || {}, { sekme: 'botas' });
+    if (app.sayfa === 'fiyatlar') app.ciz(); else app.git('fiyatlar');
+    const bul = (n) => {
+      const kap = document.querySelector('#icerik');
+      const tr = kap && kap.dataset.sayfa === 'fiyatlar' ? [...kap.querySelectorAll('table.grid tbody tr')].find((r) => { const c = r.querySelector('td.sabit'); return c && c.textContent.trim() === kat; }) : null;
+      if (!tr) { if (n < 25) setTimeout(() => bul(n + 1), 100); return; }
+      tr.scrollIntoView({ block: 'center' });
+      tr.classList.remove('ht-vurgu'); void tr.offsetWidth; tr.classList.add('ht-vurgu');
+      setTimeout(() => tr.classList.remove('ht-vurgu'), 3000);
+      const ths = [...tr.closest('table').querySelectorAll('thead th')];
+      const ci = ths.findIndex((th) => th.textContent.replace(/[✎🔒]/gu, '').trim() === (no === 2 ? '2. fiyat' : 'Botaş fiyatı'));
+      const i = tr.querySelector(`input.gi[data-c="${ci}"]`) || tr.querySelector('input.gi');
+      if (i) { i.focus({ preventScroll: true }); try { i.select(); } catch (e) { /* bazı kutular seçilemez */ } }
+    };
+    setTimeout(() => bul(0), 80);
+  }
+  /** c: h.botasSatir sonucu (f1, o1, f2, o2, p1, p2, satir, kat, tip); no: 1 | 2; ozel2: 2. fiyat bu satıra özel girilmiş */
+  async function fiyatPenceresi(ay, c, no, { ozel2 = false, kim = '' } = {}) {
+    if (!c) return;
+    const f = no === 2 ? c.f2 : c.f1, o = no === 2 ? c.o2 : c.o1, p = no === 2 ? c.p2 : c.p1, ek = p - f - o;
+    const bf = GT.h.botasFiyat(ay, c.kat);
+    const fm = (v) => u.fmt(v, 6);
+    const kaynak = bf.yok ? '<span class="rozet kirmizi">fiyat girilmemiş</span>'
+      : bf.devralindi ? `<span class="rozet sari">${u.esc(u.ayAd(bf.kaynak))} fiyatı devralındı</span>` : `<span class="rozet yesil">${u.esc(u.ayAd(ay))} fiyatı</span>`;
+    const ic = u.el(`<div class="bf-detay">
+      <p class="bf-bas"><b>${u.esc(c.satir)}</b>${c.satir !== c.kat ? ` · ${u.esc(c.kat)}` : ''}${kim ? ` <span class="soluk">· ${u.esc(kim)}</span>` : ''}<br>${kaynak}${no === 2 && ozel2 ? ' <span class="rozet">2. fiyat bu satıra özel</span>' : ''}</p>
+      ${c.tip === 'Taşıma' ? '<p class="soluk">Taşıma satırı yalnız miktar takibidir: birim fiyatı yoktur.</p>' : `<table class="bf-tablo"><tbody>
+        <tr><th>${no === 2 ? '2. fiyat (Botaş)' : 'Botaş fiyatı'}</th><td>${fm(f)}</td></tr>
+        <tr><th>${no === 2 ? '2. ÖTV' : 'ÖTV'}</th><td>${fm(o)}</td></tr>
+        ${Math.abs(ek) > 1e-9 ? `<tr><th>Satırdaki ek bedel</th><td>${fm(ek)}</td></tr>` : ''}
+        <tr class="bf-toplam"><th>= ${no}. birim fiyat <small>TL/Sm3 · ÖTV dahil, KDV hariç</small></th><td>${fm(p)}</td></tr></tbody></table>`}
+      <p class="kucuk soluk">Değiştirmek için: Fiyatlar › Botaş birim fiyatları › <b>${u.esc(c.kat)}</b> satırı, ${no === 2 ? '"2. fiyat" ve "2. ÖTV"' : '"Botaş fiyatı" ve "ÖTV"'} sütunları.</p></div>`);
+    const r = await u.modal({ baslik: `${no}. birim fiyat · ${u.ayAd(ay)}`, icerik: ic, butonlar: [{ yazi: 'Kapat', deger: null }, { yazi: 'Fiyatlar\'da düzenle →', tip: 'ana', deger: 'git' }] });
+    if (r === 'git') fiyatlaraGit(c.kat, no);
+  }
+  /** Tablodaki 1. / 2. birim fiyat hücrelerine tıklama: bul(ri) → satırın hesap sonucu */
+  function fiyatTiklama(kart, sutunlar, bul, secenek) {
+    const i1 = sutunlar.findIndex((s) => s.k === 'p1'), i2 = sutunlar.findIndex((s) => s.k === 'p2');
+    kart.addEventListener('click', (e) => {
+      const td = e.target.closest('tbody td');
+      if (!td || (td.cellIndex !== i1 && td.cellIndex !== i2)) return;
+      const tr = td.parentElement, ri = [...tr.parentElement.rows].indexOf(tr);
+      const x = bul(ri);
+      if (x) fiyatPenceresi(GT.app.ay, x.c, td.cellIndex === i2 ? 2 : 1, Object.assign({ ozel2: x.ozel2 }, secenek));
+    });
+  }
+  const FIYAT_SUTUN = { sinif: 'fiyat-tik', ipucu: () => 'Tıklayın: Botaş fiyatı + ÖTV ayrıntısı · Fiyatlar\'da düzenle' };
+
   // ---------- şirket detayı ----------
-  function sirketDetay(kap, ay, dr) {
-    const h = GT.h, sirket = dr.sirket;
-    const b = h.botasDonem(ay, sirket), rv = h.botasRevize(ay, sirket);
-    const ozet = u.el(`<div class="kartlar">
+  /** Özet kartları (şirket ya da grup toplamı) */
+  function ozetHtml(b, rv) {
+    return `<div class="kartlar">
       <div class="ozet-kart mavi"><div class="et">Dönem Sm3</div><div class="deger oz-sm3">${u.fmt0(b.sm3)}</div><div class="satir"><span>Konut</span><b class="oz-k">${u.fmt0(b.konutSm3)}</b></div><div class="satir"><span>Serbest</span><b class="oz-s">${u.fmt0(b.serbestSm3)}</b></div><div class="satir"><span>Taşıma</span><b class="oz-t">${u.fmt0(b.tasimaSm3)}</b></div></div>
       <div class="ozet-kart"><div class="et">Dönem faturası</div><div class="deger oz-kdv">${u.fmt(b.kdvli)}</div><div class="satir"><span>Matrah</span><b class="oz-m">${u.fmt(b.matrah)}</b></div></div>
       <div class="ozet-kart yesil"><div class="et">Net fiyat farkı (revize)</div><div class="deger oz-net">${u.fmt(rv.net)}</div><div class="satir"><span>Botaş (+)</span><b class="oz-p">${u.fmt(rv.pos)}</b></div><div class="satir"><span>Enerya (−)</span><b class="oz-n">${u.fmt(rv.neg)}</b></div></div>
-      <div class="ozet-kart"><div class="et">Ödenecek toplam</div><div class="deger oz-j">${u.fmt(b.kdvli + rv.net)}</div></div></div>`);
+      <div class="ozet-kart"><div class="et">Ödenecek toplam</div><div class="deger oz-j">${u.fmt(b.kdvli + rv.net)}</div></div></div>`;
+  }
+  function sirketDetay(kap, ay, dr) {
+    const h = GT.h, sirket = dr.sirket;
+    const b = h.botasDonem(ay, sirket), rv = h.botasRevize(ay, sirket);
+    const ozet = u.el(ozetHtml(b, rv));
     kap.appendChild(ozet);
     const ozetYenile = () => {
       const b2 = h.botasDonem(ay, sirket), r2 = h.botasRevize(ay, sirket);
@@ -131,20 +210,22 @@
     kap.appendChild(k1);
     const satirlar = GT.app.botasSatirlari(ay, sirket);
     let g2;
+    const sut1 = [
+      { b: 'Satır', k: 'satir', tip: 'roText', w: 220 },
+      { b: 'Kategori', k: 'kat', tip: 'roText' },
+      { b: 'Tip', k: 'tip', tip: 'roText' },
+      { b: '1. Sm3', k: 's1', tip: 'num', top: true, w: RAKAM_W },
+      { b: '2. Sm3', k: 's2', tip: 'num', top: true, w: RAKAM_W },
+      Object.assign({ b: '1. birim fiyat', k: 'p1', tip: 'ro', d: 6 }, FIYAT_SUTUN),
+      Object.assign({ b: '2. birim fiyat', k: 'p2', tip: 'ro', d: 6 }, FIYAT_SUTUN),
+      { b: 'Matrah', k: 'matrah_', tip: 'ro', top: true, w: RAKAM_W, sinif: (r) => (r.matrah !== undefined && typeof r.matrah === 'number' ? 'isaretli' : '') },
+      { b: 'KDV dahil', k: 'kdvli', tip: 'ro', top: true, w: RAKAM_W },
+      { b: 'Elle matrah', k: 'matrah', tip: 'num', w: RAKAM_W, aciklama: 'Boş bırakılırsa hesaplanan matrah kullanılır' },
+      { b: 'İndirim (matrah)', k: 'indirim', tip: 'num', w: RAKAM_W, aciklama: 'KDV dahil tutardan düşülecek matrah tutarı (KDV dahil = (matrah − indirim) × 1,2)' },
+    ];
+    fiyatTiklama(k1, sut1, (ri) => (satirlar[ri] ? { c: h.botasSatir(ay, satirlar[ri]), ozel2: typeof satirlar[ri].f2 === 'number' } : null), { kim: sirket });
     const g1 = GT.grid.ciz(k1.querySelector('.g'), {
-      sutunlar: [
-        { b: 'Satır', k: 'satir', tip: 'roText', w: 220 },
-        { b: 'Kategori', k: 'kat', tip: 'roText' },
-        { b: 'Tip', k: 'tip', tip: 'roText' },
-        { b: '1. Sm3', k: 's1', tip: 'num', top: true },
-        { b: '2. Sm3', k: 's2', tip: 'num', top: true },
-        { b: '1. birim fiyat', k: 'p1', tip: 'ro', d: 6 },
-        { b: '2. birim fiyat', k: 'p2', tip: 'ro', d: 6 },
-        { b: 'Matrah', k: 'matrah_', tip: 'ro', top: true, sinif: (r) => (r.matrah !== undefined && typeof r.matrah === 'number' ? 'isaretli' : '') },
-        { b: 'KDV dahil', k: 'kdvli', tip: 'ro', top: true },
-        { b: 'Elle matrah', k: 'matrah', tip: 'num', aciklama: 'Boş bırakılırsa hesaplanan matrah kullanılır' },
-        { b: 'İndirim (matrah)', k: 'indirim', tip: 'num', aciklama: 'KDV dahil tutardan düşülecek matrah tutarı (KDV dahil = (matrah − indirim) × 1,2)' },
-      ],
+      sutunlar: sut1,
       satirlar,
       altToplam: true,
       satirSinif: (r) => (r.tip === 'Taşıma' ? 'pasif' : ''),
@@ -167,11 +248,11 @@
     g2 = GT.grid.ciz(k2.querySelector('.g'), {
       sutunlar: [
         { b: 'Kategori', k: 'kat', tip: 'roText', w: 220 },
-        { b: 'Düzeltilen Sm3', k: 's', tip: 'num', duzen: (r) => r.kat !== 'Konut', sinif: (r) => (r.kat === 'Konut' ? 'oto' : '') },
+        { b: 'Düzeltilen Sm3', k: 's', tip: 'num', w: RAKAM_W, duzen: (r) => r.kat !== 'Konut', sinif: (r) => (r.kat === 'Konut' ? 'oto' : '') },
         { b: 'Birim fiyat', k: 'fiyat', tip: 'ro', d: 6 },
-        { b: 'Matrah', k: 'matrah_', tip: 'ro', top: true },
-        { b: 'KDV dahil', k: 'kdvli', tip: 'ro', top: true },
-        { b: 'Elle matrah', k: 'matrah', tip: 'num' },
+        { b: 'Matrah', k: 'matrah_', tip: 'ro', top: true, w: RAKAM_W },
+        { b: 'KDV dahil', k: 'kdvli', tip: 'ro', top: true, w: RAKAM_W },
+        { b: 'Elle matrah', k: 'matrah', tip: 'num', w: RAKAM_W },
       ],
       satirlar: rsat,
       altToplam: true,
@@ -192,6 +273,91 @@
       degisti: () => { GT.store.donemDegisti(ay); ozetYenile(); },
     });
     void g2;
+    // v33 (kullanıcı istedi): revize alanı tam ekranda görünsün diye özet kartlarının hemen altında, dönem faturasının üstünde
+    kap.insertBefore(k2, k1);
+  }
+
+  // ---------- grup toplamı (v33, kullanıcı istedi): ENERYA = bütün illerin toplamı, BÜYÜK MAR. = Yalova + Çorlu ----------
+  function grupDetay(kap, ay, uy) {
+    const h = GT.h, pm = u.ayKaydir(ay, -1);
+    const l = uy.map((s) => ({ s, b: h.botasDonem(ay, s.ad), r: h.botasRevize(ay, s.ad) }));
+    const T = (f) => u.sum(l, f);
+    const b = { sm3: T((x) => x.b.sm3), konutSm3: T((x) => x.b.konutSm3), serbestSm3: T((x) => x.b.serbestSm3), tasimaSm3: T((x) => x.b.tasimaSm3), matrah: T((x) => x.b.matrah), kdvli: T((x) => x.b.kdvli) };
+    const rv = { net: T((x) => x.r.net), pos: T((x) => x.r.pos), neg: T((x) => x.r.neg) };
+    kap.appendChild(u.el(ozetHtml(b, rv)));
+    // revize: kategori toplamları (bütün şirketler)
+    const katlar = [];
+    for (const k of GT.S.ana.revizeKategorileri || []) katlar.push(k);
+    for (const x of l) for (const s of x.r.satirlar) if (!katlar.includes(s.kat)) katlar.push(s.kat);
+    const rsat = katlar.map((kat) => {
+      const ss = l.map((x) => x.r.satirlar.find((y) => y.kat === kat)).filter(Boolean);
+      return { kat, s: ss.length ? u.sum(ss, (y) => y.s) : null, fiyat: h.botasFiyat(pm, kat).f1, matrah: u.sum(ss, (y) => y.matrah), kdvli: u.sum(ss, (y) => y.kdvli), var: ss.length > 0 };
+    });
+    const k2 = u.el(`<div class="kart"><h3>Revize (önceki ay miktar düzeltmesi) · toplam <span class="soluk kucuk">${u.ayAd(pm)} fiyatıyla · ${uy.length} şirket</span></h3><div class="g"></div><p class="kucuk soluk">Şirketlerin revize satırlarının toplamı. Girmek ya da değiştirmek için şirket düğmesine tıklayın ya da "Revize Bilg. Tahm." sekmesini kullanın.</p></div>`);
+    kap.appendChild(k2);
+    GT.grid.ciz(k2.querySelector('.g'), {
+      altToplam: true, satirlar: rsat,
+      sutunlar: [
+        { b: 'Kategori', k: 'kat', tip: 'roText', w: 220 },
+        { b: 'Düzeltilen Sm3', k: 's', tip: 'ro', d: 2, top: true, w: RAKAM_W },
+        { b: 'Birim fiyat', k: 'fiyat', tip: 'ro', d: 6 },
+        { b: 'Matrah', k: 'matrah', tip: 'ro', top: true, w: RAKAM_W },
+        { b: 'KDV dahil', k: 'kdvli', tip: 'ro', top: true, w: RAKAM_W },
+      ],
+      satirSinif: (r) => (r.var ? '' : 'pasif'),
+      al: (r, s) => (s.k === 'kat' ? r.kat : !r.var && s.k !== 'fiyat' ? null : r[s.k]),
+    });
+    // iller (şirketler): her birinin toplamı
+    const k3 = u.el(`<div class="kart"><h3>İller · toplam <span class="soluk kucuk">satıra tıklayınca o şirketin ayrıntısı</span></h3><div class="g"></div></div>`);
+    kap.appendChild(k3);
+    GT.grid.ciz(k3.querySelector('.g'), {
+      altToplam: true, satirlar: l,
+      satirRenk: (x) => u.sirketRenk(x.s.ad),
+      sutunlar: [
+        { b: 'Şirket', k: 'ad', tip: 'roText', w: 150 },
+        { b: 'Dönem Sm3', k: 'sm3', tip: 'ro', d: 2, top: true, w: RAKAM_W },
+        { b: 'Konut Sm3', k: 'konutSm3', tip: 'ro', d: 2, top: true, w: RAKAM_W },
+        { b: 'Serbest Sm3', k: 'serbestSm3', tip: 'ro', d: 2, top: true, w: RAKAM_W },
+        { b: 'Taşıma Sm3', k: 'tasimaSm3', tip: 'ro', d: 2, top: true, w: RAKAM_W },
+        { b: 'Matrah', k: 'matrah', tip: 'ro', top: true, w: RAKAM_W },
+        { b: 'Dönem faturası (KDV dahil)', k: 'kdvli', tip: 'ro', top: true, w: RAKAM_W },
+        { b: 'Net fiyat farkı', k: 'net', tip: 'ro', top: true, w: RAKAM_W },
+        { b: 'Ödenecek', k: 'odenecek', tip: 'ro', top: true, w: RAKAM_W },
+      ],
+      al: (x, s) => (s.k === 'ad' ? x.s.ad : s.k === 'net' ? x.r.net : s.k === 'odenecek' ? x.b.kdvli + x.r.net : x.b[s.k]),
+    });
+    k3.querySelector('tbody').addEventListener('click', (e) => {
+      const tr = e.target.closest('tr'); const ri = tr ? [...tr.parentElement.rows].indexOf(tr) : -1;
+      if (!l[ri]) return;
+      const dr = GT.app.durum.botas; dr.sirket = l[ri].s.ad; dr.grup = null; dr.sekme = 'sirket'; GT.app.ciz();
+    });
+    // dönem faturası: kademe toplamları
+    const tanim = GT.S.ana.botasSatirlari || [];
+    const dsat = tanim.map((t) => {
+      const ss = l.map((x) => x.b.satirlar.find((y) => y.satir === t.satir && y.kat === t.kat)).filter(Boolean);
+      const ilk = ss[0] || h.botasSatir(ay, { satir: t.satir, kat: t.kat, tip: t.tip });
+      return { t, c: ilk, s1: u.sum(ss, (y) => y.s1), s2: u.sum(ss, (y) => y.s2), matrah: u.sum(ss, (y) => y.matrah), kdvli: u.sum(ss, (y) => y.kdvli), ozel2: false };
+    });
+    const k1 = u.el(`<div class="kart"><h3>Dönem faturası (Dönem Ft) · toplam <span class="soluk kucuk">${uy.length} şirket</span></h3><div class="g"></div><p class="kucuk soluk">Kademe başına bütün şirketlerin toplamı. Birim fiyata tıklayınca Botaş fiyatı + ÖTV ayrıntısı açılır.</p></div>`);
+    kap.appendChild(k1);
+    const sut1 = [
+      { b: 'Satır', k: 'satir', tip: 'roText', w: 220 },
+      { b: 'Kategori', k: 'kat', tip: 'roText' },
+      { b: 'Tip', k: 'tip', tip: 'roText' },
+      { b: '1. Sm3', k: 's1', tip: 'ro', d: 2, top: true, w: RAKAM_W },
+      { b: '2. Sm3', k: 's2', tip: 'ro', d: 2, top: true, w: RAKAM_W },
+      Object.assign({ b: '1. birim fiyat', k: 'p1', tip: 'ro', d: 6 }, FIYAT_SUTUN),
+      Object.assign({ b: '2. birim fiyat', k: 'p2', tip: 'ro', d: 6 }, FIYAT_SUTUN),
+      { b: 'Matrah', k: 'matrah', tip: 'ro', top: true, w: RAKAM_W },
+      { b: 'KDV dahil', k: 'kdvli', tip: 'ro', top: true, w: RAKAM_W },
+    ];
+    fiyatTiklama(k1, sut1, (ri) => dsat[ri] || null, { kim: grupUzun(uy[0] ? uy[0].grup || '' : '') + ' toplamı' });
+    GT.grid.ciz(k1.querySelector('.g'), {
+      altToplam: true, satirlar: dsat,
+      satirSinif: (r) => (r.t.tip === 'Taşıma' ? 'pasif' : ''),
+      sutunlar: sut1,
+      al: (r, s) => (s.k === 'satir' || s.k === 'kat' || s.k === 'tip' ? r.t[s.k] : s.k === 'p1' || s.k === 'p2' ? r.c[s.k] : r[s.k]),
+    });
   }
 
   function excel(ay) {
@@ -218,9 +384,13 @@
     ciz(kap, ay) {
       const app = GT.app, dr = durum();
       app.baslik(kap, 'Botaş alışları', `${u.ayAd(ay)} · ${fiyatNotu(ay)}`, [GT.kontrol.dugme(ay), { yazi: '⬇ Excel', tik: () => excel(ay) }]);
-      kap.appendChild(sirketSeridi(dr.sekme === 'sirket' ? dr.sirket : null, (ad) => { dr.sirket = ad; dr.sekme = 'sirket'; app.ciz(); }));
+      // v33 (kullanıcı istedi): ENERYA ve BÜYÜK MAR. başlıkları tıklanınca grubun toplamı (Şirket Toplam Detay sekmesinde)
+      const sirketSekme = dr.sekme === 'sirket';
+      kap.appendChild(sirketSeridi(sirketSekme && !grupVar(dr) ? dr.sirket : null, (ad) => { dr.sirket = ad; dr.grup = null; dr.sekme = 'sirket'; app.ciz(); },
+        { grupSecili: sirketSekme && grupVar(dr) ? dr.grup : null, onGrup: (g) => { dr.grup = g; dr.sekme = 'sirket'; app.ciz(); } }));
+      // v33 (kullanıcı istedi): "Toplu giriş" yazısı yok; sekmeler Dönem Fatura Bilg. · Revize Bilg. Tahm. · Şirket Toplam Detay
       const sek = u.el(`<div class="sekmeler">
-        <button data-s="toplu">Toplu giriş · Dönem Ft</button><button data-s="topluRev">Toplu giriş · Revize</button><button data-s="sirket">Şirket detayı</button></div>`);
+        <button data-s="toplu" title="Dönem faturası bilgileri: bütün şirketlerin kademe miktarları">Dönem Fatura Bilg.</button><button data-s="topluRev" title="Revize bilgileri (tahmin): önceki ay miktar düzeltmeleri">Revize Bilg. Tahm.</button><button data-s="sirket" title="Seçili şirketin ya da grubun (Enerya, Büyük Marmara) toplamı ve ayrıntısı">Şirket Toplam Detay</button></div>`);
       sek.querySelector(`[data-s="${dr.sekme}"]`).classList.add('aktif');
       sek.onclick = (e) => { const b = e.target.closest('button'); if (b) { dr.sekme = b.dataset.s; app.ciz(); } };
       kap.appendChild(sek);
@@ -236,8 +406,12 @@
       } else if (dr.sekme === 'topluRev') {
         ara.innerHTML = `<span class="kucuk soluk">Önceki ay (${u.ayAd(u.ayKaydir(ay, -1))}) için Konut'tan serbest kategorilere düzeltilen Sm3 miktarlarını girin. Konut satırı otomatik hesaplanır.</span>`;
         topluRevize(alan, ay);
+      } else if (grupVar(dr)) {
+        const uy = GT.h.sirketler().filter((s) => (s.grup || '') === dr.grup);
+        ara.innerHTML = `<span class="sirket-baslik grup-baslik"><i></i>${u.esc(grupUzun(dr.grup))} · ${bmMi(dr.grup) ? u.esc(uy.map((s) => s.ad).join(' + ')) : 'bütün illerin'} toplamı</span><span class="kucuk soluk">${uy.length} şirket: ${u.esc(uy.map((s) => s.ad).join(', '))} · yalnız bir şirket için üstteki renkli düğmeye tıklayın.</span>`;
+        grupDetay(alan, ay, uy);
       } else {
-        ara.innerHTML = dr.sirket ? `<span class="sirket-baslik" style="--renk:${u.sirketRenk(dr.sirket)}"><i></i>${u.esc(dr.sirket)}</span><span class="kucuk soluk">Üstteki renkli şirket düğmeleriyle hızlı geçiş yapın.</span>` : '';
+        ara.innerHTML = dr.sirket ? `<span class="sirket-baslik" style="--renk:${u.sirketRenk(dr.sirket)}"><i></i>${u.esc(dr.sirket)}</span><span class="kucuk soluk">Üstteki renkli şirket düğmeleriyle hızlı geçiş yapın; ENERYA ya da BÜYÜK MAR. grubun toplamını gösterir.</span>` : '';
         if (dr.sirket) sirketDetay(alan, ay, dr); else alan.innerHTML = '<div class="uyari-kutu">Önce "Tanımlar" sayfasından şirket ekleyin.</div>';
       }
     },
