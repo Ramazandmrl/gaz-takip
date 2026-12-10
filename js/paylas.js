@@ -22,9 +22,10 @@
       cizgi: '#e0d8c7', cerceve: '#d3c9b4', soluk: '#6e6556', silik: '#a39a88', altYazi: '#3d362e', altZemin: '#f3ecdd', basCizgi: '#3b342d',
     },
     bordo: {
-      murekkep: '#4a0d1a', kirmizi: '#9b2335', vurguYazi: '#7d1a2a', artis: '#8b1e2d', azalis: '#2e7d4a',
-      kagit: '#f8f1ee', govde: '#fdf9f7', zebra: '#f6ece8', grup: '#ecd8d1', toplam: '#e4cbc3', vurgu: '#f3dfda',
-      cizgi: '#e8d6d0', cerceve: '#d6bcb4', soluk: '#7a5a55', silik: '#a8908a', altYazi: '#4a2a26', altZemin: '#f4e4df', basCizgi: '#6e1a2b',
+      // v33 (kullanıcı istedi): Ödemeler paylaşımı da koyu mavi (anahtar adı eski kayıtlar için 'bordo' kaldı)
+      murekkep: '#0f2a4a', kirmizi: '#1f5fa6', vurguYazi: '#1f5fa6', artis: '#15467e', azalis: '#2e7d4a',
+      kagit: '#f1f5fa', govde: '#f9fbfd', zebra: '#eef3f9', grup: '#dbe6f2', toplam: '#cddcee', vurgu: '#e2ecf7',
+      cizgi: '#d6e1ee', cerceve: '#b9cbe0', soluk: '#5a6b80', silik: '#8d9bb0', altYazi: '#24384f', altZemin: '#e7eef7', basCizgi: '#1a3d66',
     },
   };
   let R = TEMA.normal;
