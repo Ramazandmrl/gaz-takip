@@ -145,7 +145,9 @@
   function cngSutunlari() {
     return [
       { id: 'donem', b: 'Ödenecek Tutar (Dönem)', f: (x) => x.donem, temel: true },
-      { id: 'revize', b: 'Fiyat Farkı', f: (x) => x.revize, temel: true },
+      // v31 (kullanıcı istedi): fiyat farkı varsayılan değil, "⚙ Sütunlar"dan eklenip çıkarılır (Ödemeler'deki LNG / CNG
+      // ödemeleri tablosundaki "＋ Fiyat farkı" düğmesiyle aynı ayar)
+      { id: 'revize', b: 'Fiyat Farkı', f: (x) => x.revize },
       { id: 'toplam', b: 'Ödenecek Toplam', f: (x) => x.toplam, temel: true },
       { id: 'sm3', b: 'Sm3', f: (x) => x.sm3 },
       { id: 'hizmet', b: 'Hizmet bedeli (KDV hariç)', f: (x) => x.hizmet },
@@ -341,6 +343,14 @@
   // ---------------- sütun seçimi ----------------
   const secimAnahtar = (a) => 'gt.ozetSutun.' + a;
   ozet.secili = (a) => { try { return JSON.parse(localStorage.getItem(secimAnahtar(a)) || '[]'); } catch (e) { return []; } };
+  /** v31: bir ilave sütunu aç / kapa (ör. LNG / CNG fiyat farkı: ozet.sutunDegis('cng', 'revize')); yeni durumu döner */
+  ozet.sutunDegis = (a, id, ac) => {
+    const l = ozet.secili(a).filter((x) => x !== id);
+    const on = ac === undefined ? !ozet.secili(a).includes(id) : !!ac;
+    if (on) l.push(id);
+    localStorage.setItem(secimAnahtar(a), JSON.stringify(l));
+    return on;
+  };
   async function sutunSec(anahtar, ay) {
     const tum = SUTUN_TANIM[anahtar](ay);
     const secili = ozet.secili(anahtar);
@@ -371,7 +381,8 @@
       const b = e.target.closest('[data-i]');
       if (!b) return;
       const m = model();
-      if (b.dataset.i === 'sutun') { if (await sutunSec(aktif, ay)) ciz(); }
+      // v31: sütun seçimi değişince sayfa haberdar olur (Ödemeler'de LNG / CNG fiyat farkı iki tabloda ortak)
+      if (b.dataset.i === 'sutun') { if (await sutunSec(aktif, ay)) { ciz(); k.dispatchEvent(new CustomEvent('ozet-sutun', { bubbles: true, detail: aktif })); } }
       else if (b.dataset.i === 'kopya') { const ok = await u.kopyala(kopyaHtml(m), kopyaMetin(m)); u.toast(ok ? 'Özet kopyalandı – e-posta, Excel veya Teams\'e yapıştırabilirsiniz' : 'Kopyalanamadı', ok ? 'ok' : 'hata'); }
       else if (b.dataset.i === 'resim') resimPaylas(m);
       else if (b.dataset.i === 'excel') excelIndir(m);
