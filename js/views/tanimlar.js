@@ -35,7 +35,7 @@
 
   async function form(baslik, alanlar) {
     const ic = u.el(`<div class="form">${alanlar.map((a) => `<label>${u.esc(a.b)}${a.sec ? `<select name="${a.k}">${u.secenekler(a.sec, a.v || '', a.bos)}</select>` : `<input type="text" name="${a.k}" value="${u.esc(a.v || '')}" ${a.sayi ? 'inputmode="decimal"' : ''}>`}</label>`).join('')}</div>`);
-    return u.modal({ baslik, icerik: ic, butonlar: [{ yazi: 'Vazgeç', deger: null }, { yazi: 'Kaydet', tip: 'ana', dogrula: (c) => alanlar.filter((a) => a.zorunlu).every((a) => { const ok = String(c.querySelector(`[name=${a.k}]`).value).trim(); if (!ok) u.toast(a.b + ' boş olamaz', 'hata'); return ok; }), deger: (c) => { const o = {}; alanlar.forEach((a) => { o[a.k] = String(c.querySelector(`[name=${a.k}]`).value).trim(); }); return o; } }] });
+    return u.modal({ baslik, icerik: ic, butonlar: [{ yazi: 'Vazgeç', deger: null }, { yazi: '💾 Kaydet', tip: 'ana', dogrula: (c) => alanlar.filter((a) => a.zorunlu).every((a) => { const ok = String(c.querySelector(`[name=${a.k}]`).value).trim(); if (!ok) u.toast(a.b + ' boş olamaz', 'hata'); return ok; }), deger: (c) => { const o = {}; alanlar.forEach((a) => { o[a.k] = String(c.querySelector(`[name=${a.k}]`).value).trim(); }); return o; } }] });
   }
   function kullanimVar(fn) { for (const ay of Object.keys(GT.S.donem)) { const d = GT.S.donem[ay]; if (d && fn(d)) return ay; } return null; }
 
@@ -82,7 +82,7 @@
     return u.modal({
       baslik, icerik: ic,
       butonlar: [{ yazi: 'Vazgeç', deger: null }, {
-        yazi: 'Kaydet', tip: 'ana',
+        yazi: '💾 Kaydet', tip: 'ana',
         dogrula: (c) => { const a = c.querySelector('[name=p1]').value.trim(), b = c.querySelector('[name=p2]').value.trim(); if (a.length < 4) { u.toast('PIN en az 4 hane olmalı', 'hata'); return false; } if (a !== b) { u.toast('PIN\'ler aynı değil', 'hata'); return false; } return true; },
         deger: (c) => c.querySelector('[name=p1]').value.trim(),
       }],
@@ -282,20 +282,20 @@
       },
     },
     kategoriler: {
-      ad: 'Fiyat kategorileri',
+      ad: 'Fiyat kademeleri',
       ciz(kap) {
         liste(kap, {
           veri: A().kategoriler,
-          bilgi: 'Botaş birim fiyatlarının girildiği tarife kategorileri. Tip: Konut / Serbest (icmalde ayrıştırma) / Taşıma (yalnız miktar).',
-          sutunlar: [{ b: 'Kategori', k: 'ad', tip: 'roText', w: 220 }, { b: 'Tip', k: 'tip', tip: 'sel', sec: ['Konut', 'Serbest', 'Taşıma'] }],
+          bilgi: 'Botaş birim fiyatlarının girildiği tarife kademeleri. Tip: Konut / Serbest (icmalde ayrıştırma) / Taşıma (yalnız miktar).',
+          sutunlar: [{ b: 'Kademe', k: 'ad', tip: 'roText', w: 220 }, { b: 'Tip', k: 'tip', tip: 'sel', sec: ['Konut', 'Serbest', 'Taşıma'] }],
           ekle: async () => {
-            const r = await form('Yeni kategori', [{ b: 'Kategori adı', k: 'ad', zorunlu: true }, { b: 'Tip', k: 'tip', sec: ['Konut', 'Serbest', 'Taşıma'] }]);
+            const r = await form('Yeni kademe', [{ b: 'Kademe adı', k: 'ad', zorunlu: true }, { b: 'Tip', k: 'tip', sec: ['Konut', 'Serbest', 'Taşıma'] }]);
             if (!r) return;
-            if (A().kategoriler.some((k) => k.ad === r.ad)) { u.bilgi('Bu kategori zaten var.'); return; }
+            if (A().kategoriler.some((k) => k.ad === r.ad)) { u.bilgi('Bu kademe zaten var.'); return; }
             A().kategoriler.push(r); GT.store.anaDegisti(); GT.app.ciz();
           },
           sil: async (k) => {
-            if (A().botasSatirlari.some((x) => x.kat === k.ad) || A().cngKategorileri.includes(k.ad)) { u.bilgi('Bu kategori Botaş satırlarında veya LNG/CNG kategorilerinde kullanılıyor.'); return; }
+            if (A().botasSatirlari.some((x) => x.kat === k.ad) || A().cngKategorileri.includes(k.ad)) { u.bilgi('Bu kademe Botaş fatura kademelerinde veya LNG/CNG kademelerinde kullanılıyor.'); return; }
             if (!(await u.onay(`"${k.ad}" silinsin mi?`, { evet: 'Sil', tehlike: true }))) return;
             A().kategoriler.splice(A().kategoriler.indexOf(k), 1); GT.store.anaDegisti(); GT.app.ciz();
           },
@@ -303,24 +303,24 @@
       },
     },
     botasSatirlari: {
-      ad: 'Botaş fatura satırları',
+      ad: 'Botaş fatura kademeleri',
       ciz(kap) {
         liste(kap, {
           veri: A().botasSatirlari,
-          bilgi: 'Botaş faturasındaki satırlar ve hangi fiyat kategorisiyle hesaplanacağı. Yeni aylarda bu satırlar için miktar girilir.',
+          bilgi: 'Botaş faturasındaki kademeler ve hangi fiyat kademesiyle hesaplanacağı. Yeni aylarda bu kademeler için miktar girilir.',
           sutunlar: [
-            { b: 'Fatura satırı', k: 'satir', tip: 'roText', w: 260 },
-            { b: 'Fiyat kategorisi', k: 'kat', tip: 'roText', w: 200 },
+            { b: 'Fatura kademesi', k: 'satir', tip: 'roText', w: 260 },
+            { b: 'Fiyat kademesi', k: 'kat', tip: 'roText', w: 200 },
             { b: 'Tip', k: 'tip', tip: 'sel', sec: ['Konut', 'Serbest', 'Taşıma'] },
           ],
           ekle: async () => {
-            const r = await form('Yeni Botaş satırı', [{ b: 'Fatura satırı', k: 'satir', zorunlu: true }, { b: 'Fiyat kategorisi', k: 'kat', sec: A().kategoriler.map((k) => k.ad), zorunlu: true }]);
+            const r = await form('Yeni Botaş kademesi', [{ b: 'Fatura kademesi', k: 'satir', zorunlu: true }, { b: 'Fiyat kademesi', k: 'kat', sec: A().kategoriler.map((k) => k.ad), zorunlu: true }]);
             if (!r) return;
             r.tip = GT.h.katTip(r.kat) || 'Serbest';
             A().botasSatirlari.push(r); GT.store.anaDegisti(); GT.app.ciz();
           },
           sil: async (x) => {
-            if (!(await u.onay(`"${x.satir}" satırı yeni aylardan kaldırılsın mı? (Geçmiş aylardaki veriler korunur.)`, { evet: 'Kaldır', tehlike: true }))) return;
+            if (!(await u.onay(`"${x.satir}" kademesi yeni aylardan kaldırılsın mı? (Geçmiş aylardaki veriler korunur.)`, { evet: 'Kaldır', tehlike: true }))) return;
             A().botasSatirlari.splice(A().botasSatirlari.indexOf(x), 1); GT.store.anaDegisti(); GT.app.ciz();
           },
         });
@@ -336,8 +336,8 @@
           { k: 'odemeDurumu', b: 'Ödeme durumu seçenekleri', yer: L },
           { k: 'gazTuru', b: 'Gaz türleri', yer: L },
           { k: 'takipSutunlari', b: 'Kapanış takip adımları (Kapanış penceresinden de düzenlenir; yapı kilitliyse değişmez)', yer: A() },
-          { k: 'cngKategorileri', b: 'LNG/CNG miktar kategorileri (dikkat: adı değişen kategorinin geçmiş miktarları görünmez)', yer: A() },
-          { k: 'revizeKategorileri', b: 'Botaş revize kategorileri', yer: A() },
+          { k: 'cngKategorileri', b: 'LNG/CNG miktar kademeleri (dikkat: adı değişen kademenin geçmiş miktarları görünmez)', yer: A() },
+          { k: 'revizeKategorileri', b: 'Botaş revize kademeleri', yer: A() },
         ];
         const k = u.el(`<div class="kart"><p class="soluk">Her satıra bir seçenek yazın.</p><div class="izgara2">${alanlar.map((a) => `<label style="display:flex;flex-direction:column;gap:4px"><b>${u.esc(a.b)}</b><textarea name="${a.k}" style="min-height:130px;font-family:inherit">${u.esc((a.yer[a.k] || []).join('\n'))}</textarea></label>`).join('')}</div></div>`);
         k.addEventListener('change', (e) => {
@@ -364,7 +364,7 @@
           <label>Botaş Konut 153 hesabı<input type="text" name="botasKonut" value="${u.esc(a.hesaplar.botasKonut || '')}"></label>
           <label>Botaş Serbest 153 hesabı<input type="text" name="botasSerbest" value="${u.esc(a.hesaplar.botasSerbest || '')}"></label>
           <label>Karşı hesap (320/381)<input type="text" name="karsi" value="${u.esc(a.hesaplar.karsi || '')}"></label>
-        </div><div style="margin-top:14px;display:flex;gap:8px"><button class="btn ana kaydet">Kaydet</button></div></div>`);
+        </div><div style="margin-top:14px;display:flex;gap:8px"><button class="btn ana kaydet">💾 Kaydet</button></div></div>`);
         k.querySelector('.kaydet').onclick = () => {
           const v = (n) => k.querySelector(`[name=${n}]`).value;
           const sayi = (n, var_) => { const x = u.parseNum(v(n)); return typeof x === 'number' && !Number.isNaN(x) ? x : var_; };
