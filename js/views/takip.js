@@ -16,6 +16,9 @@
   'use strict';
   const GT = window.GT, u = GT.u;
   const TUM = '*';
+  // v36 (kullanıcı istedi): kilit düğmesi durumu gösterir — kilitliyken "🔒 Kilitli" (tıklayınca açılır), açıkken "🔓 Açık" (tıklayınca kilitlenir)
+  const KILITLI_BTN = (oz) => `<button class="btn kucuk kilit-dugme" ${oz} aria-pressed="true" title="Konular ve tanımlar kilitli. Değiştirmek için tıklayıp açın"><span aria-hidden="true">🔒</span> Kilitli</button>`;
+  const ACIK_BTN = (oz) => `<button class="btn kucuk kilit-dugme acik" ${oz} aria-pressed="false" title="Konular ve tanımlar düzenlemeye açık. Kilitlemek için tıklayın"><span aria-hidden="true">🔓</span> Açık</button>`;
   const GOR = 'gt.takip.gor', SEC_S = 'gt.takip.sirket', SEC_K = 'gt.takip.kisi', SEC_T = 'gt.takip.takvim', MODK = 'gt.takip.mod';
   const sutunlar = () => GT.S.ana.takipSutunlari || [];
   const konuBilgi = (c) => ((GT.S.ana.takipKonu || {})[c]) || {};
@@ -103,7 +106,7 @@
   /** Tanım değişikliği (konular, kişiler, atamalar): yapı kilitliyse yapılmaz. İlk değişiklikte eski "Sorumlu" adları
       kişi listesine ve şirket sorumlusuna yazılır (bundan sonra liste kullanıcının) */
   function tanimYaz(f, aciklama) {
-    if (yapiKilitli()) { u.toast('🔒 Kapanış tanımları kilitli. Önce "Yapı kilidini aç".', 'uyari'); return false; }
+    if (yapiKilitli()) { u.toast('🔒 Kapanış tanımları kilitli. Önce "🔒 Kilitli" düğmesine tıklayıp açın.', 'uyari'); return false; }
     const a = GT.S.ana;
     if (!Array.isArray(a.takipKisiler)) {
       const es = {}; sirketAdlari().forEach((s) => { const k = eskiSorumlu(s); if (k) es[s] = k; });
@@ -186,7 +189,7 @@
 
     /** Konu ekleme formu (Tanımlar, Şirket ve Kişi görünümlerinden; ön değerlerle) */
     async function konuEkle(on = {}) {
-      if (yapiKilitli()) { u.toast('🔒 Kapanış tanımları kilitli. Önce "Yapı kilidini aç".', 'uyari'); return; }
+      if (yapiKilitli()) { u.toast('🔒 Kapanış tanımları kilitli. Önce "🔒 Kilitli" düğmesine tıklayıp açın.', 'uyari'); return; }
       const kl = kisiler();
       const f = u.el(`<div class="form tk-konu-form">
         <label>Konu adı<input type="text" name="ad" placeholder="ör. Banka talimatı"></label>
@@ -277,7 +280,7 @@
             <button class="btn kucuk" data-a="ad">✎ Yeniden adlandır</button><button class="btn kucuk" data-a="ayar">⚙ Kimin için · sorumlu · termin</button><button class="btn kucuk tehlike" data-a="sil">🗑 Sil</button>`}
             <button class="btn kucuk" data-a="birak">Seçimi bırak</button>`}
         <span class="bosluk"></span>
-        ${yk ? '<button class="btn kucuk" data-a="kilitAc">🔓 Yapı kilidini aç</button>' : '<button class="btn kucuk" data-a="ekle">＋ Konu ekle</button><button class="btn kucuk ana" data-a="kilitle">🔒 Yapıyı kilitle</button>'}</div>`);
+        ${yk ? KILITLI_BTN('data-a="kilitAc"') : '<button class="btn kucuk" data-a="ekle">＋ Konu ekle</button>' + ACIK_BTN('data-a="kilitle"')}</div>`);
     }
     /** Liste satırı (Şirket, Kişi görünümleri): konu · sorumlu · termin · durum düğmeleri · not */
     function listeSatir(s, c, ilk) {
@@ -361,7 +364,7 @@
     function tanimGor() {
       const yk = yapiKilitli(), kl = kisiler(), sut = sutunlar(), dis = yk ? ' disabled' : '';
       const kap = u.el(`<div class="tk-gor tk-tanim${yk ? ' kilitli' : ''}">
-        <div class="takip-arac ${yk ? 'kilitli' : ''}"><span class="soluk kucuk">${yk ? '🔒 Kapanış tanımları kilitli: konular, kişiler ve sorumlular değiştirilemez.' : 'Konuların kimin için olduğunu, sorumlusunu ve terminini; kişileri ve şirket sorumlularını belirleyin.'}</span><span class="bosluk"></span>${yk ? '<button class="btn kucuk" data-a="kilitAc">🔓 Yapı kilidini aç</button>' : '<button class="btn kucuk ana" data-a="kilitle">🔒 Yapıyı kilitle</button>'}</div>
+        <div class="takip-arac ${yk ? 'kilitli' : ''}"><span class="soluk kucuk">${yk ? '🔒 Kapanış tanımları kilitli: konular, kişiler ve sorumlular değiştirilemez.' : 'Konuların kimin için olduğunu, sorumlusunu ve terminini; kişileri ve şirket sorumlularını belirleyin.'}</span><span class="bosluk"></span>${yk ? KILITLI_BTN('data-a="kilitAc"') : ACIK_BTN('data-a="kilitle"')}</div>
         <h4 class="tk-h">Konular <small>${sut.length} konu · termin: kapanış ayında gün</small></h4>
         <div class="tablo-kap"><table class="pn-tablo tk-tanim-t"><thead><tr><th>Konu</th><th title="Konu başlığı: kutucuklar başlığın altında yan yana; bir başlıkta en fazla ${BAS_MAX} kutucuk">Başlık</th><th>Kimin için</th><th>Sorumlu</th><th>Termin günü</th><th></th></tr></thead><tbody>${sut.map((c, i) => {
           const k = kapsam(c), kb = konuBilgi(c);
@@ -410,7 +413,7 @@
         ${gor === 'tablo' ? `<span class="tk-mod"><span class="et">Hücreye tıklayınca</span><button type="button" class="kd-cip${mod === 'isaret' ? ' aktif' : ''}" data-mod="isaret" aria-pressed="${mod === 'isaret'}" title="Boş → ✔ tamamlandı → ◐ devam ediyor → boş">✔ İşaretle</button><button type="button" class="kd-cip${mod === 'yazi' ? ' aktif' : ''}" data-mod="yazi" aria-pressed="${mod === 'yazi'}" title="Durum, not ve sorumlu penceresi açılır">✎ Ayrıntı / not</button></span>` : ''}</div>`);
       ic.appendChild(sek);
       if (dk) {
-        const k = u.el(`<div class="kilit-serit"><span class="ik">🔒</span><div><b>${u.ayAd(ay)} kilitli · yalnızca görüntüleme</b><span>Geçmiş aylar yanlışlıkla değişmesin diye kapalıdır.</span></div><button class="btn">🔓 Düzenlemeye aç</button></div>`);
+        const k = u.el(`<div class="kilit-serit"><span class="ik">🔒</span><div><b>${u.ayAd(ay)} kilitli · yalnızca görüntüleme</b><span>Geçmiş aylar yanlışlıkla değişmesin diye kapalıdır.</span></div><button class="btn kilit-dugme" aria-pressed="true" title="Ay kilitli. Düzenlemeye açmak için tıklayın"><span aria-hidden="true">🔒</span> Kilitli</button></div>`);
         k.querySelector('button').onclick = async () => { if (await app.kilitAc(ay)) ciz(); };
         ic.appendChild(k);
       }
@@ -737,7 +740,7 @@
         <li><span class="no">4</span><div><b>Sorumlu</b><select name="ks-kisi"${dis}><option value="">— şirketin sorumlusu</option>${kisiler().map((k) => `<option${v.kisi === k ? ' selected' : ''}>${u.esc(k)}</option>`).join('')}</select></div></li>
         <li><span class="no">5</span><div><b>Termin günü</b><span class="ks-gun-gir"><input type="number" name="ks-gun" min="1" max="31" placeholder="gün" value="${u.esc(v.gun || '')}"${dis}><small>${u.esc(u.AYLAR[+ka.slice(5) - 1])} (kapanış ayı)</small></span></div></li>
       </ol>
-      <div class="ks-yeni-alt">${yk ? '<span class="ks-ipucu">🔒 Kutucuk yapısı kilitli</span><button type="button" class="btn kucuk" data-ks="kilitAc">🔓 Kilidi aç</button>' : '<button type="button" class="btn ana" data-ks="olustur">＋ Kutucuğu oluştur</button><button type="button" class="btn kucuk" data-ks="kilitle" title="Kutucuk yapısını (konular, sorumlular) kilitle">🔒 Kilitle</button>'}</div></div>`;
+      <div class="ks-yeni-alt">${yk ? '<span class="ks-ipucu">Kutucuk yapısı</span>' + KILITLI_BTN('type="button" data-ks="kilitAc"') : '<button type="button" class="btn ana" data-ks="olustur">＋ Kutucuğu oluştur</button>' + ACIK_BTN('type="button" data-ks="kilitle"')}</div></div>`;
   }
   const yeniOku = (k) => ({ bas: k.querySelector('[name="ks-bas"]').value, adlar: u.$$('[name="ks-ad"]', k).map((i) => i.value), kisi: k.querySelector('[name="ks-kisi"]').value, gun: k.querySelector('[name="ks-gun"]').value });
   function kutucukOlustur(kart) {
