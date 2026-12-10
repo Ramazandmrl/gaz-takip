@@ -223,7 +223,7 @@
   // ---- Düzen araçları. v27'deki "Düzeni aç / Kaydet" kilidi v28'de kaldırıldı (kullanıcı istedi: kutularda aç / kapa olmasın):
   //      ⠿ ve köşe tutamacı her zaman görünür, değişiklik kendiliğinden saklanır; "Varsayılan düzen" sorarak ilk düzene döndürür.
   //      Kilit yalnız Hızlı bilgide var. sayfa: { sira(ad) → bool, sk(anahtar) → bool } o sayfanın kayıtları ----
-  const ANA_SAYFA = { sira: (ad) => !/^od/.test(ad), sk: (k) => !/^od-/.test(k) };
+  const ANA_SAYFA = { ad: 'ana', sira: (ad) => !/^od/.test(ad), sk: (k) => !/^od-/.test(k) };
   const sayfaDegisti = (sayfa) => Object.keys(siraOku()).some(sayfa.sira) || Object.keys(boyutOku()).some(sayfa.sk);
   function duzenSifirla(sayfa) {
     const s = siraOku(), b = boyutOku();
@@ -232,22 +232,90 @@
     if (Object.keys(s).length) localStorage.setItem(SIRA, JSON.stringify(s)); else localStorage.removeItem(SIRA);
     boyutYaz(b);
   }
-  /** Bölüm başlığındaki küçük düzen aracı: ipucu ve "Varsayılan düzen" (sorar; düzen değişmemişse pasif) */
-  function duzenAraci(sayfa = ANA_SAYFA) {
-    const d = u.el(`<span class="duzen-arac" role="group" aria-label="Kutuların düzeni">
+  // ---- v29 (kullanıcı istedi): Ödemeler sayfasında düzen kilidi geri geldi (ana sayfada yok). Kilitliyken ⠿ ve köşe tutamaçları
+  //      gizli; "Düzen kilitli · aç" ile açılır, değişiklikten sonra "Kilitle" ile kapanır. Açıkken "Geri al": bu açılıştaki
+  //      değişiklikleri geri alır; bu açılışta değişiklik yoksa bir önceki kilitlemeden önceki düzene döner (en çok 5 adım).
+  //      Saklama: gt.duzenKilit.<ad> ('0' açık), gt.duzenOnce.<ad> (açıldığı andaki düzen), gt.duzenGecmis.<ad> (önceki düzenler) ----
+  const DK = 'gt.duzenKilit.', DO = 'gt.duzenOnce.', DG = 'gt.duzenGecmis.';
+  const jsonOku = (k, v) => { try { const x = JSON.parse(localStorage.getItem(k)); return x === null || x === undefined ? v : x; } catch (e) { return v; } };
+  const duzenKilitli = (sayfa) => localStorage.getItem(DK + sayfa.ad) !== '0';
+  /** Sayfanın o anki düzeni (yalnız o sayfanın sıra ve boyut kayıtları; anahtarlar sıralı: karşılaştırılabilir) */
+  function duzenAl(sayfa) {
+    const s = siraOku(), b = boyutOku(), r = { s: {}, b: {} };
+    Object.keys(s).sort().forEach((k) => { if (sayfa.sira(k)) r.s[k] = s[k]; });
+    Object.keys(b).sort().forEach((k) => { if (sayfa.sk(k)) r.b[k] = b[k]; });
+    return r;
+  }
+  function duzenKoy(sayfa, r) {
+    duzenSifirla(sayfa);
+    const s = Object.assign(siraOku(), (r && r.s) || {}), b = Object.assign(boyutOku(), (r && r.b) || {});
+    if (Object.keys(s).length) localStorage.setItem(SIRA, JSON.stringify(s)); else localStorage.removeItem(SIRA);
+    boyutYaz(b);
+  }
+  const duzenAyni = (a, b) => JSON.stringify(a || { s: {}, b: {} }) === JSON.stringify(b || { s: {}, b: {} });
+  const duzenGecmis = (sayfa) => { const l = jsonOku(DG + sayfa.ad, []); return Array.isArray(l) ? l : []; };
+  /** Geri alınacak düzen: bu açılışta değişiklik varsa açıldığı andaki düzen, yoksa geçmişteki son düzen */
+  function geriHedef(sayfa) {
+    if (duzenKilitli(sayfa)) return null;
+    const once = jsonOku(DO + sayfa.ad, null), simdi = duzenAl(sayfa);
+    if (once && !duzenAyni(once, simdi)) return { r: once, tur: 'oturum' };
+    const g = duzenGecmis(sayfa);
+    return g.length ? { r: g[g.length - 1], tur: 'gecmis' } : null;
+  }
+  /** Bölüm başlığındaki küçük düzen aracı: ipucu ve "Varsayılan düzen" (sorar; düzen değişmemişse pasif).
+      kilit: true ise kilit / geri al düğmeleri (Ödemeler); kok: kilitliyken "duzen-kilitli" sınıfı alan kap */
+  function duzenAraci(sayfa = ANA_SAYFA, { kilit = false, kok = null } = {}) {
+    const d = u.el(`<span class="duzen-arac${kilit ? ' kilitli-mod' : ''}" role="group" aria-label="Kutuların düzeni">
       <span class="sira-ipucu">⠿ tutup sürükleyerek yerini, sağ alt köşeden boyutunu değiştirin</span>
-      <button type="button" class="btn kucuk duzen-sifirla" data-duzen="sifirla" title="Kutuları ilk yerlerine ve ilk boyutlarına döndürür (sorar)">↺ Varsayılan düzen</button></span>`);
+      ${kilit ? '<button type="button" class="btn kucuk duzen-geri" data-duzen="geri">↶ Geri al</button>' : ''}
+      <button type="button" class="btn kucuk duzen-sifirla" data-duzen="sifirla" title="Kutuları ilk yerlerine ve ilk boyutlarına döndürür (sorar)">↺ Varsayılan düzen</button>
+      ${kilit ? '<button type="button" class="btn kucuk duzen-kilit" data-duzen="kilit"></button>' : ''}</span>`);
     d.guncelle = () => {
       const sf = d.querySelector('[data-duzen="sifirla"]');
       sf.disabled = !sayfaDegisti(sayfa);
       sf.title = sf.disabled ? 'Düzen zaten varsayılan' : 'Kutuları ilk yerlerine ve ilk boyutlarına döndürür (sorar)';
+      if (!kilit) return;
+      const kl = duzenKilitli(sayfa), kb = d.querySelector('[data-duzen="kilit"]'), gb = d.querySelector('[data-duzen="geri"]');
+      d.classList.toggle('acik', !kl);
+      if (kok) kok.classList.toggle('duzen-kilitli', kl);
+      kb.innerHTML = kl ? '<span aria-hidden="true">🔒</span> Düzen kilitli · aç' : '<span aria-hidden="true">🔓</span> Kilitle';
+      kb.classList.toggle('ana', !kl);
+      kb.setAttribute('aria-pressed', String(kl));
+      kb.title = kl ? 'Kutuların yerini ve boyutunu değiştirmek için kilidi açın' : 'Değişiklikleri saklayıp düzeni kilitler';
+      const h = geriHedef(sayfa);
+      gb.disabled = !h;
+      gb.title = !h ? 'Geri alınacak değişiklik yok' : h.tur === 'oturum' ? 'Kilidi açtıktan sonra yaptığınız değişiklikleri geri alır' : 'Bir önceki düzene döner';
     };
     d.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-duzen]');
       if (!b || b.disabled) return;
-      if (b.dataset.duzen === 'sifirla') {
+      const tur = b.dataset.duzen;
+      if (tur === 'sifirla') {
         if (!(await u.onay('Kutular ilk yerlerine ve ilk boyutlarına dönsün mü?\nBu sayfada yaptığınız yer ve boyut değişiklikleri silinir.', { baslik: 'Varsayılan düzen', evet: 'Varsayılana dön' }))) return;
         duzenSifirla(sayfa); GT.app.ciz(); u.toast('Varsayılan düzene dönüldü', 'ok');
+      } else if (tur === 'kilit') {
+        if (duzenKilitli(sayfa)) {
+          localStorage.setItem(DK + sayfa.ad, '0');
+          localStorage.setItem(DO + sayfa.ad, JSON.stringify(duzenAl(sayfa)));
+          d.guncelle();
+          u.toast('Düzen açık: kutuları taşıyabilir, köşeden boyutlandırabilirsiniz', 'ok');
+        } else {
+          const once = jsonOku(DO + sayfa.ad, null), simdi = duzenAl(sayfa);
+          if (once && !duzenAyni(once, simdi)) { const g = duzenGecmis(sayfa).concat([once]).slice(-5); localStorage.setItem(DG + sayfa.ad, JSON.stringify(g)); }
+          localStorage.removeItem(DO + sayfa.ad);
+          localStorage.removeItem(DK + sayfa.ad);
+          d.guncelle();
+          u.toast('Düzen kilitlendi', 'ok');
+        }
+        const nb = d.querySelector('[data-duzen="kilit"]'); if (nb) nb.focus();
+      } else if (tur === 'geri') {
+        const h = geriHedef(sayfa);
+        if (!h) return;
+        if (h.tur === 'gecmis') localStorage.setItem(DG + sayfa.ad, JSON.stringify(duzenGecmis(sayfa).slice(0, -1)));
+        duzenKoy(sayfa, h.r);
+        localStorage.setItem(DO + sayfa.ad, JSON.stringify(duzenAl(sayfa)));
+        GT.app.ciz();
+        u.toast(h.tur === 'oturum' ? 'Değişiklikler geri alındı' : 'Önceki düzene dönüldü', 'ok');
       }
     });
     d.guncelle();
@@ -384,7 +452,9 @@
   // ---- v27 (kullanıcı istedi): kutu küçülünce içeriği de küçülür (hepsi görünür), büyüyünce büyür. Ölçek = kutunun genişliği /
   //      ilk (varsayılan) genişliği; yükseklik verildiyse ve içerik sığmıyorsa ölçek sığana kadar küçülür. CSS zoom ile
   //      (kutunun çocukları; köşe tutamacı hariç). Kutu ilk boyutundaysa ölçek yok ----
-  const OLCEK_AZ = 0.5, OLCEK_COK = 1.6;
+  // v29 (kullanıcı istedi): Ödemeler kutularında rakamlar okunaksız olmasın: içerik en çok %90'a küçülür, sığmayan kısım kutuda kayar
+  const OLCEK_AZ = 0.5, OLCEK_COK = 1.6, OLCEK_OD = 0.9;
+  const olcekAz = (el) => (el.parentElement && el.parentElement.classList.contains('od-sira') ? OLCEK_OD : OLCEK_AZ);
   function olcekYaz(el, s) {
     if (Math.abs(s - 1) < 0.02) { el.style.removeProperty('--olcek'); el.classList.remove('olcekli'); }
     else { el.style.setProperty('--olcek', s.toFixed(3)); el.classList.add('olcekli'); }
@@ -400,7 +470,8 @@
       const ilk = Math.min(IZ, spv) * z.kol - z.g, w = el.getBoundingClientRect().width;
       if (z.acik && ilk > 0 && w > 0) s = w / ilk;
     }
-    s = Math.max(OLCEK_AZ, Math.min(OLCEK_COK, s));
+    const az = olcekAz(el);
+    s = Math.max(az, Math.min(OLCEK_COK, s));
     olcekYaz(el, s);
     if (!x.h) return;
     // yükseklik: içeriğin doğal yüksekliği kutuya sığmıyorsa ölçeği küçült (satır kaymaları için birkaç kez). Ölçeklenmeyen
@@ -412,8 +483,8 @@
       el.classList.remove('boy-h'); el.style.alignSelf = 'start';
       const H = el.getBoundingClientRect().height, K = cocuk.reduce((t, c) => t + c.getBoundingClientRect().height, 0);
       el.classList.add('boy-h'); el.style.alignSelf = as;
-      if (H <= hedef + 0.5 || s <= OLCEK_AZ) break;
-      s = Math.max(OLCEK_AZ, s * Math.max(0.1, hedef - (H - K)) / Math.max(1, K) - 0.003);
+      if (H <= hedef + 0.5 || s <= az) break;
+      s = Math.max(az, s * Math.max(0.1, hedef - (H - K)) / Math.max(1, K) - 0.003);
       olcekYaz(el, s);
     }
   }
@@ -487,7 +558,7 @@
     sag.appendChild(GT.paylas.buton(() => son.model()));
     function yenile() {
       son = ciz(D, birimAl(tam));
-      ic.querySelector('.pn-secenek').innerHTML = (son.ustSecim || '') + (son.gruplar || []).filter(Boolean).map((g) => `<div class="pn-grup${g.ek ? ' pn-ek' : ''}" role="group" aria-label="${u.esc(g.ad)}"><span class="et">${u.esc(g.ad)}</span>${g.l.map((o) => {
+      ic.querySelector('.pn-secenek').innerHTML = (son.ustSecim || '') + (son.gruplar || []).filter(Boolean).map((g) => `<div class="pn-grup${g.ek ? ' pn-ek' : ''}${g.alt ? ` pn-alt pn-alt${g.alt}` : ''}" role="group" aria-label="${u.esc(g.ad)}"><span class="et">${u.esc(g.ad)}</span>${g.l.map((o) => {
         if (g.ek) {
           const on = D[o.anahtar] === '1';
           return `<button type="button" class="kd-cip ${on ? 'aktif' : ''}" data-g="${o.anahtar}" data-v="1" data-ek aria-pressed="${on}" title="${u.esc(o.ipucu || (on ? 'Sütunu kaldır' : 'Sütun ekle'))}">${on ? '✓' : '＋'} ${u.esc(o.y)}</button>`;
@@ -1679,25 +1750,49 @@
       return { ad, gaz: t.gaz || (lok[0] && lok[0].l.gaz) || '', aktif, lok, odeme: v.toplam, sm3: v.sm3 };
     }).sort((a, b) => (b.aktif - a.aktif) || (b.lok.filter((x) => x.aktif).length - a.lok.filter((x) => x.aktif).length) || u.karsilastir(a.ad, b.ad));
   }
+  const gazSinif = (g) => (/lng/i.test(g || '') ? 'lng' : /cng/i.test(g || '') ? 'cng' : 'diger');
+  const GAZ_AD = { cng: 'CNG', lng: 'LNG', diger: 'Diğer' }, GAZ_SIRA = ['cng', 'lng', 'diger'];
+  /** Tedarikçinin (seçili aya kadar) son alış ayı */
+  const sonAlis = (x) => { let m = ''; x.lok.forEach((y) => y.aylar.forEach((a) => { if (a > m) m = a; })); return m; };
+  /** v29 (kullanıcı istedi): kutucuk hizmet bedelleri kutusu gibi; aktif tedarikçiler CNG / LNG başlıkları altında ağaç dallarıyla.
+      Bir tedarikçiye tıklanınca pencere o tedarikçi seçili açılır */
   function tedarikciKutu(ay, yil, aylar) {
-    const l = tedarikciListesi(aylar), akt = l.filter((x) => x.aktif), pas = l.length - akt.length;
+    const l = tedarikciListesi(aylar), akt = l.filter((x) => x.aktif), pas = l.length - akt.length, son = aylar[aylar.length - 1];
     const nA = u.sum(l, (x) => x.lok.filter((y) => y.aktif).length), nP = u.sum(l, (x) => x.lok.filter((y) => !y.aktif).length);
-    const govde = l.length ? `<table class="ku-tablo"><thead><tr><th>Tedarikçi</th><th>İl</th><th>Lokasyon</th></tr></thead><tbody>${akt.map((x) => { const la = x.lok.filter((y) => y.aktif), p = x.lok.length - la.length; return `<tr class="ted"><th>${u.esc(x.ad)}<small>${u.esc(x.gaz)}</small></th><td>${new Set(la.map((y) => y.l.sirket)).size}</td><td>${la.length}${p ? `<small class="pasif-say"> +${p} pasif</small>` : ''}</td></tr>`; }).join('')}${pas ? `<tr class="diger"><th>+${pas} pasif tedarikçi</th><td></td><td></td></tr>` : ''}</tbody></table>`
+    const laSay = (x) => x.lok.filter((y) => y.aktif).length;
+    const satir = (x, sonDal) => {
+      const la = x.lok.filter((y) => y.aktif), p = x.lok.length - la.length, sa = sonAlis(x);
+      return `<tr class="ted dal${sonDal ? ' son' : ''}" data-ted="${u.esc(x.ad)}"><th title="${u.esc(`${x.ad} · ${la.length} aktif lokasyon${p ? ` · ${p} pasif` : ''}`)}">${u.esc(x.ad)}</th>`
+        + `<td>${new Set(la.map((y) => y.l.sirket)).size}</td><td class="top">${la.length}${p ? `<small class="pasif-say"> +${p} pasif</small>` : ''}</td>`
+        + `<td class="${!sa || sa < son ? 'soluk-td' : ''}"${sa ? ` title="${u.esc(u.ayAd(sa))}"` : ''}>${sa ? u.esc(ayKisa(sa)) : '–'}</td></tr>`;
+    };
+    const gr = GAZ_SIRA.map((g) => ({ g, l: akt.filter((x) => gazSinif(x.gaz) === g) })).filter((G) => G.l.length);
+    const govde = l.length ? `<table class="ku-tablo ted-ku"><thead><tr><th>Tedarikçi</th><th>İl</th><th>Lokasyon</th><th>Son alış</th></tr></thead><tbody>`
+      + gr.map((G) => `<tr class="gaz-bas"><th colspan="4"><span class="td-gaz ${G.g}">${GAZ_AD[G.g]}</span><small>${G.l.length} tedarikçi · ${u.sum(G.l, laSay)} lokasyon</small></th></tr>${G.l.map((x, i) => satir(x, i === G.l.length - 1)).join('')}`).join('')
+      + `${pas ? `<tr class="diger"><th colspan="4">+${pas} pasif tedarikçi</th></tr>` : ''}</tbody></table>`
       : '<div class="ku-bos">Tanımlı tedarikçi yok</div>';
-    return kutu({ sinif: 'k-ted', sk: 'ted', birim: u.birimRozet('liste', 'il · lokasyon'), baslik: 'Tedarikçiler', alt: `LNG / CNG · ${akt.length} aktif${pas ? ` / ${pas} pasif` : ''} tedarikçi · ${nA} aktif${nP ? ` / ${nP} pasif` : ''} lokasyon`, govde, ipucu: 'tedarikçi → il → lokasyon · aktif / pasif ›', ac: () => tedarikciPencere(ay, yil, aylar) });
+    let secilen = null;
+    const k = kutu({ sinif: 'k-ted', sk: 'ted', birim: u.birimRozet('liste', 'il · lokasyon'), baslik: 'Tedarikçiler', alt: `LNG / CNG · ${akt.length} aktif${pas ? ` / ${pas} pasif` : ''} tedarikçi · ${nA} aktif${nP ? ` / ${nP} pasif` : ''} lokasyon`, govde, ipucu: 'tedarikçi → il → lokasyon · aktif / pasif ›',
+      ac: () => {
+        if (secilen) { const D = pnOku('ted'); pnYaz('ted', Object.assign(D, { g: 'ted', ts: secilen, ti: 'T', kapsam: D.kapsam === 'pasif' ? 'tumu' : D.kapsam || 'tumu' })); }
+        secilen = null;
+        tedarikciPencere(ay, yil, aylar);
+      } });
+    k.addEventListener('click', (e) => { const r = e.target.closest && e.target.closest('tr[data-ted]'); secilen = r ? r.dataset.ted : null; }, true);
+    return k;
   }
-  /** Tedarikçiler penceresi (v28, kullanıcı istedi: v26'nın renkli kartları karışıktı, eski düzen daha anlaşılır): tek tablo,
-      ağaç. Görünüm: tedarikçiye göre (tedarikçi → il → lokasyon) ya da şirkete göre (il → tedarikçi → lokasyon); Göster: kaç
-      kademe açık başlasın; her satır + / − ile açılır kapanır. Kapsam: aktif / pasif / tümü. Sütunlar: gaz, lokasyon sayısı,
-      durum, alış geçmişi; hizmet bedellerine tedarikçi satırından gidilir. Sm3, TL ve fiyat burada yok (kullanıcı, v26) */
+  /** Tedarikçiler penceresi: tek tablo, ağaç (v28). v29 (kullanıcı istedi): seçim kademeli — Görünüm seçilince altında bir alt
+      başlık açılır, ondan bir seçim yapılınca bir alt başlık daha: tedarikçiye göre → tedarikçi → il; şirkete göre → şirket (il) →
+      (LNG ve CNG ikisi de varsa) gaz → tedarikçi. Tedarikçiye göre görünümde tedarikçiler CNG / LNG başlıkları altında; şirkete göre
+      görünümde şirketin altında LNG ve CNG ikisi de varsa ayrı başlıklar. Her satır + / − ile açılır kapanır. Kapsam: aktif / pasif /
+      tümü (tedarikçi listesi de buna göre). Sm3, TL ve fiyat burada yok (kullanıcı, v26) */
   function tedarikciPencere(ay, yil, aylar, tamAcik) {
     const tumL = tedarikciListesi(aylar), son = aylar[aylar.length - 1];
     // her tedarikçinin sabit rengi (adına göre sıra): bütün görünümlerde aynı
     const adSira = tumL.map((x) => x.ad).sort(u.karsilastir);
     const TR = ['#1f6fb2', '#d0632a', '#2e8b57', '#8e44ad', '#c58f12', '#c2185b', '#00838f', '#6d4c41', '#3949ab', '#7cb342'];
     const tedRenk = (ad) => TR[Math.max(0, adSira.indexOf(ad)) % TR.length];
-    const gazS = (g) => (/lng/i.test(g || '') ? 'lng' : /cng/i.test(g || '') ? 'cng' : 'diger');
-    const gazRozet = (g) => (g ? `<span class="td-gaz ${gazS(g)}">${u.esc(g)}</span>` : '');
+    const gazRozet = (g) => (g ? `<span class="td-gaz ${gazSinif(g)}">${u.esc(g)}</span>` : '');
     const durumRozet = (on) => `<span class="td-durum ${on ? 'aktif' : 'pasif'}">${on ? '● aktif' : '○ pasif'}</span>`;
     const birlesik = (l) => { const s = new Set(); l.forEach((y) => y.aylar.forEach((a) => s.add(a))); return s; };
     const gecmisL = (s) => Array.from(s).sort();
@@ -1705,14 +1800,17 @@
     const gecmisHucre = (s) => { if (!s.size) return '<span class="bos">alış yok</span>'; const l = gecmisL(s), a = l[0], b = l[l.length - 1]; return `${a === b ? ayKisa(a) : `${ayKisa(a)} – ${ayKisa(b)}`}<small>${l.length} ay${b < son ? ' · alış durdu' : ''}</small>`; };
     const yapi = sirketYapi(son);
     const IL_YOK = '(il yok)';
+    // tedarikçinin gaz sınıfı (CNG / LNG): başlıklar ve gaz seçimi buna göre
+    const tedGs = new Map(tumL.map((x) => [x.ad, gazSinif(x.gaz || (x.lok[0] && x.lok[0].l.gaz))]));
     // bütün lokasyonlar tek listede: tedarikçi pasifse lokasyonu da pasif sayılır
-    const lokTum = tumL.flatMap((x) => x.lok.map((y) => ({ ted: x.ad, gaz: y.l.gaz || x.gaz, il: y.l.sirket || IL_YOK, ad: y.l.lokasyon, aktif: x.aktif && y.aktif, aylar: y.aylar })));
+    const lokTum = tumL.flatMap((x) => x.lok.map((y) => ({ ted: x.ad, gs: tedGs.get(x.ad), gaz: y.l.gaz || x.gaz, il: y.l.sirket || IL_YOK, ad: y.l.lokasyon, aktif: x.aktif && y.aktif, aylar: y.aylar })));
     const ilSira = (a, b) => { const ia = yapi.findIndex((g) => g.sirketler.includes(a)), ib = yapi.findIndex((g) => g.sirketler.includes(b)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || u.karsilastir(a, b); };
     const ilRenk = (il) => (il === IL_YOK ? '#8c8270' : u.sirketRenk(il));
     const grupla = (l, f) => { const m = new Map(); l.forEach((y) => { const k = f(y); if (!m.has(k)) m.set(k, []); m.get(k).push(y); }); return m; };
+    const gazSiraF = (a, b) => GAZ_SIRA.indexOf(tedGs.get(a)) - GAZ_SIRA.indexOf(tedGs.get(b));
     let kapat = null;
     return pencere({
-      id: 'ted', baslik: 'LNG / CNG tedarikçileri', vars: { kapsam: 'tumu', g: 'ted', d: 'orta' }, tamAcik, birimVar: false,
+      id: 'ted', baslik: 'LNG / CNG tedarikçileri', vars: { kapsam: 'tumu', g: 'ted', d: 'orta', ts: 'T', ti: 'T', ss: 'T', sg: 'T', st: 'T' }, tamAcik, birimVar: false,
       birim: () => u.birimRozet('liste', 'il · lokasyon'),
       git: [{ yazi: 'Hizmet bedelleri →', f: () => hizmetPencere(ay, yil) }, { yazi: 'Tanımlar →', f: () => GT.app.git('tanimlar') }],
       ciz(D) {
@@ -1721,29 +1819,80 @@
         if (D.g === 'il') D.g = 'sirket'; // v26 kaydı
         if (!['ted', 'sirket'].includes(D.g)) D.g = 'ted';
         if (!['ust', 'orta', 'lok'].includes(D.d)) D.d = 'orta';
+        ['ts', 'ti', 'ss', 'sg', 'st'].forEach((a) => { if (typeof D[a] !== 'string' || !D[a]) D[a] = 'T'; });
         const tedMi = D.g === 'ted';
         const uy = (on) => D.kapsam === 'tumu' || (D.kapsam === 'aktif' ? on : !on);
-        const lok = lokTum.filter((y) => uy(y.aktif));
+        const lok0 = lokTum.filter((y) => uy(y.aktif));
         const nA = lokTum.filter((y) => y.aktif).length, nP = lokTum.length - nA;
         const tP = tumL.filter((x) => !x.aktif).length;
-        const gruplar = [
-          { ad: 'Görünüm', anahtar: 'g', l: [{ v: 'ted', y: 'Tedarikçiye göre', ipucu: 'Tedarikçi → il → lokasyon' }, { v: 'sirket', y: 'Şirkete göre', ipucu: 'Dağıtım şirketi (il) → tedarikçi → lokasyon' }] },
-          { ad: 'Göster', anahtar: 'd', l: [{ v: 'ust', y: tedMi ? 'Tedarikçiler' : 'Şirketler' }, { v: 'orta', y: tedMi ? '+ İller' : '+ Tedarikçiler' }, { v: 'lok', y: '+ Lokasyonlar' }] },
+        const tumu = (n, y = 'Tümü') => ({ v: 'T', y: `${y} (${n})` });
+        // ---- kademeli seçim: her seçim bir alt başlık açar ----
+        const gruplar = [{ ad: 'Görünüm', anahtar: 'g', l: [{ v: 'ted', y: 'Tedarikçiye göre', ipucu: 'Tedarikçi → il → lokasyon' }, { v: 'sirket', y: 'Şirkete göre', ipucu: 'Dağıtım şirketi (il) → tedarikçi → lokasyon' }] }];
+        let lok = lok0, derinEn = 0;
+        const yol = [];
+        if (tedMi) {
+          const adlar = tumL.filter((x) => lok0.some((y) => y.ted === x.ad) || (!x.lok.length && uy(x.aktif))).map((x) => x.ad).sort(gazSiraF);
+          if (D.ts !== 'T' && !adlar.includes(D.ts)) D.ts = 'T';
+          gruplar.push({ ad: '↳ Tedarikçi', alt: 1, anahtar: 'ts', l: [tumu(adlar.length)].concat(adlar.map((ad) => ({ v: ad, y: `${ad} · ${GAZ_AD[tedGs.get(ad)]}` }))) });
+          if (D.ts !== 'T') {
+            lok = lok.filter((y) => y.ted === D.ts); yol.push(D.ts);
+            const iller = Array.from(new Set(lok.map((y) => y.il))).sort(ilSira);
+            const ilSec = D.ti.startsWith(D.ts + '|') ? D.ti.slice(D.ts.length + 1) : null;
+            if (!ilSec || !iller.includes(ilSec)) D.ti = 'T';
+            // v29: tek il olsa da alt başlık görünür (kullanıcı: her seçim bir alt başlık açsın)
+            if (iller.length) gruplar.push({ ad: '↳ İl', alt: 2, anahtar: 'ti', l: [tumu(iller.length)].concat(iller.map((il) => ({ v: D.ts + '|' + il, y: `${il} (${lok.filter((y) => y.il === il).length})` }))) });
+            if (D.ti !== 'T') { lok = lok.filter((y) => y.il === ilSec); yol.push(ilSec); }
+            derinEn = D.ti !== 'T' ? 2 : 1;
+          }
+        } else {
+          const iller = Array.from(new Set(lok0.map((y) => y.il))).sort(ilSira);
+          if (D.ss !== 'T' && !iller.includes(D.ss)) D.ss = 'T';
+          gruplar.push({ ad: '↳ Şirket (il)', alt: 1, anahtar: 'ss', l: [tumu(iller.length)].concat(iller.map((il) => ({ v: il, y: `${il} (${lok0.filter((y) => y.il === il).length})` }))) });
+          if (D.ss !== 'T') {
+            lok = lok.filter((y) => y.il === D.ss); yol.push(D.ss);
+            const gazlar = GAZ_SIRA.filter((g) => lok.some((y) => y.gs === g));
+            let sev = 2;
+            if (gazlar.length > 1) {
+              const gSec = D.sg.startsWith(D.ss + '|') ? D.sg.slice(D.ss.length + 1) : null;
+              if (!gSec || !gazlar.includes(gSec)) D.sg = 'T';
+              gruplar.push({ ad: '↳ Gaz', alt: 2, anahtar: 'sg', l: [{ v: 'T', y: gazlar.map((g) => GAZ_AD[g]).join(' + ') }].concat(gazlar.map((g) => ({ v: D.ss + '|' + g, y: `${GAZ_AD[g]} (${new Set(lok.filter((y) => y.gs === g).map((y) => y.ted)).size} tedarikçi)` }))) });
+              if (D.sg !== 'T') { lok = lok.filter((y) => y.gs === gSec); yol.push(GAZ_AD[gSec]); }
+              sev = 3;
+            } else D.sg = 'T';
+            const tedM0 = grupla(lok, (y) => y.ted);
+            const tedler = Array.from(tedM0.keys()).sort((a, b) => gazSiraF(a, b) || tedM0.get(b).length - tedM0.get(a).length || u.karsilastir(a, b));
+            const tSec = D.st.startsWith(D.ss + '|') ? D.st.slice(D.ss.length + 1) : null;
+            if (!tSec || !tedler.includes(tSec)) D.st = 'T';
+            if (tedler.length) gruplar.push({ ad: '↳ Tedarikçi', alt: sev, anahtar: 'st', l: [tumu(tedler.length)].concat(tedler.map((t) => ({ v: D.ss + '|' + t, y: `${t} · ${GAZ_AD[tedGs.get(t)]} (${tedM0.get(t).length})` }))) });
+            if (D.st !== 'T') { lok = lok.filter((y) => y.ted === tSec); yol.push(tSec); }
+            derinEn = D.st !== 'T' ? 2 : 1;
+          }
+        }
+        const dDerin = { ust: 0, orta: 1, lok: 2 }[D.d], derin = Math.max(dDerin, derinEn);
+        const enAzIpucu = 'Seçiminiz bu kademeyi zaten açıyor';
+        gruplar.push(
           { ad: 'Kapsam', anahtar: 'kapsam', l: [{ v: 'aktif', y: `Aktif (${nA})` }, { v: 'pasif', y: `Pasif (${nP})`, kapali: !nP && !tP, ipucu: nP || tP ? 'Pasif lokasyonlar ve tedarikçiler' : 'Pasif kayıt yok' }, { v: 'tumu', y: `Tümü (${lokTum.length})` }] },
-        ];
+          { ad: 'Göster', anahtar: 'd', l: [{ v: 'ust', y: tedMi ? 'Tedarikçiler' : 'Şirketler', kapali: derinEn > 0, ipucu: derinEn > 0 ? enAzIpucu : '' }, { v: 'orta', y: tedMi ? '+ İller' : '+ Tedarikçiler', kapali: derinEn > 1, ipucu: derinEn > 1 ? enAzIpucu : '' }, { v: 'lok', y: '+ Lokasyonlar' }] },
+        );
         // satırlar: { sev (0 / 1 / 2), k, yol (üst satırın k'si), ad, alt, nokta, ted (tedarikçi satırı), gaz, aktif, aylar, lokSay, hz }
+        // ya da gaz başlığı: { gb: 'cng' | 'lng' | 'diger', ad, alt, yol (şirket altındaysa) }
         const S = [];
         if (tedMi) {
           const tedM = grupla(lok, (y) => y.ted);
-          const tl = tumL.filter((x) => tedM.has(x.ad) || (!x.lok.length && uy(x.aktif)));
-          for (const x of tl) {
-            const ll = tedM.get(x.ad) || [], ilM = grupla(ll, (y) => y.il), iller = Array.from(ilM.keys()).sort(ilSira);
-            const k = 't:' + x.ad, akt = ll.length ? x.aktif && ll.some((y) => y.aktif) : x.aktif;
-            S.push({ sev: 0, k, ad: x.ad, alt: `${iller.length} il`, nokta: tedRenk(x.ad), ted: true, gaz: x.gaz, aktif: akt, aylar: birlesik(ll), lokSay: ll.length, hz: ll.some((y) => y.aktif) ? x.ad : '' });
-            for (const il of iller) {
-              const li = ilM.get(il).slice().sort((a, b) => (b.aktif - a.aktif) || u.karsilastir(a.ad, b.ad)), ki = k + '/i:' + il;
-              S.push({ sev: 1, k: ki, yol: k, ad: il, nokta: ilRenk(il), aktif: li.some((y) => y.aktif), aylar: birlesik(li), lokSay: li.length });
-              li.forEach((y) => S.push({ sev: 2, k: ki + '/l:' + y.ad, yol: ki, ad: y.ad, gaz: y.gaz, aktif: y.aktif, aylar: y.aylar }));
+          const tl = tumL.filter((x) => tedM.has(x.ad) || (!x.lok.length && uy(x.aktif) && (D.ts === 'T' || D.ts === x.ad)));
+          for (const g of GAZ_SIRA) {
+            const tg = tl.filter((x) => tedGs.get(x.ad) === g);
+            if (!tg.length) continue;
+            if (D.ts === 'T') S.push({ gb: g, ad: GAZ_AD[g], alt: `${tg.length} tedarikçi · ${u.sum(tg, (x) => (tedM.get(x.ad) || []).length)} lokasyon` });
+            for (const x of tg) {
+              const ll = tedM.get(x.ad) || [], ilM = grupla(ll, (y) => y.il), iller = Array.from(ilM.keys()).sort(ilSira);
+              const k = 't:' + x.ad, akt = ll.length ? x.aktif && ll.some((y) => y.aktif) : x.aktif;
+              S.push({ sev: 0, k, ad: x.ad, alt: `${iller.length} il`, nokta: tedRenk(x.ad), ted: true, gaz: x.gaz, aktif: akt, aylar: birlesik(ll), lokSay: ll.length, hz: ll.some((y) => y.aktif) ? x.ad : '' });
+              for (const il of iller) {
+                const li = ilM.get(il).slice().sort((a, b) => (b.aktif - a.aktif) || u.karsilastir(a.ad, b.ad)), ki = k + '/i:' + il;
+                S.push({ sev: 1, k: ki, yol: k, ad: il, nokta: ilRenk(il), aktif: li.some((y) => y.aktif), aylar: birlesik(li), lokSay: li.length });
+                li.forEach((y) => S.push({ sev: 2, k: ki + '/l:' + y.ad, yol: ki, ad: y.ad, gaz: y.gaz, aktif: y.aktif, aylar: y.aylar }));
+              }
             }
           }
         } else {
@@ -1752,18 +1901,24 @@
             const ll = ilM.get(il), tedM = grupla(ll, (y) => y.ted), k = 's:' + il;
             const tl = Array.from(tedM.entries()).sort((a, b) => b[1].filter((y) => y.aktif).length - a[1].filter((y) => y.aktif).length || u.karsilastir(a[0], b[0]));
             S.push({ sev: 0, k, ad: il, alt: `${tl.length} tedarikçi`, nokta: ilRenk(il), aktif: ll.some((y) => y.aktif), aylar: birlesik(ll), lokSay: ll.length });
-            for (const [ad, ly] of tl) {
-              const kt = k + '/t:' + ad, li = ly.slice().sort((a, b) => (b.aktif - a.aktif) || u.karsilastir(a.ad, b.ad));
-              const gazlar = Array.from(new Set(li.map((y) => y.gaz).filter(Boolean)));
-              S.push({ sev: 1, k: kt, yol: k, ad, nokta: tedRenk(ad), ted: true, gaz: gazlar.join(', '), aktif: li.some((y) => y.aktif), aylar: birlesik(li), lokSay: li.length, hz: li.some((y) => y.aktif) ? ad : '' });
-              li.forEach((y) => S.push({ sev: 2, k: kt + '/l:' + y.ad, yol: kt, ad: y.ad, gaz: y.gaz, aktif: y.aktif, aylar: y.aylar }));
+            // şirkette LNG ve CNG ikisi de varsa ayrı başlıklar (v29, kullanıcı istedi)
+            const gazlar = GAZ_SIRA.filter((g) => tl.some(([ad]) => tedGs.get(ad) === g));
+            for (const g of gazlar) {
+              const tg = tl.filter(([ad]) => tedGs.get(ad) === g);
+              if (gazlar.length > 1) S.push({ gb: g, yol: k, ad: GAZ_AD[g], alt: `${tg.length} tedarikçi · ${u.sum(tg, ([, ly]) => ly.length)} lokasyon` });
+              for (const [ad, ly] of tg) {
+                const kt = k + '/t:' + ad, li = ly.slice().sort((a, b) => (b.aktif - a.aktif) || u.karsilastir(a.ad, b.ad));
+                const gazlarL = Array.from(new Set(li.map((y) => y.gaz).filter(Boolean)));
+                S.push({ sev: 1, k: kt, yol: k, ad, nokta: tedRenk(ad), ted: true, gaz: gazlarL.join(', '), aktif: li.some((y) => y.aktif), aylar: birlesik(li), lokSay: li.length, hz: li.some((y) => y.aktif) ? ad : '' });
+                li.forEach((y) => S.push({ sev: 2, k: kt + '/l:' + y.ad, yol: kt, ad: y.ad, gaz: y.gaz, aktif: y.aktif, aylar: y.aylar }));
+              }
             }
           }
         }
-        const derin = { ust: 0, orta: 1, lok: 2 }[D.d];
-        const cocuk = new Set(S.filter((s) => s.yol).map((s) => s.yol));
+        const cocuk = new Set(S.filter((s) => s.yol && !s.gb).map((s) => s.yol));
         const SINIF = ['agac-t grup-satir', 'agac-i', 'agac-l'];
         const govde = S.map((s) => {
+          if (s.gb) return `<tr class="gaz-bas${s.yol ? ' ic' : ''}"${s.yol ? ` data-yol="${u.esc(s.yol)}"` : ''}${s.yol && derin < 1 ? ' hidden' : ''}><th colspan="6"><span class="td-gaz ${s.gb}">${u.esc(s.ad)}</span><small>${u.esc(s.alt)}</small></th></tr>`;
           const var_ = cocuk.has(s.k), acik = var_ && s.sev < derin;
           const dug = var_ ? `<button type="button" class="agac-ac" aria-expanded="${acik}" title="${acik ? 'Kapat' : 'Aç'}">${acik ? '−' : '+'}</button>` : '<span class="agac-bos" aria-hidden="true"></span>';
           const gazlar = (s.gaz || '').split(', ').filter(Boolean).map(gazRozet).join(' ');
@@ -1774,25 +1929,29 @@
         }).join('');
         const ilk = tedMi ? 'Tedarikçi → il → lokasyon' : 'Şirket (il) → tedarikçi → lokasyon';
         const bas = `<th>${ilk}</th><th class="sol">Gaz</th><th>Lokasyon</th><th class="sol">Durum</th><th class="sol">Alış geçmişi<small>ilk – son ay</small></th><th class="sol">Hizmet bedeli</th>`;
-        const tedSay = new Set(lok.map((y) => y.ted)).size + (D.kapsam === 'aktif' ? 0 : tumL.filter((x) => !x.lok.length && uy(x.aktif)).length);
+        const tedSay = new Set(lok.map((y) => y.ted)).size + (tedMi && D.ts === 'T' && D.kapsam !== 'aktif' ? tumL.filter((x) => !x.lok.length && uy(x.aktif)).length : 0);
         const ilSay = new Set(lok.map((y) => y.il)).size;
         const kAd = { aktif: 'aktif', pasif: 'pasif', tumu: 'tümü' }[D.kapsam];
         const kolon = [{ ad: ilk }, { ad: 'Gaz', sol: true }, { ad: 'Lokasyon' }, { ad: 'Durum', sol: true }, { ad: 'Alış geçmişi', sol: true }];
         const girinti = ['', '   ', '      · '];
+        const ustBaslik = S.some((s) => s.gb && !s.yol);
+        const gorunur = (s) => (s.gb ? !s.yol || derin >= 1 : s.sev <= derin);
         return {
           gruplar,
-          aciklama: `<b>${tedSay} tedarikçi · ${ilSay} il · ${lok.length} lokasyon</b> · ${u.esc(kAd)} · ${u.esc(u.ayAd(son))}`,
+          aciklama: `${yol.length ? `<b class="pn-yol">${yol.map((x) => u.esc(x)).join(' › ')}</b> · ` : ''}<b>${tedSay} tedarikçi · ${ilSay} il · ${lok.length} lokasyon</b> · ${u.esc(kAd)} · ${u.esc(u.ayAd(son))}`,
           icerik: S.length ? tabloHtml(bas, govde, 'agac-tablo ted-agac') : '<div class="ku-bos">Bu kapsamda kayıt yok</div>',
-          not: 'İl = lokasyonun bağlı olduğu dağıtım şirketi. Alış geçmişi: LNG / CNG alışı yapılan ilk ve son ay ile ay sayısı (seçili aya kadar). Satırlar + / − ile açılıp kapanır. Alış miktarı (Sm3) ve tutar (TL) LNG / CNG ödemeleri penceresinde; durum ve lokasyonlar Tanımlar sayfasında.',
+          not: 'İl = lokasyonun bağlı olduğu dağıtım şirketi. Üstteki seçimler kademeli: bir seçim yapınca altında bir sonraki kademe açılır. Alış geçmişi: LNG / CNG alışı yapılan ilk ve son ay ile ay sayısı (seçili aya kadar). Satırlar + / − ile açılıp kapanır. Alış miktarı (Sm3) ve tutar (TL) LNG / CNG ödemeleri penceresinde; durum ve lokasyonlar Tanımlar sayfasında.',
           model: () => ({
-            ust: GT.ozet.baslik(), baslik: `LNG / CNG tedarikçileri · ${tedMi ? 'tedarikçiye göre' : 'şirkete göre'}`, alt: `${kAd} · ${u.ayAd(son)}`,
-            bolumler: [{ kolonlar: kolon, satirlar: S.filter((s) => s.sev <= derin).map((s) => ({ tip: s.sev === 0 ? 'grup' : '', h: [s.sev === 0 ? { y: s.ad, kalin: true } : girinti[s.sev] + s.ad, s.gaz || '', s.sev < 2 ? String(s.lokSay) : '', s.aktif ? 'aktif' : 'pasif', gecmisMetin(s.aylar)] })) }],
+            ust: GT.ozet.baslik(), baslik: `LNG / CNG tedarikçileri · ${tedMi ? 'tedarikçiye göre' : 'şirkete göre'}`, alt: `${yol.length ? yol.join(' › ') + ' · ' : ''}${kAd} · ${u.ayAd(son)}`,
+            bolumler: [{ kolonlar: kolon, satirlar: S.filter(gorunur).map((s) => (s.gb
+              ? { tip: s.yol ? 'alt' : 'grup', h: [{ y: `${s.yol ? '   ' : ''}${s.ad} · ${s.alt}`, kalin: true }, '', '', '', ''] }
+              : { tip: s.sev === 0 && !ustBaslik ? 'grup' : '', h: [s.sev === 0 ? { y: s.ad, kalin: true } : girinti[s.sev] + s.ad, s.gaz || '', s.sev < 2 ? String(s.lokSay) : '', s.aktif ? 'aktif' : 'pasif', gecmisMetin(s.aylar)] })) }],
             dosya: `tedarikciler-${D.g}-${D.kapsam}-${yil || ay}`,
           }),
           sonra: (ic) => {
             const tb = ic.querySelector('table.ted-agac');
             if (!tb) return;
-            const satirlar = () => Array.from(tb.querySelectorAll('tbody tr[data-k]'));
+            const satirlar = () => Array.from(tb.querySelectorAll('tbody tr'));
             const kapa = (k) => satirlar().forEach((r) => { if (r.dataset.yol === k || (r.dataset.yol || '').startsWith(k + '/')) { r.hidden = true; const b = r.querySelector('.agac-ac'); if (b) { b.setAttribute('aria-expanded', 'false'); b.textContent = '+'; b.title = 'Aç'; } } });
             tb.addEventListener('click', (e) => {
               const hb = e.target.closest('[data-hz]');
@@ -1924,7 +2083,8 @@
   /** Ana sayfa düzeni (v26): geniş ekranda hızlı bilgi sağda kendi sütununda (yukarıdan aşağıya); dar ekranda ödeme çerçevelerinin
       hemen altına iner. Genişlik değişince kutuların boyutu yeniden uygulanır (en az genişlik sınırları ekrana göre) */
   let duzenRO = null;
-  function duzenKur(d) {
+  /** ust: dar ekranda hızlı bilginin hemen altına ineceği öğe (seçici); yoksa sol sütunun sonuna iner (Ödemeler, v29) */
+  function duzenKur(d, { ust = '.ana-ust' } = {}) {
     if (duzenRO) duzenRO.disconnect();
     const sol = d.querySelector('.ana-sol');
     const yerles = () => {
@@ -1933,9 +2093,9 @@
       if (!ray) return;
       const yan = d.clientWidth >= 940;
       d.classList.toggle('ray-yan', yan);
-      if (yan) { if (ray.parentElement !== d) d.appendChild(ray); } else { const ust = sol.querySelector('.ana-ust'); if (ust && ray.previousElementSibling !== ust) ust.after(ray); }
+      if (yan) { if (ray.parentElement !== d) d.appendChild(ray); } else { const ue = ust ? sol.querySelector(ust) : null; if (ue) { if (ray.previousElementSibling !== ue) ue.after(ray); } else if (sol.lastElementChild !== ray) sol.appendChild(ray); }
       const b = boyutOku();
-      sol.querySelectorAll('.oc-sira > [data-sk], .kutular > [data-sk]').forEach((el) => { if (!el.classList.contains('boyutlaniyor')) boyutUygula(el, b); });
+      sol.querySelectorAll('.oc-sira > [data-sk], .kutular > [data-sk], .od-sira > [data-sk]').forEach((el) => { if (!el.classList.contains('boyutlaniyor')) boyutUygula(el, b); });
     };
     yerles();
     // içerik ölçeği yazı tipleri yüklenince ve ilk çizimden sonra bir kez daha ölçülür (satır yükseklikleri değişebilir)
@@ -1960,7 +2120,8 @@
     ro.observe(kok);
   }
   // Ödemeler sayfası da aynı kutu düzenini kullanır (v27, kullanıcı istedi)
-  GT.kutuDuzen = { kutu, tasiBtn, boyutBtn, siralanabilir, boyutlanabilir, boyutUygula, boyutIzle, duzenAraci, rz, IKI, tamBtn, tamCevir };
+  // v29: Ödemeler sayfası hızlı bilgiyi, ayrıntı penceresini ve sağdaki hızlı bilgi düzenini de kullanır
+  GT.kutuDuzen = { kutu, tasiBtn, boyutBtn, siralanabilir, boyutlanabilir, boyutUygula, boyutIzle, duzenAraci, rz, IKI, tamBtn, tamCevir, hizliBilgiRay, duzenKur, pencere, tabloHtml, pnOku, pnYaz, ayKisa };
   /** Ana sayfa bölümü: numaralı başlık şeridi + içerik */
   function bolum(no, baslik, alt) {
     return u.el(`<section class="ana-bolum"><header class="bolum-bas"><span class="no">${no}</span><h2>${u.esc(baslik)}</h2>${alt ? `<span class="alt">${u.esc(alt)}</span>` : ''}</header></section>`);
