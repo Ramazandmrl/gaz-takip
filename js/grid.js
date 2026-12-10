@@ -22,24 +22,29 @@
   function ciz(kap, opts) {
     const sut = opts.sutunlar;
     const satirlar = opts.satirlar;
-    const kilit = opts.kilitli !== undefined ? !!opts.kilitli : !!(GT.app && GT.app.kilit);
+    // v37 (kullanıcı istedi): telefonda yalnız görüntüleme — giriş kutusu, kilit düğmesi ve satır düğmeleri yok, rakamlar düz yazı
+    const salt = !!(GT.app && GT.app.salt);
+    const kilit = !salt && (opts.kilitli !== undefined ? !!opts.kilitli : !!(GT.app && GT.app.kilit));
     const al = opts.al || ((r, s) => r[s.k]);
     const girisTip = (s) => s.tip === 'num' || s.tip === 'text' || s.tip === 'sel' || s.tip === 'renk';
     const giris = (r, s) => girisTip(s) && (!s.duzen || s.duzen(r));
     // v34: sütun kilidi (s.kapali) — örn. Botaş'ta verisi girilen şirketin sütunu değişmesin diye kilitlenir
-    const duzenlenir = (r, s) => !kilit && !s.kapali && giris(r, s);
+    const duzenlenir = (r, s) => !salt && !kilit && !s.kapali && giris(r, s);
+    // v37: TL sütunları (s.tl) telefonda milyon TL yazılır; kopyalamada tam tutar (data-v) kullanılır
+    //      opts.satirTl(r): o satırın bütün rakamları TL ise (örn. sütunları Sm3 olan tablonun alt "Matrah TL" satırı)
+    const yazi = (s, v, r) => ((s.tl || (r && opts.satirTl && opts.satirTl(r))) && u.tel() ? u.fmtMn(v) : u.fmt(v, s.d === undefined ? 2 : s.d));
     const tablo = document.createElement('table');
-    tablo.className = 'grid' + (opts.sinif ? ' ' + opts.sinif : '') + (kilit ? ' kilitli-tablo' : '');
+    tablo.className = 'grid' + (opts.sinif ? ' ' + opts.sinif : '') + (kilit ? ' kilitli-tablo' : '') + (salt ? ' salt-tablo' : '');
     let h = '<thead><tr>';
     sut.forEach((s, ci) => {
       const renk = s.renk ? ` renkli" style="--renk:${s.renk};${s.w ? 'min-width:' + s.w + 'px' : ''}` : `" style="${s.w ? 'min-width:' + s.w + 'px' : ''}`;
       let isaret = '';
-      if (girisTip(s)) {
+      if (girisTip(s) && !salt) {
         if (kilit) isaret = '<span class="sut-ik" title="Kilitli">🔒</span>';
         else if (s.kapaliTik) isaret = `<button type="button" class="sut-kilit${s.kapali ? ' kapali' : ''}" data-ci="${ci}" aria-pressed="${!!s.kapali}" title="${s.kapali ? `${u.esc(s.b)}: kilitli, giriş yapılamaz. Açmak için tıklayın` : `${u.esc(s.b)}: giriş yapılabilir. Değişmesin diye kilitlemek için tıklayın`}" aria-label="${u.esc(s.b)} ${s.kapali ? 'kilitli, açmak için tıklayın' : 'açık, kilitlemek için tıklayın'}">${s.kapali ? '<span aria-hidden="true">🔒</span>Kilitli' : '<span aria-hidden="true">🔓</span>Açık'}</button>`;
         else isaret = s.kapali ? '<span class="sut-ik" title="Kilitli">🔒</span>' : '<span class="sut-ik" title="Giriş yapılabilir">✎</span>';
       }
-      h += `<th class="${ci === 0 && opts.sabitSol !== false ? 'sabit' : ''} ${s.tip === 'num' || s.tip === 'ro' ? 'sag' : ''} ${s.ayrac ? 'ayrac' : ''}${s.thSinif ? ' ' + s.thSinif : ''}${s.kapali && !kilit ? ' sut-kapali' : ''}${renk}" title="${u.esc(s.aciklama || '')}">${u.esc(s.b)}${isaret}</th>`;
+      h += `<th class="${ci === 0 && opts.sabitSol !== false ? 'sabit' : ''} ${s.tip === 'num' || s.tip === 'ro' ? 'sag' : ''} ${s.ayrac ? 'ayrac' : ''}${s.thSinif ? ' ' + s.thSinif : ''}${s.kapali && !kilit ? ' sut-kapali' : ''}${renk}" title="${u.esc(s.aciklama || '')}">${u.esc(s.tl ? u.tlBaslik(s.b) : s.b)}${isaret}</th>`;
     });
     h += '</tr></thead><tbody></tbody>';
     if (opts.altToplam) h += '<tfoot><tr></tr></tfoot>';
@@ -75,6 +80,8 @@
           inp.dataset.r = ri; inp.dataset.c = ci;
           td.appendChild(inp);
           td.classList.add('duzen');
+        } else if (s.tip === 'btn' && salt) {
+          // telefonda (yalnız görüntüleme) satır düğmeleri (sil, ekle…) yok
         } else if (s.tip === 'btn') {
           const b = document.createElement('button');
           b.className = 'ikon-btn'; b.type = 'button'; b.textContent = s.yazi || '…'; b.title = s.aciklama || '';
@@ -83,7 +90,7 @@
           td.appendChild(b);
         } else {
           if (s.tip === 'num' || s.tip === 'ro') td.classList.add('sag');
-          if ((kilit || s.kapali) && giris(r, s)) td.classList.add('kilitli');
+          if (!salt && (kilit || s.kapali) && giris(r, s)) td.classList.add('kilitli');
           else if (girisTip(s) || s.tip === 'ro' || s.tip === 'roText') td.classList.add('hes');
         }
         tr.appendChild(td);
@@ -107,7 +114,7 @@
         else td.innerHTML = v ? `<span class="renk-kare" style="background:${u.esc(v)}"></span>` : '';
         return;
       }
-      const metin = s.fmt ? s.fmt(v, r) : (s.tip === 'num' || s.tip === 'ro') ? u.fmt(v, s.d === undefined ? 2 : s.d) : v === null || v === undefined ? '' : String(v);
+      const metin = s.fmt ? s.fmt(v, r) : (s.tip === 'num' || s.tip === 'ro') ? yazi(s, v, r) : v === null || v === undefined ? '' : String(v);
       if (inp) {
         if (document.activeElement !== inp) {
           if (inp.tagName === 'SELECT') inp.value = v || ''; else inp.value = metin;
@@ -127,8 +134,8 @@
         if (ci === 0 && opts.sabitSol !== false) td.classList.add('sabit');
         if (s.ayrac) td.classList.add('ayrac');
         if (ci === 0) td.textContent = opts.altYazi || 'Toplam';
-        else if (typeof opts.altToplam === 'function') { const v = opts.altToplam(s); if (v !== undefined && v !== null) { td.textContent = typeof v === 'number' ? u.fmt(v, s.d === undefined ? 2 : s.d) : v; td.classList.add('sag'); if (typeof v === 'number') { td.dataset.v = v; if (v < 0) td.classList.add('neg'); } } }
-        else if (s.top) { const v = u.sum(satirlar, (r) => (opts.toplamaDahil && !opts.toplamaDahil(r) ? 0 : al(r, s))); td.textContent = u.fmt(v, s.d === undefined ? 2 : s.d); td.dataset.v = v; td.classList.add('sag'); if (v < 0) td.classList.add('neg'); }
+        else if (typeof opts.altToplam === 'function') { const v = opts.altToplam(s); if (v !== undefined && v !== null) { td.textContent = typeof v === 'number' ? yazi(s, v) : v; td.classList.add('sag'); if (typeof v === 'number') { td.dataset.v = v; if (v < 0) td.classList.add('neg'); } } }
+        else if (s.top) { const v = u.sum(satirlar, (r) => (opts.toplamaDahil && !opts.toplamaDahil(r) ? 0 : al(r, s))); td.textContent = yazi(s, v); td.dataset.v = v; td.classList.add('sag'); if (v < 0) td.classList.add('neg'); }
         tr.appendChild(td);
       });
     }
@@ -262,6 +269,8 @@
     sar.className = 'grid-sar';
     sar.appendChild(tablo);
     dis.appendChild(sar);
+    // v38 (kullanıcı istedi): Kopyala düğmesinin yanına tabloya özel düğmeler (örn. Botaş ayrıntı tablolarında ↶ Geri al / 💾 Kaydet)
+    if (opts.arac) { const ar = document.createElement('div'); ar.className = 'tablo-arac'; ar.appendChild(opts.arac); ar.appendChild(dis.querySelector('.kopya-btn')); dis.prepend(ar); }
     kap.appendChild(dis);
     return { tablo, yenile };
   }
@@ -269,11 +278,12 @@
   /** Salt okunur basit tablo HTML'i */
   function tabloHtml(sutunlar, satirlar, { toplam = false, sinif = '', satirSinif, satirRenk, bos = 'Kayıt yok', altSatirlar = [] } = {}) {
     let h = `<div class="tablo-kap"><button type="button" class="kopya-btn" title="Tabloyu kopyala (Excel'e yapıştırılabilir)">⧉ Kopyala</button><div class="grid-sar"><table class="grid ro ${sinif}"><thead><tr>`;
-    sutunlar.forEach((s, i) => { h += `<th class="${i === 0 ? 'sabit' : ''} ${s.tip === 'num' ? 'sag' : ''}" style="${s.w ? 'min-width:' + s.w + 'px' : ''}">${u.esc(s.b)}</th>`; });
+    const yazi = (s, v) => (s.tl && u.tel() ? u.fmtMn(v) : u.fmt(v, s.d === undefined ? 2 : s.d)); // v37: telefonda TL milyon
+    sutunlar.forEach((s, i) => { h += `<th class="${i === 0 ? 'sabit' : ''} ${s.tip === 'num' ? 'sag' : ''}" style="${s.w ? 'min-width:' + s.w + 'px' : ''}">${u.esc(s.tl ? u.tlBaslik(s.b) : s.b)}</th>`; });
     h += '</tr></thead><tbody>';
     const hucre = (s, r, i) => {
       const v = s.f ? s.f(r) : r[s.k];
-      const icerik = s.html ? s.html(r) : s.tip === 'num' ? u.fmt(v, s.d === undefined ? 2 : s.d) : u.esc(v === null || v === undefined ? '' : v);
+      const icerik = s.html ? s.html(r) : s.tip === 'num' ? yazi(s, v) : u.esc(v === null || v === undefined ? '' : v);
       return `<td class="${i === 0 ? 'sabit' : ''} ${s.tip === 'num' ? 'sag' : ''} ${s.tip === 'num' && typeof v === 'number' && v < -0.0049 ? 'neg' : ''} ${s.sinif || ''}"${typeof v === 'number' ? ` data-v="${v}"` : ''}>${icerik}</td>`;
     };
     for (const r of satirlar) {
@@ -288,7 +298,7 @@
       if (toplam) {
         h += '<tr>' + sutunlar.map((s, i) => {
           if (i === 0) return `<td class="sabit">${u.esc(typeof toplam === 'string' ? toplam : 'Toplam')}</td>`;
-          if (s.tip === 'num' && s.top !== false) { const v = u.sum(satirlar, (r) => (s.f ? s.f(r) : r[s.k])); return `<td class="sag ${v < 0 ? 'neg' : ''}" data-v="${v}">${u.fmt(v, s.d === undefined ? 2 : s.d)}</td>`; }
+          if (s.tip === 'num' && s.top !== false) { const v = u.sum(satirlar, (r) => (s.f ? s.f(r) : r[s.k])); return `<td class="sag ${v < 0 ? 'neg' : ''}" data-v="${v}">${yazi(s, v)}</td>`; }
           return '<td></td>';
         }).join('') + '</tr>';
       }
@@ -399,7 +409,7 @@
     const b = e.target.closest && e.target.closest('.kopya-btn');
     if (!b) return;
     if (b.closest('.ozet-kutu')) return; // özet kutularının kendi kopyalaması var
-    const tablo = b.parentElement.querySelector('table');
+    const tablo = (b.closest('.tablo-kap') || b.parentElement).querySelector('table');
     if (!tablo) return;
     const { metin, html } = matrisPanoya(tabloMatris(tablo));
     const ok = await u.kopyala(html, metin);
