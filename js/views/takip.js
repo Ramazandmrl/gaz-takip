@@ -1,4 +1,6 @@
 /* Kapanış takip (v27, kullanıcı istedi): ana ekrandaki "Kapanış" düğmesinden ve menüden açılan pencere.
+   v29 (kullanıcı istedi): menü ve ana ekran artık Kapanış Takip SAYFASINI açar (takvim, şirketler, yeni kutucuk adımları,
+   rapor; altta All ve şirket kutuları). Bu pencere sayfadaki "Ayrıntılı tablo · tanımlar" düğmesiyle açılır.
    - Konular (adımlar) her şirket için ve "Tümü (All)" için; her konuda durum (✔ tamamlandı · ◐ devam ediyor), not,
      sorumlu kişi ve termin (kapanış ayında gün)
    - Görünümler: Tablo (şirket × konu), Şirket (seçili şirketin ya da Tümü'nün konuları), Kişi (kişinin konuları),
@@ -79,6 +81,73 @@
     return { toplam: l.length, dolu, devam, oran: l.length ? dolu / l.length : 0 };
   }
 
+  const yapiKilitli = () => !!(GT.S.ana.ayarlar && GT.S.ana.ayarlar.takipKilit);
+  /** Durum / not yazar. not: undefined → değişmez (eski serbest yazı nota taşınır), '' → silinir */
+  function durumYaz(ay, s, c, d, not) {
+    if (!GT.app.kilitKontrol(ay, true)) return false;
+    const dd = GT.store.donem(ay, true);
+    const eski = eskiNot(ham(ay, s, c));
+    dd.takip = dd.takip || {};
+    dd.takip[s] = dd.takip[s] || {};
+    if (d) dd.takip[s][c] = d; else delete dd.takip[s][c];
+    const n = not === undefined ? (eski || undefined) : not;
+    if (n !== undefined) {
+      dd.takipNot = dd.takipNot || {};
+      dd.takipNot[s] = dd.takipNot[s] || {};
+      if (String(n).trim()) dd.takipNot[s][c] = String(n).trim(); else delete dd.takipNot[s][c];
+      if (!Object.keys(dd.takipNot[s]).length) delete dd.takipNot[s];
+      if (!Object.keys(dd.takipNot).length) delete dd.takipNot;
+    }
+    return true;
+  }
+  /** Tanım değişikliği (konular, kişiler, atamalar): yapı kilitliyse yapılmaz. İlk değişiklikte eski "Sorumlu" adları
+      kişi listesine ve şirket sorumlusuna yazılır (bundan sonra liste kullanıcının) */
+  function tanimYaz(f, aciklama) {
+    if (yapiKilitli()) { u.toast('🔒 Kapanış tanımları kilitli. Önce "Yapı kilidini aç".', 'uyari'); return false; }
+    const a = GT.S.ana;
+    if (!Array.isArray(a.takipKisiler)) {
+      const es = {}; sirketAdlari().forEach((s) => { const k = eskiSorumlu(s); if (k) es[s] = k; });
+      a.takipKisiler = kisiler();
+      a.takipAtama = a.takipAtama || {};
+      Object.keys(es).forEach((s) => { a.takipAtama[s] = Object.assign({ [TUM]: es[s] }, a.takipAtama[s]); });
+    }
+    a.takipKonu = a.takipKonu || {};
+    a.takipAtama = a.takipAtama || {};
+    f(a);
+    // boş kayıtları temizle
+    Object.keys(a.takipAtama).forEach((s) => { const r = a.takipAtama[s]; Object.keys(r).forEach((k) => { if (!r[k]) delete r[k]; }); if (!Object.keys(r).length) delete a.takipAtama[s]; });
+    Object.keys(a.takipKonu).forEach((c) => { const k = a.takipKonu[c]; Object.keys(k).forEach((x) => { if (k[x] === '' || k[x] === null || k[x] === undefined || (Array.isArray(k[x]) && !k[x].length && k.kapsam !== 'sec')) delete k[x]; }); if (!Object.keys(k).length) delete a.takipKonu[c]; });
+    GT.store.anaDegisti();
+    if (aciklama) u.toast(aciklama, 'ok');
+    return true;
+  }
+  const atamaYaz = (s, c, kisi) => tanimYaz((a) => { a.takipAtama[s] = Object.assign({}, a.takipAtama[s], { [c]: kisi || '' }); });
+  /** Kalem ayrıntısı penceresi: durum, not, sorumlu (yapı açıksa). Değişiklik kaydedilirse true */
+  async function hucreDuzenle(ay, s, c) {
+    const yk = yapiKilitli(), t = termin(ay, c), dk = GT.app.durumKilitli(ay);
+    let d = durum(ham(ay, s, c));
+    const a = atama(), ozel = (a[s] && a[s][c]) || '';
+    const vars = konuBilgi(c).kisi || (a[s] && a[s][TUM]) || eskiSorumlu(s) || '';
+    const f = u.el(`<div class="tk-duzen">
+      <div class="tk-dz-bilgi"><span>👤 ${u.esc(sorumlu(s, c) || 'sorumlu atanmadı')}</span><span>📅 ${t ? `termin ${terminYaz(t)}` : 'termin yok'}</span><span>${u.esc(u.ayAd(ay))}</span></div>
+      <div class="tk-dz-durum" role="group" aria-label="Durum">${DURUM.map((x) => `<button type="button" class="tk-dr dr-${x.id || 'bos'}" data-v="${x.id}" aria-pressed="${d === x.id}"${dk ? ' disabled' : ''}>${x.ik} ${x.ad}</button>`).join('')}</div>
+      <label class="tk-dz-not">Not<textarea rows="3" placeholder="Açıklama, bekleyen evrak, tedarikçi adı…"${dk ? ' disabled' : ''}>${u.esc(notAl(ay, s, c))}</textarea></label>
+      ${yk ? '' : `<label class="tk-dz-kisi">Sorumlu (${u.esc(sirketAd(s))} · ${u.esc(c)})<select><option value="">Varsayılan${vars ? ': ' + u.esc(vars) : ' (atanmadı)'}</option>${kisiler().map((k) => `<option${ozel === k ? ' selected' : ''}>${u.esc(k)}</option>`).join('')}</select></label>`}
+      ${dk ? '<p class="soluk kucuk">Bu ay kilitli: yalnız görüntüleme.</p>' : ''}</div>`);
+    f.addEventListener('click', (e) => {
+      const b = e.target.closest('.tk-dr');
+      if (!b || b.disabled) return;
+      d = b.dataset.v;
+      u.$$('.tk-dr', f).forEach((x) => x.setAttribute('aria-pressed', x === b));
+    });
+    const r = await u.modal({ baslik: `${sirketAd(s)} · ${c}`, icerik: f, butonlar: [{ yazi: 'Vazgeç', deger: null }, { yazi: 'Kaydet', tip: 'ana', deger: (k) => ({ not: k.querySelector('textarea').value, kisi: k.querySelector('.tk-dz-kisi select') ? k.querySelector('.tk-dz-kisi select').value : null }) }] });
+    if (!r) return false;
+    let degisti = false;
+    if (!dk && (d !== durum(ham(ay, s, c)) || r.not.trim() !== notAl(ay, s, c)) && durumYaz(ay, s, c, d, r.not)) { GT.store.donemDegisti(ay); degisti = true; }
+    if (r.kisi !== null && r.kisi !== ozel && atamaYaz(s, c, r.kisi)) degisti = true;
+    return degisti;
+  }
+
   function excel(ay) {
     const satir = kalemler().map((x) => ({ s: sirketAd(x.s), c: x.c, k: sorumlu(x.s, x.c), t: termin(ay, x.c), d: durumAd(durum(ham(ay, x.s, x.c))), n: notAl(ay, x.s, x.c) }));
     GT.xlsx.indir(`Kapanis_Takip_${ay}`, [GT.xlsx.tablo('Kapanış Takip', [
@@ -107,51 +176,12 @@
     let gor = localStorage.getItem(GOR) || 'tablo';
     let mod = localStorage.getItem(MODK) === 'yazi' ? 'yazi' : 'isaret';
     const ic = u.el('<div class="takip-pop"></div>');
-    const yapiKilitli = () => !!(GT.S.ana.ayarlar && GT.S.ana.ayarlar.takipKilit);
     const durumKilit = () => app.durumKilitli(ay);
     const ss = () => sirketAdlari();
-
-    /** Durum / not yazar. not: undefined → değişmez (eski serbest yazı nota taşınır), '' → silinir */
-    function yaz(s, c, d, not) {
-      if (!app.kilitKontrol(ay, true)) return false;
-      const dd = GT.store.donem(ay, true);
-      const eski = eskiNot(ham(ay, s, c));
-      dd.takip = dd.takip || {};
-      dd.takip[s] = dd.takip[s] || {};
-      if (d) dd.takip[s][c] = d; else delete dd.takip[s][c];
-      const n = not === undefined ? (eski || undefined) : not;
-      if (n !== undefined) {
-        dd.takipNot = dd.takipNot || {};
-        dd.takipNot[s] = dd.takipNot[s] || {};
-        if (String(n).trim()) dd.takipNot[s][c] = String(n).trim(); else delete dd.takipNot[s][c];
-        if (!Object.keys(dd.takipNot[s]).length) delete dd.takipNot[s];
-        if (!Object.keys(dd.takipNot).length) delete dd.takipNot;
-      }
-      return true;
-    }
-    /** Tanım değişikliği (konular, kişiler, atamalar): yapı kilitliyse yapılmaz. İlk değişiklikte eski "Sorumlu" adları
-        kişi listesine ve şirket sorumlusuna yazılır (bundan sonra liste kullanıcının) */
-    function anaYaz(f, aciklama) {
-      if (yapiKilitli()) { u.toast('🔒 Kapanış tanımları kilitli. Önce "Yapı kilidini aç".', 'uyari'); return false; }
-      const a = GT.S.ana;
-      if (!Array.isArray(a.takipKisiler)) {
-        const es = {}; sirketAdlari().forEach((s) => { const k = eskiSorumlu(s); if (k) es[s] = k; });
-        a.takipKisiler = kisiler();
-        a.takipAtama = a.takipAtama || {};
-        Object.keys(es).forEach((s) => { a.takipAtama[s] = Object.assign({ [TUM]: es[s] }, a.takipAtama[s]); });
-      }
-      a.takipKonu = a.takipKonu || {};
-      a.takipAtama = a.takipAtama || {};
-      f(a);
-      // boş kayıtları temizle
-      Object.keys(a.takipAtama).forEach((s) => { const r = a.takipAtama[s]; Object.keys(r).forEach((k) => { if (!r[k]) delete r[k]; }); if (!Object.keys(r).length) delete a.takipAtama[s]; });
-      Object.keys(a.takipKonu).forEach((c) => { const k = a.takipKonu[c]; Object.keys(k).forEach((x) => { if (k[x] === '' || k[x] === null || k[x] === undefined || (Array.isArray(k[x]) && !k[x].length && k.kapsam !== 'sec')) delete k[x]; }); if (!Object.keys(k).length) delete a.takipKonu[c]; });
-      GT.store.anaDegisti();
-      if (aciklama) u.toast(aciklama, 'ok');
-      return true;
-    }
+    // v29: yazma ve tanım işlevleri modül düzeyinde (Kapanış Takip sayfası da kullanır)
+    const yaz = (s, c, d, not) => durumYaz(ay, s, c, d, not);
+    const anaYaz = tanimYaz;
     const konuAyarla = (c, degis, aciklama) => anaYaz((a) => { a.takipKonu[c] = Object.assign({}, a.takipKonu[c], degis); }, aciklama);
-    const atamaYaz = (s, c, kisi) => anaYaz((a) => { a.takipAtama[s] = Object.assign({}, a.takipAtama[s], { [c]: kisi || '' }); });
     function sutunlarYaz(yeni, aciklama) { return anaYaz((a) => { a.takipSutunlari = yeni; }, aciklama); }
 
     /** Konu ekleme formu (Tanımlar, Şirket ve Kişi görünümlerinden; ön değerlerle) */
@@ -175,29 +205,7 @@
     }
 
     /** Hücre ayrıntısı: durum, not, sorumlu (yapı açıksa) */
-    async function hucreAc(s, c) {
-      const yk = yapiKilitli(), t = termin(ay, c), dk = durumKilit();
-      let d = durum(ham(ay, s, c));
-      const a = atama(), ozel = (a[s] && a[s][c]) || '';
-      const vars = konuBilgi(c).kisi || (a[s] && a[s][TUM]) || eskiSorumlu(s) || '';
-      const f = u.el(`<div class="tk-duzen">
-        <div class="tk-dz-bilgi"><span>👤 ${u.esc(sorumlu(s, c) || 'sorumlu atanmadı')}</span><span>📅 ${t ? `termin ${terminYaz(t)}` : 'termin yok'}</span><span>${u.esc(u.ayAd(ay))}</span></div>
-        <div class="tk-dz-durum" role="group" aria-label="Durum">${DURUM.map((x) => `<button type="button" class="tk-dr dr-${x.id || 'bos'}" data-v="${x.id}" aria-pressed="${d === x.id}"${dk ? ' disabled' : ''}>${x.ik} ${x.ad}</button>`).join('')}</div>
-        <label class="tk-dz-not">Not<textarea rows="3" placeholder="Açıklama, bekleyen evrak, tedarikçi adı…"${dk ? ' disabled' : ''}>${u.esc(notAl(ay, s, c))}</textarea></label>
-        ${yk ? '' : `<label class="tk-dz-kisi">Sorumlu (${u.esc(sirketAd(s))} · ${u.esc(c)})<select><option value="">Varsayılan${vars ? ': ' + u.esc(vars) : ' (atanmadı)'}</option>${kisiler().map((k) => `<option${ozel === k ? ' selected' : ''}>${u.esc(k)}</option>`).join('')}</select></label>`}
-        ${dk ? '<p class="soluk kucuk">Bu ay kilitli: yalnız görüntüleme.</p>' : ''}</div>`);
-      f.addEventListener('click', (e) => {
-        const b = e.target.closest('.tk-dr');
-        if (!b || b.disabled) return;
-        d = b.dataset.v;
-        u.$$('.tk-dr', f).forEach((x) => x.setAttribute('aria-pressed', x === b));
-      });
-      const r = await u.modal({ baslik: `${sirketAd(s)} · ${c}`, icerik: f, butonlar: [{ yazi: 'Vazgeç', deger: null }, { yazi: 'Kaydet', tip: 'ana', deger: (k) => ({ not: k.querySelector('textarea').value, kisi: k.querySelector('.tk-dz-kisi select') ? k.querySelector('.tk-dz-kisi select').value : null }) }] });
-      if (!r) return;
-      if (!dk && (d !== durum(ham(ay, s, c)) || r.not.trim() !== notAl(ay, s, c)) && yaz(s, c, d, r.not)) GT.store.donemDegisti(ay);
-      if (r.kisi !== null && r.kisi !== ozel) atamaYaz(s, c, r.kisi);
-      ciz();
-    }
+    async function hucreAc(s, c) { await hucreDuzenle(ay, s, c); ciz(); }
     /** Hızlı işaret: boş → ✔ → ◐ → boş */
     function dongu(s, c) {
       const d = durum(ham(ay, s, c)), yeni = d === '' ? 'ok' : d === 'ok' ? 'devam' : '';
@@ -574,6 +582,351 @@
 
     u.modal({ baslik: '✅ Kapanış takip', icerik: ic, genis: true, butonlar: [{ yazi: 'Kapat', tip: 'ana', deger: true }], acilinca: () => ciz() }).then(() => app.ciz());
   }
+
+  // ===================================================================================================
+  //  v29 (kullanıcı istedi): Kapanış Takip artık bir sayfa.
+  //   Üstte: Takvim (Windows'taki gibi yılın ayları kısaca; seçili ay renkli, bugünün ayı çerçeveli; "Günler" ile kapanış
+  //   ayının günleri ve terminler) · Şirketler (Tüm şirketler / seçilen şirketler: yeni kutucuk kimin için) · Yeni kutucuk
+  //   oluşturma adımları · Rapor (sorumlu kişilerin performansı; analiz pencereleri).
+  //   Altta: Tümü (All) kutusu (şirketlerin tamamlanma yüzdeleri sırasıyla + genel kutucuklar) ve her şirketin kutusu (o ayın
+  //   kutucukları). Hızlı bilgi bu sayfada yok (kullanıcı istedi). Eski pencere "Ayrıntılı tablo · tanımlar" ile açılır.
+  // ===================================================================================================
+  const KS_SEC = 'gt.takip.secim', KS_TV = 'gt.takip.tvMod', KS_KAP = 'gt.takip.yeniKap';
+  let tvYil = null; // takvimde gösterilen yıl (ay değişince seçili ayın yılına döner)
+  let tvAy = null;
+  /** Kalem listesinin sayımı: tamamlanan, devam, geciken (termini geçti, tamamlanmadı) */
+  function say(ay, l) {
+    const b = bugun();
+    let dolu = 0, devam = 0, gec = 0;
+    for (const x of l) {
+      const d = durum(ham(ay, x.s, x.c));
+      if (d === 'ok') { dolu++; continue; }
+      if (d === 'devam') devam++;
+      const t = termin(ay, x.c);
+      if (t && t < b) gec++;
+    }
+    return { toplam: l.length, dolu, devam, gec, oran: l.length ? dolu / l.length : 0 };
+  }
+  const yz = (x) => (x.toplam ? Math.round(x.oran * 100) : null);
+  const yzYaz = (x) => (x.toplam ? `%${Math.round(x.oran * 100)}` : '–');
+  const sirketKalem = (s) => sutunlar().filter((c) => gecerli(s, c)).map((c) => ({ s, c }));
+  const kisiKalem = (k) => kalemler().filter((x) => sorumlu(x.s, x.c) === k);
+  const kapanisAyi = (ay) => { const a0 = GT.S.ana.ayarlar || {}; return u.ayKaydir(ay, a0.odemeAyKaydir === undefined ? 1 : a0.odemeAyKaydir); };
+  function secimOku() {
+    try { const v = JSON.parse(localStorage.getItem(KS_SEC) || '["*"]'); if (Array.isArray(v)) return v.includes(TUM) ? [TUM] : v.filter((s) => sirketAdlari().includes(s)); } catch (e) { /* bozuk: hepsi */ }
+    return [TUM];
+  }
+  const secimYaz = (l) => localStorage.setItem(KS_SEC, JSON.stringify(l));
+  const cubuk = (o) => `<span class="ks-cubuk${o >= 1 ? ' tamam' : ''}"><i style="width:${Math.round(Math.max(0, Math.min(1, o)) * 100)}%"></i></span>`;
+  const sonAylarT = (ay, n) => GT.store.aylar().filter((a) => a <= ay).slice(-n);
+
+  // ---------- Takvim ----------
+  function takvimKart(ay) {
+    const mod = localStorage.getItem(KS_TV) === 'gun' ? 'gun' : 'yil';
+    const aylar = GT.store.aylar(), bu = u.buAy();
+    if (tvAy !== ay) { tvAy = ay; tvYil = +ay.slice(0, 4); }
+    let govde = '';
+    if (mod === 'yil') {
+      const y = tvYil;
+      govde = `<div class="ks-tv-bas"><button type="button" class="ks-tv-ok" data-ks="yilGeri" aria-label="Önceki yıl">‹</button><b>${y}</b><button type="button" class="ks-tv-ok" data-ks="yilIleri" aria-label="Sonraki yıl">›</button></div>
+        <div class="ks-aylar">${u.AYLAR.map((ad, i) => {
+          const a = `${y}-${String(i + 1).padStart(2, '0')}`, var_ = aylar.includes(a), p = var_ ? ilerleme(a) : null;
+          return `<button type="button" class="ks-ay${a === ay ? ' secili' : ''}${a === bu ? ' bugun' : ''}${p && p.toplam && p.dolu === p.toplam ? ' tamam' : ''}" data-ks-ay="${a}"${var_ ? '' : ' disabled'} title="${u.esc(u.ayAd(a))}${p ? ` kapanışı · ${p.dolu}/${p.toplam} tamamlandı` : ' · henüz açılmadı'}" aria-pressed="${a === ay}"><b>${ad.slice(0, 3)}</b><small>${p && p.toplam ? '%' + Math.round(p.oran * 100) : var_ ? '–' : ''}</small></button>`;
+        }).join('')}</div>`;
+    } else {
+      const ka = kapanisAyi(ay), y = +ka.slice(0, 4), m = +ka.slice(5) - 1;
+      const ilk = new Date(y, m, 1), gunSay = new Date(y, m + 1, 0).getDate(), bas = (ilk.getDay() + 6) % 7; // pazartesi başlar
+      const b = bugun(), gun = {};
+      for (const x of kalemler()) { const t = termin(ay, x.c); if (t) (gun[t.getDate()] = gun[t.getDate()] || []).push(x); }
+      let h = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'].map((g) => `<span class="ks-gun-ad">${g}</span>`).join('');
+      for (let i = 0; i < bas; i++) h += '<span></span>';
+      for (let d = 1; d <= gunSay; d++) {
+        const t = new Date(y, m, d), l = gun[d] || [], s = l.length ? say(ay, l) : null;
+        const sinif = [t.getTime() === b.getTime() ? 'bugun' : '', l.length ? 'termin' : '', s && s.dolu === s.toplam ? 'tamam' : s && t < b ? 'gecikti' : '', (t.getDay() + 6) % 7 > 4 ? 'haftasonu' : ''].filter(Boolean).join(' ');
+        h += l.length
+          ? `<button type="button" class="ks-gun ${sinif}" data-ks-gun="${d}" title="${d} ${u.AYLAR[m]} · ${l.length} kutucuk termini · ${s.dolu} tamamlandı"><b>${d}</b><small>${s.dolu}/${l.length}</small></button>`
+          : `<span class="ks-gun ${sinif}"><b>${d}</b></span>`;
+      }
+      govde = `<div class="ks-tv-bas"><b>${u.AYLAR[m]} ${y}</b><small>${u.esc(u.ayAd(ay))} kapanışı · terminler</small></div><div class="ks-gunler">${h}</div>${Object.keys(gun).length ? '' : '<p class="ks-ipucu ks-uyari-not">Kutucuklara termin günü verilmemiş. Yeni kutucukta 4. adımda ya da Ayrıntılı tablo → Tanımlar\'da gün verin; takvimde o günler işaretlenir.</p>'}`;
+    }
+    return `<div class="kart ks-kart ks-takvim"><h3>📅 Takvim<span class="ks-tv-mod" role="group" aria-label="Takvim görünümü"><button type="button" class="kd-cip${mod === 'yil' ? ' aktif' : ''}" data-ks-tv="yil" aria-pressed="${mod === 'yil'}">Aylar</button><button type="button" class="kd-cip${mod === 'gun' ? ' aktif' : ''}" data-ks-tv="gun" aria-pressed="${mod === 'gun'}">Günler</button></span></h3>${govde}
+      <p class="ks-ipucu">${mod === 'yil' ? 'Renkli: seçili ay · çerçeveli: bu ay · aya tıklayınca o ayın kapanışı' : 'Termini olan güne tıklayınca o günün kutucukları'}</p></div>`;
+  }
+  async function gunAc(ay, gun) {
+    const l = kalemler().filter((x) => { const t = termin(ay, x.c); return t && t.getDate() === gun; });
+    const ka = kapanisAyi(ay);
+    const ic = u.el(`<div class="ks-gun-l">${l.map((x) => { const d = durum(ham(ay, x.s, x.c)), k = sorumlu(x.s, x.c); return `<button type="button" class="tk-tv-oge dr-${d || 'bos'}" data-s="${u.esc(x.s)}" data-c="${u.esc(x.c)}"><span class="tk-ik">${d === 'ok' ? '✔' : d === 'devam' ? '◐' : '○'}</span><span class="tk-tv-ad"><b>${u.esc(x.c)}</b> · ${x.s === TUM ? 'Tümü (All)' : `<i class="renk-nokta" style="--renk:${u.sirketRenk(x.s)}"></i>${u.esc(x.s)}`}</span>${k ? `<span class="tk-tv-kisi">👤 ${u.esc(k)}</span>` : ''}</button>`; }).join('')}</div>`);
+    let degisti = false;
+    ic.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-s]');
+      if (!b) return;
+      if (await hucreDuzenle(ay, b.dataset.s, b.dataset.c)) { degisti = true; const d = durum(ham(ay, b.dataset.s, b.dataset.c)); b.className = `tk-tv-oge dr-${d || 'bos'}`; b.querySelector('.tk-ik').textContent = d === 'ok' ? '✔' : d === 'devam' ? '◐' : '○'; }
+    });
+    await u.modal({ baslik: `📅 ${gun} ${u.AYLAR[+ka.slice(5) - 1]} ${ka.slice(0, 4)} · termin`, icerik: ic, butonlar: [{ yazi: 'Kapat', tip: 'ana', deger: true }] });
+    if (degisti) GT.app.ciz();
+  }
+
+  // ---------- Şirketler ----------
+  function sirketlerKart(ay) {
+    const sec = secimOku(), tum = sec.includes(TUM), ss = sirketAdlari();
+    return `<div class="kart ks-kart ks-sirketler"><h3>🏢 Şirketler<small>yeni kutucuk kimin için</small></h3>
+      <label class="ks-tum"><input type="checkbox" data-ks-sec="${TUM}"${tum ? ' checked' : ''}> <b>Tüm şirketler</b><small>${ss.length} şirket</small></label>
+      <div class="ks-sirket-l">${ss.map((s) => { const p = say(ay, sirketKalem(s)); return `<label><input type="checkbox" data-ks-sec="${u.esc(s)}"${tum || sec.includes(s) ? ' checked' : ''}><i class="renk-nokta" style="--renk:${u.sirketRenk(s)}"></i><span class="ad">${u.esc(s)}</span><small class="${p.toplam && p.dolu === p.toplam ? 'tamam' : ''}">${yzYaz(p)}</small></label>`; }).join('')}</div>
+      <p class="ks-ipucu">${tum ? 'Tüm şirketler seçili' : sec.length ? `${sec.length} şirket seçili` : 'Şirket seçilmedi'} · yüzde: ${u.esc(u.ayAd(ay))} kapanışı</p></div>`;
+  }
+
+  // ---------- Yeni kutucuk adımları ----------
+  function yeniKart(ay) {
+    const yk = yapiKilitli(), sec = secimOku(), tum = sec.includes(TUM), dis = yk ? ' disabled' : '';
+    const kap = localStorage.getItem(KS_KAP) === 'all' ? 'all' : 'sirket';
+    const kim = kap === 'all' ? 'Tümü (All) kutusunda tek, genel kutucuk' : tum ? 'Tüm şirketler (her şirkete ayrı kutucuk)' : sec.length ? `${sec.length} şirket: ${sec.join(', ')}` : '<span class="ks-uyari">önce Şirketler kutusundan seçin</span>';
+    const ka = kapanisAyi(ay);
+    return `<div class="kart ks-kart ks-yeni${yk ? ' kilitli' : ''}"><h3>＋ Yeni kutucuk<small>oluşturma adımları</small></h3>
+      <ol class="ks-adim">
+        <li><span class="no">1</span><div><b>Kimin için</b><div class="ks-sec-k"><label><input type="radio" name="ks-kap" value="sirket"${kap === 'sirket' ? ' checked' : ''}${dis}> Şirketler kutusundaki seçim</label><label><input type="radio" name="ks-kap" value="all"${kap === 'all' ? ' checked' : ''}${dis}> All kutusu (genel)</label></div><small class="ks-kim">${kim}</small></div></li>
+        <li><span class="no">2</span><div><b>Kutucuk adı</b><input type="text" name="ks-ad" placeholder="ör. Banka talimatı" maxlength="60"${dis}></div></li>
+        <li><span class="no">3</span><div><b>Sorumlu</b><select name="ks-kisi"${dis}><option value="">— şirketin sorumlusu</option>${kisiler().map((k) => `<option>${u.esc(k)}</option>`).join('')}</select></div></li>
+        <li><span class="no">4</span><div><b>Termin günü</b><span class="ks-gun-gir"><input type="number" name="ks-gun" min="1" max="31" placeholder="gün"${dis}><small>${u.esc(u.AYLAR[+ka.slice(5) - 1])} (kapanış ayı)</small></span></div></li>
+      </ol>
+      <div class="ks-yeni-alt">${yk ? '<span class="ks-ipucu">🔒 Kutucuk yapısı kilitli</span><button type="button" class="btn kucuk" data-ks="kilitAc">🔓 Kilidi aç</button>' : '<button type="button" class="btn ana" data-ks="olustur">＋ Kutucuğu oluştur</button><button type="button" class="btn kucuk" data-ks="kilitle" title="Kutucuk yapısını (konular, sorumlular) kilitle">🔒 Kilitle</button>'}</div></div>`;
+  }
+  function kutucukOlustur(kart) {
+    const ad = kart.querySelector('[name="ks-ad"]').value.trim().replace(/\s+/g, ' ');
+    const kap = (kart.querySelector('[name="ks-kap"]:checked') || {}).value || 'sirket';
+    const kisi = kart.querySelector('[name="ks-kisi"]').value, gun = Math.round(+kart.querySelector('[name="ks-gun"]').value || 0);
+    const sec = secimOku();
+    if (!ad) { u.toast('2. adım: kutucuk adını yazın', 'uyari'); kart.querySelector('[name="ks-ad"]').focus(); return; }
+    if (sutunlar().includes(ad)) { u.toast(`"${ad}" adında bir kutucuk zaten var`, 'hata'); return; }
+    if (kap === 'sirket' && !sec.length) { u.toast('1. adım: Şirketler kutusundan en az bir şirket seçin', 'uyari'); return; }
+    const bilgi = kap === 'all' ? { kapsam: 'all' } : sec.includes(TUM) ? {} : { kapsam: 'sec', sirketler: sec.slice() };
+    if (kisi) bilgi.kisi = kisi;
+    if (gun >= 1 && gun <= 31) bilgi.gun = gun;
+    const kime = kap === 'all' ? 'All kutusuna' : sec.includes(TUM) ? 'bütün şirketlere' : `${sec.length} şirkete`;
+    if (tanimYaz((a) => { a.takipSutunlari = sutunlar().concat([ad]); a.takipKonu[ad] = bilgi; }, `"${ad}" kutucuğu ${kime} eklendi`)) GT.app.ciz();
+  }
+
+  // ---------- Rapor ----------
+  function raporKart(ay) {
+    const kl = kisiler();
+    const satir = kl.map((k) => ({ k, l: kisiKalem(k) })).filter((x) => x.l.length).map((x) => Object.assign(x, { p: say(ay, x.l) }));
+    satir.sort((a, b) => b.p.oran - a.p.oran || a.p.gec - b.p.gec || u.karsilastir(a.k, b.k));
+    const atanmamis = kalemler().filter((x) => !sorumlu(x.s, x.c));
+    const sirketler = (l) => Array.from(new Set(l.map((x) => sirketAd(x.s))));
+    return `<div class="kart ks-kart ks-rapor"><h3>📊 Rapor<small>sorumluların performansı · ${u.esc(u.ayAd(ay))}</small></h3>
+      ${satir.length ? `<table class="ku-tablo ks-kisi-t"><thead><tr><th>Sorumlu</th><th>Kutucuk</th><th>Geciken</th><th>Tamam</th></tr></thead><tbody>${satir.map((x, i) => `<tr data-ks-kisi="${u.esc(x.k)}" tabindex="0" role="button" title="${u.esc(x.k)}: performans analizi"><th><span class="sira">${i + 1}</span>👤 ${u.esc(x.k)}<small>${u.esc(sirketler(x.l).slice(0, 3).join(', '))}${sirketler(x.l).length > 3 ? '…' : ''}</small></th><td>${x.p.dolu}/${x.p.toplam}</td><td class="${x.p.gec ? 'gec' : 'soluk-td'}">${x.p.gec || '–'}</td><td class="ks-yz">${cubuk(x.p.oran)}<b>${yzYaz(x.p)}</b></td></tr>`).join('')}${atanmamis.length ? `<tr class="diger" data-ks-kisi=""><th>(sorumlu atanmamış)</th><td>${say(ay, atanmamis).dolu}/${atanmamis.length}</td><td>${say(ay, atanmamis).gec || '–'}</td><td class="ks-yz">${yzYaz(say(ay, atanmamis))}</td></tr>` : ''}</tbody></table>`
+        : '<p class="ks-ipucu">Sorumlu atanmış kutucuk yok. "Ayrıntılı tablo · tanımlar" → Tanımlar\'da kişi ekleyip şirketlere sorumlu atayın.</p>'}
+      <div class="ks-analiz-l" role="group" aria-label="Analiz pencereleri"><span class="et">Analiz</span>
+        <button type="button" class="kd-cip" data-ks-analiz="kisi">👤 Kişi performansı</button><button type="button" class="kd-cip" data-ks-analiz="sirket">🏢 Şirketler</button><button type="button" class="kd-cip" data-ks-analiz="konu">☑ Kutucuklar</button><button type="button" class="kd-cip" data-ks-analiz="trend">📈 Aylık trend</button></div></div>`;
+  }
+  /** Analiz pencereleri: kişi performansı (sıralama), şirketler, kutucuklar, aylık trend; dönem: bu ay / son 3 / 6 / 12 ay */
+  function analizAc(ay, t, kisi) {
+    const KD = GT.kutuDuzen;
+    const D0 = KD.pnOku('ks-analiz');
+    KD.pnYaz('ks-analiz', Object.assign(D0, { t: t || D0.t || 'kisi' }, kisi !== undefined ? { k: kisi } : {}));
+    return KD.pencere({
+      id: 'ks-analiz', baslik: '📊 Kapanış raporu · analiz', birimVar: false, vars: { t: 'kisi', n: '6', k: '' },
+      birim: () => u.birimRozet('oran', 'tamamlanma'),
+      ciz(D) {
+        if (!['kisi', 'sirket', 'konu', 'trend'].includes(D.t)) D.t = 'kisi';
+        if (!['1', '3', '6', '12'].includes(String(D.n))) D.n = '6';
+        const aylar = sonAylarT(ay, +D.n), kl = kisiler();
+        const gruplar = [
+          { ad: 'Analiz', anahtar: 't', l: [{ v: 'kisi', y: '👤 Kişi performansı' }, { v: 'sirket', y: '🏢 Şirketler' }, { v: 'konu', y: '☑ Kutucuklar' }, { v: 'trend', y: '📈 Aylık trend' }] },
+          { ad: 'Dönem', anahtar: 'n', l: [{ v: '1', y: 'Bu ay' }, { v: '3', y: 'Son 3 ay' }, { v: '6', y: 'Son 6 ay' }, { v: '12', y: 'Son 12 ay' }] },
+        ];
+        if (D.t === 'kisi') gruplar.push({ ad: '↳ Kişi', alt: 1, anahtar: 'k', l: [{ v: '', y: 'Hepsi' }].concat(kl.filter((k) => kisiKalem(k).length).map((k) => ({ v: k, y: k }))) });
+        const ayBas = aylar.map((a) => `<th>${u.esc(u.ayKisa(a))}</th>`).join('');
+        const ayKol = aylar.map((a) => ({ ad: u.ayKisa(a) }));
+        const hucre = (p) => (p.toplam ? `<td class="ks-yzh${p.dolu === p.toplam ? ' tamam' : p.oran < 0.5 ? ' dusuk' : ''}">%${Math.round(p.oran * 100)}</td>` : '<td class="soluk">–</td>');
+        const ort = (ps) => { const l = ps.filter((p) => p.toplam); const t = u.sum(l, (p) => p.toplam), d = u.sum(l, (p) => p.dolu); return { toplam: t, dolu: d, oran: t ? d / t : 0 }; };
+        const dg = (p, o) => { if (!p || !o || !p.toplam || !o.toplam) return '<td class="soluk">–</td>'; const f = Math.round(p.oran * 100) - Math.round(o.oran * 100); return `<td class="${f > 0 ? 'azalis' : f < 0 ? 'artis' : ''}">${f > 0 ? '▲ +' : f < 0 ? '▼ ' : ''}${f ? f + ' puan' : '='}</td>`; };
+        let html = '', bolumler = [], aciklama = '';
+        if (D.t === 'kisi') {
+          let l = kl.map((k) => ({ k, l: kisiKalem(k) })).filter((x) => x.l.length);
+          if (D.k && !l.some((x) => x.k === D.k)) D.k = '';
+          l = l.map((x) => Object.assign(x, { ps: aylar.map((a) => say(a, x.l)) })).map((x) => Object.assign(x, { o: ort(x.ps), c: x.ps[x.ps.length - 1] }));
+          l.sort((a, b) => b.o.oran - a.o.oran || u.karsilastir(a.k, b.k));
+          const sec = D.k ? l.filter((x) => x.k === D.k) : l;
+          html = `<h4 class="pn-olay">Sıralama<small>dönem ortalamasına göre · geciken: ${u.esc(u.ayAd(ay))} için termini geçen ve tamamlanmayan</small></h4>` + KD.tabloHtml(`<th>#</th><th class="sol">Sorumlu</th><th>Şirket</th><th>Kutucuk</th><th>Tamam</th><th>Devam</th><th>Geciken</th>${aylar.length > 1 ? ayBas + '<th>Ortalama</th><th>Önceki aya göre</th>' : '<th>Tamamlanma</th>'}`,
+            sec.map((x) => { const i = l.indexOf(x), sr = new Set(x.l.map((y) => y.s)).size; return `<tr class="${D.k === x.k ? 'secili' : ''}"><td>${i + 1}</td><th class="sol">👤 ${u.esc(x.k)}</th><td>${sr}</td><td>${x.c.toplam}</td><td>${x.c.dolu}</td><td>${x.c.devam || '–'}</td><td class="${x.c.gec ? 'artis' : ''}">${x.c.gec || '–'}</td>${aylar.length > 1 ? x.ps.map(hucre).join('') + hucre(x.o) + dg(x.ps[x.ps.length - 1], x.ps[x.ps.length - 2]) : hucre(x.c)}</tr>`; }).join('') || '<tr><td colspan="9" class="bos">Sorumlu atanmış kutucuk yok</td></tr>', 'ks-an-t');
+          bolumler.push({ baslik: 'Kişi performansı', kolonlar: [{ ad: '#' }, { ad: 'Sorumlu', sol: true }, { ad: 'Kutucuk' }, { ad: 'Tamam' }, { ad: 'Geciken' }].concat(aylar.length > 1 ? ayKol.concat([{ ad: 'Ortalama' }]) : [{ ad: 'Tamamlanma' }]),
+            satirlar: sec.map((x) => ({ tip: D.k === x.k ? 'vurgu' : '', h: [String(l.indexOf(x) + 1), x.k, String(x.c.toplam), String(x.c.dolu), String(x.c.gec || '–')].concat(aylar.length > 1 ? x.ps.map(yzYaz).concat([yzYaz(x.o)]) : [yzYaz(x.c)]) })) });
+          if (D.k) {
+            const x = sec[0];
+            if (x) {
+              const sat = x.l.map((y) => ({ y, d: durum(ham(ay, y.s, y.c)), t: termin(ay, y.c) }));
+              html += `<h4 class="pn-olay">${u.esc(x.k)} · ${u.esc(u.ayAd(ay))} kutucukları<small>${x.c.dolu}/${x.c.toplam} tamamlandı</small></h4>` + KD.tabloHtml('<th class="sol">Şirket</th><th class="sol">Kutucuk</th><th>Termin</th><th>Durum</th><th class="sol">Not</th>',
+                sat.map((r) => `<tr class="dr-${r.d || 'bos'}"><th class="sol">${r.y.s === TUM ? 'Tümü (All)' : `<i class="renk-nokta" style="--renk:${u.sirketRenk(r.y.s)}"></i>${u.esc(r.y.s)}`}</th><td class="sol">${u.esc(r.y.c)}</td><td class="${r.t && r.t < bugun() && r.d !== 'ok' ? 'artis' : ''}">${r.t ? terminYaz(r.t) : '–'}</td><td>${r.d === 'ok' ? '✔' : r.d === 'devam' ? '◐' : '○'} ${durumAd(r.d)}</td><td class="sol">${u.esc(notAl(ay, r.y.s, r.y.c))}</td></tr>`).join(''), 'ks-an-t');
+              bolumler.push({ baslik: `${x.k} · ${u.ayAd(ay)} kutucukları`, kolonlar: [{ ad: 'Şirket', sol: true }, { ad: 'Kutucuk', sol: true }, { ad: 'Termin' }, { ad: 'Durum' }, { ad: 'Not', sol: true }], satirlar: sat.map((r) => ({ h: [sirketAd(r.y.s), r.y.c, r.t ? terminYaz(r.t) : '–', durumAd(r.d), notAl(ay, r.y.s, r.y.c)] })) });
+            }
+          }
+          aciklama = `<b>${l.length} sorumlu</b> · ${aylar.length > 1 ? `${u.esc(u.ayKisa(aylar[0]))} – ${u.esc(u.ayKisa(aylar[aylar.length - 1]))}` : u.esc(u.ayAd(ay))}${D.k ? ` · <b class="pn-yol">${u.esc(D.k)}</b>` : ''}`;
+        } else if (D.t === 'sirket') {
+          const l = [TUM].concat(sirketAdlari()).map((s) => ({ s, l: sirketKalem(s) })).filter((x) => x.l.length).map((x) => Object.assign(x, { ps: aylar.map((a) => say(a, x.l)) })).map((x) => Object.assign(x, { o: ort(x.ps), c: x.ps[x.ps.length - 1] }));
+          const sk = (s) => (atama()[s] || {})[TUM] || eskiSorumlu(s) || '';
+          html = `<h4 class="pn-olay">Şirketler<small>tamamlanma yüzdesi · ${u.esc(u.ayAd(ay))}: tamamlanan / toplam</small></h4>` + KD.tabloHtml(`<th class="sol">Şirket</th><th class="sol">Sorumlu</th><th>Bu ay</th><th>Geciken</th>${aylar.length > 1 ? ayBas + '<th>Ortalama</th>' : '<th>Tamamlanma</th>'}`,
+            l.map((x) => `<tr><th class="sol">${x.s === TUM ? '<b>Tümü (All)</b>' : `<i class="renk-nokta" style="--renk:${u.sirketRenk(x.s)}"></i>${u.esc(x.s)}`}</th><td class="sol">${u.esc(sk(x.s) || '–')}</td><td>${x.c.dolu}/${x.c.toplam}</td><td class="${x.c.gec ? 'artis' : ''}">${x.c.gec || '–'}</td>${aylar.length > 1 ? x.ps.map(hucre).join('') + hucre(x.o) : hucre(x.c)}</tr>`).join(''), 'ks-an-t');
+          bolumler.push({ baslik: 'Şirketler', kolonlar: [{ ad: 'Şirket', sol: true }, { ad: 'Sorumlu', sol: true }, { ad: 'Bu ay' }, { ad: 'Geciken' }].concat(aylar.length > 1 ? ayKol.concat([{ ad: 'Ortalama' }]) : [{ ad: 'Tamamlanma' }]),
+            satirlar: l.map((x) => ({ h: [x.s === TUM ? 'Tümü (All)' : { y: x.s, nokta: u.sirketRenk(x.s) }, sk(x.s) || '–', `${x.c.dolu}/${x.c.toplam}`, String(x.c.gec || '–')].concat(aylar.length > 1 ? x.ps.map(yzYaz).concat([yzYaz(x.o)]) : [yzYaz(x.c)]) })) });
+          aciklama = `<b>${l.length} şirket</b> (Tümü dahil) · ${aylar.length} ay`;
+        } else if (D.t === 'konu') {
+          const l = sutunlar().map((c) => { const it = konuSirketleri(c).map((s) => ({ s, c })); return { c, it, ps: aylar.map((a) => say(a, it)) }; }).filter((x) => x.it.length).map((x) => Object.assign(x, { o: ort(x.ps), cu: x.ps[x.ps.length - 1] }));
+          const bek = (x) => x.it.filter((y) => durum(ham(ay, y.s, y.c)) !== 'ok').map((y) => sirketAd(y.s));
+          html = `<h4 class="pn-olay">Kutucuklar<small>her kutucuğun şirketlerde tamamlanması · bekleyenler ${u.esc(u.ayAd(ay))} için</small></h4>` + KD.tabloHtml(`<th class="sol">Kutucuk</th><th class="sol">Kimin için</th><th>Termin</th><th>Bu ay</th>${aylar.length > 1 ? '<th>Ortalama</th>' : ''}<th class="sol">Bekleyen</th>`,
+            l.map((x) => { const t = termin(ay, x.c), k = kapsam(x.c), b = bek(x); return `<tr><th class="sol">${u.esc(x.c)}</th><td class="sol">${k === 'all' ? 'Tümü (All)' : k === 'sec' ? `${x.it.length} şirket` : 'her şirket'}</td><td>${t ? terminYaz(t) : '–'}</td>${hucre(x.cu).replace('</td>', ` <small>${x.cu.dolu}/${x.cu.toplam}</small></td>`)}${aylar.length > 1 ? hucre(x.o) : ''}<td class="sol ks-bek">${b.length ? u.esc(b.join(', ')) : '✔'}</td></tr>`; }).join(''), 'ks-an-t');
+          bolumler.push({ baslik: 'Kutucuklar', kolonlar: [{ ad: 'Kutucuk', sol: true }, { ad: 'Kimin için', sol: true }, { ad: 'Termin' }, { ad: 'Bu ay' }].concat(aylar.length > 1 ? [{ ad: 'Ortalama' }] : []).concat([{ ad: 'Bekleyen', sol: true }]),
+            satirlar: l.map((x) => { const t = termin(ay, x.c), k = kapsam(x.c); return { h: [x.c, k === 'all' ? 'Tümü (All)' : k === 'sec' ? `${x.it.length} şirket` : 'her şirket', t ? terminYaz(t) : '–', `${yzYaz(x.cu)} (${x.cu.dolu}/${x.cu.toplam})`].concat(aylar.length > 1 ? [yzYaz(x.o)] : []).concat([bek(x).join(', ') || '✔']) }; }) });
+          aciklama = `<b>${l.length} kutucuk</b> · ${aylar.length} ay`;
+        } else {
+          const l = sonAylarT(ay, Math.max(+D.n, 2)).map((a) => ({ a, p: say(a, kalemler()) }));
+          html = `<h4 class="pn-olay">Aylık trend<small>bütün kutucuklar · geciken: termini geçen ve tamamlanmayan</small></h4>` + KD.tabloHtml('<th class="sol">Ay</th><th>Kutucuk</th><th>Tamam</th><th>Devam</th><th>Geciken</th><th>Tamamlanma</th><th>Önceki aya göre</th>',
+            l.slice().reverse().map((x, i, r) => `<tr class="${x.a === ay ? 'secili' : ''}"><th class="sol">${u.esc(u.ayAd(x.a))}</th><td>${x.p.toplam}</td><td>${x.p.dolu}</td><td>${x.p.devam || '–'}</td><td class="${x.p.gec ? 'artis' : ''}">${x.p.gec || '–'}</td>${hucre(x.p).replace('</td>', `${cubuk(x.p.oran)}</td>`)}${dg(x.p, r[i + 1] && r[i + 1].p)}</tr>`).join(''), 'ks-an-t');
+          bolumler.push({ baslik: 'Aylık trend', kolonlar: [{ ad: 'Ay', sol: true }, { ad: 'Kutucuk' }, { ad: 'Tamam' }, { ad: 'Devam' }, { ad: 'Geciken' }, { ad: 'Tamamlanma' }],
+            satirlar: l.slice().reverse().map((x) => ({ tip: x.a === ay ? 'vurgu' : '', h: [u.ayAd(x.a), String(x.p.toplam), String(x.p.dolu), String(x.p.devam || '–'), String(x.p.gec || '–'), yzYaz(x.p)] })) });
+          aciklama = `<b>${l.length} ay</b> · ${u.esc(u.ayAd(ay))} vurgulu`;
+        }
+        return {
+          gruplar, aciklama, icerik: `<div class="ks-analiz">${html}</div>`,
+          not: 'Tamamlanma = ✔ işaretli kutucuk / toplam kutucuk (◐ devam ediyor tamamlanmış sayılmaz). Sorumlu: kutucuğun kendi sorumlusu, yoksa şirketin sorumlusu. Kutucuk ve sorumlu tanımları bugünkü hâliyle geçmiş aylara da uygulanır.',
+          model: () => ({ ust: GT.ozet.baslik(), baslik: `Kapanış raporu · ${{ kisi: 'Kişi performansı', sirket: 'Şirketler', konu: 'Kutucuklar', trend: 'Aylık trend' }[D.t]}`, alt: `${u.ayAd(ay)} · ${aylar.length > 1 ? `son ${aylar.length} ay` : 'bu ay'}`, bolumler, dosya: `kapanis-rapor-${D.t}-${ay}` }),
+        };
+      },
+    });
+  }
+
+  // ---------- Takip kutuları: Tümü (All) ve şirketler ----------
+  function kutucukSatir(ay, s, c, dk) {
+    const d = durum(ham(ay, s, c)), t = termin(ay, c), n = notAl(ay, s, c), i = sutunlar().indexOf(c);
+    const gec = t && t < bugun() && d !== 'ok';
+    const kisi = sorumlu(s, c), sk = s === TUM ? '' : ((atama()[s] || {})[TUM] || eskiSorumlu(s) || '');
+    return `<li class="dr-${d || 'bos'}${gec ? ' gecikti' : ''}"><label><input type="checkbox" data-ks-k="${i}" data-s="${u.esc(s)}"${d === 'ok' ? ' checked' : ''}${d === 'devam' ? ' data-devam="1"' : ''}${dk ? ' aria-disabled="true"' : ''}><span class="ad">${u.esc(c)}${n ? `<small class="not">📝 ${u.esc(n)}</small>` : ''}</span></label>
+      <span class="ks-k-sag">${t ? `<small class="ter${gec ? ' gec' : ''}" title="${gec ? 'Termin geçti' : 'Termin'}">${terminYaz(t).split(' · ')[0]}</small>` : ''}${kisi && kisi !== sk ? `<small class="kisi" title="Sorumlu">👤 ${u.esc(kisi)}</small>` : ''}<button type="button" class="ks-ayr" data-ks-ayr="${i}" data-s="${u.esc(s)}" title="Durum (◐ devam ediyor), not, sorumlu" aria-label="${u.esc(sirketAd(s))} · ${u.esc(c)}: ayrıntı">⋯</button></span></li>`;
+  }
+  function allKart(ay, dk) {
+    const ss = sirketAdlari(), genel = sutunlar().filter((c) => kapsam(c) === 'all'), p = ilerleme(ay);
+    return `<div class="kart ks-kart ks-all"><h3>Tümü (All)<small>şirketlerin tamamlanma yüzdesi · sırasıyla</small><span class="ks-rozet${p.toplam && p.dolu === p.toplam ? ' tamam' : ''}">${p.toplam ? '%' + Math.round(p.oran * 100) : '–'}</span></h3>
+      <div class="ks-all-l">${ss.map((s) => { const x = say(ay, sirketKalem(s)); return `<button type="button" class="ks-all-s" data-ks-git="${u.esc(s)}" title="${u.esc(s)} kutusuna git"><i class="renk-nokta" style="--renk:${u.sirketRenk(s)}"></i><span class="ad">${u.esc(s)}</span>${cubuk(x.oran)}<b class="${x.toplam && x.dolu === x.toplam ? 'tamam' : ''}">${yzYaz(x)}</b><small>${x.dolu}/${x.toplam}${x.gec ? ` · <em>${x.gec} geç</em>` : ''}</small></button>`; }).join('')}</div>
+      <h4 class="ks-h4">Genel kutucuklar<small>${genel.length ? `${say(ay, genel.map((c) => ({ s: TUM, c }))).dolu}/${genel.length}` : 'yok'}</small></h4>
+      ${genel.length ? `<ul class="ks-kutucuklar">${genel.map((c) => kutucukSatir(ay, TUM, c, dk)).join('')}</ul>` : '<p class="ks-ipucu">Genel kutucuk yok. "Yeni kutucuk" adımlarında <b>All kutusu (genel)</b> seçerek ekleyebilirsiniz.</p>'}</div>`;
+  }
+  function sirketKart(ay, s, dk) {
+    const l = sirketKalem(s), p = say(ay, l), sk = (atama()[s] || {})[TUM] || eskiSorumlu(s) || '';
+    return `<div class="kart ks-kart ks-sk${p.toplam && p.dolu === p.toplam ? ' tamam' : ''}" data-ks-s="${u.esc(s)}" style="--renk:${u.sirketRenk(s)}"><h3><i class="renk-nokta" style="--renk:${u.sirketRenk(s)}"></i>${u.esc(s)}<span class="ks-rozet${p.toplam && p.dolu === p.toplam ? ' tamam' : ''}">${yzYaz(p)}</span></h3>
+      <div class="ks-sk-alt"><span>👤 ${u.esc(sk || 'sorumlu yok')}</span><span>${p.dolu}/${p.toplam} tamamlandı${p.devam ? ` · ${p.devam} devam` : ''}${p.gec ? ` · <em>${p.gec} gecikti</em>` : ''}</span></div>${cubuk(p.oran)}
+      ${l.length ? `<ul class="ks-kutucuklar">${l.map((x) => kutucukSatir(ay, s, x.c, dk)).join('')}</ul>` : '<p class="ks-ipucu">Bu şirket için kutucuk yok.</p>'}</div>`;
+  }
+  function sayfaModel(ay) {
+    const p = ilerleme(ay);
+    return {
+      ust: GT.ozet.baslik(), baslik: `Kapanış takip · ${u.ayAd(ay)}`, alt: `${p.dolu}/${p.toplam} kutucuk tamamlandı · %${Math.round(p.oran * 100)}${p.devam ? ` · ${p.devam} devam ediyor` : ''}`,
+      bolumler: [
+        { baslik: 'Şirketler', kolonlar: [{ ad: 'Şirket', sol: true }, { ad: 'Sorumlu', sol: true }, { ad: 'Tamam' }, { ad: 'Geciken' }, { ad: 'Tamamlanma' }],
+          satirlar: [TUM].concat(sirketAdlari()).map((s) => ({ s, x: say(ay, sirketKalem(s)) })).filter((r) => r.x.toplam).map((r) => ({ h: [r.s === TUM ? 'Tümü (All)' : { y: r.s, nokta: u.sirketRenk(r.s) }, (atama()[r.s] || {})[TUM] || eskiSorumlu(r.s) || '–', `${r.x.dolu}/${r.x.toplam}`, String(r.x.gec || '–'), yzYaz(r.x)] })).concat([{ tip: 'toplam', h: ['Toplam', '', `${p.dolu}/${p.toplam}`, '', `%${Math.round(p.oran * 100)}`] }]) },
+        { baslik: 'Kutucuklar', kolonlar: [{ ad: 'Şirket', sol: true }, { ad: 'Kutucuk', sol: true }, { ad: 'Sorumlu', sol: true }, { ad: 'Termin' }, { ad: 'Durum' }, { ad: 'Not', sol: true }],
+          satirlar: kalemler().map((x) => { const d = durum(ham(ay, x.s, x.c)), t = termin(ay, x.c); return { h: [x.s === TUM ? 'Tümü (All)' : { y: x.s, nokta: u.sirketRenk(x.s) }, x.c, sorumlu(x.s, x.c) || '–', t ? terminYaz(t) : '–', `${d === 'ok' ? '✔' : d === 'devam' ? '◐' : '○'} ${durumAd(d)}`, notAl(ay, x.s, x.c)] }; }) },
+      ],
+      dosya: `kapanis-takip-${ay}`,
+    };
+  }
+
+  GT.sayfalar.takip = {
+    ayBagli: true,
+    ciz(kap, ay) {
+      const app = GT.app, p = ilerleme(ay), dk = app.durumKilitli(ay);
+      const bas = app.baslik(kap, 'Kapanış Takip', `${u.ayAd(ay)} kapanışı · kapanış ayı ${u.ayAd(kapanisAyi(ay))} · ${p.dolu}/${p.toplam} kutucuk tamamlandı · %${Math.round(p.oran * 100)}`, [
+        { yazi: '▦ Ayrıntılı tablo · tanımlar', ipucu: 'Şirket × kutucuk tablosu, kişi ve takvim görünümleri; kutucuk, kişi ve sorumlu tanımları', tik: () => ac(ay) },
+        { yazi: '⬇ Excel', tik: () => excel(ay) },
+      ]);
+      bas.querySelector('.araclar').appendChild(GT.paylas.buton(() => sayfaModel(ay)));
+      const sayfa = u.el(`<div class="ks-sayfa">
+        <section class="ks-ust" aria-label="Takvim, şirketler, yeni kutucuk ve rapor">${takvimKart(ay)}${sirketlerKart(ay)}${yeniKart(ay)}${raporKart(ay)}</section>
+        <header class="bolum-bas ks-alt-bas"><h2>Takip kutuları</h2><span class="alt">kutucuğu işaretleyin = tamamlandı · ⋯ ile ◐ devam ediyor, not ve sorumlu${dk ? ' · bu ay kilitli' : ''}</span></header>
+        <section class="ks-alt" aria-label="Takip kutuları">${allKart(ay, dk)}${sirketAdlari().map((s) => sirketKart(ay, s, dk)).join('')}</section></div>`);
+      kap.appendChild(sayfa);
+      // devam ediyor = yarım işaret
+      u.$$('input[data-devam]', sayfa).forEach((c) => { c.indeterminate = true; });
+      // ay notları
+      const d = GT.S.donem[ay];
+      const not = u.el(`<div class="takip-not ks-not"><label>📝 ${u.ayAd(ay)} notları</label><textarea placeholder="Bu ayla ilgili notlar (fatura bekleyenler, açıklamalar…)" ${dk ? 'disabled' : ''}>${u.esc((d && d.notlar) || '')}</textarea></div>`);
+      not.querySelector('textarea').addEventListener('change', (e) => {
+        if (!app.kilitKontrol(ay, true)) { e.target.value = (d && d.notlar) || ''; return; }
+        const dd = GT.store.donem(ay, true); dd.notlar = e.target.value; GT.store.donemDegisti(ay); u.toast('Not kaydedildi', 'ok');
+      });
+      kap.appendChild(not);
+
+      const odakla = (sec) => { const el = sayfa.querySelector(sec); if (el) el.focus(); };
+      const odaklaYeni = (sec) => { const el = document.querySelector('#icerik ' + sec); if (el) el.focus(); }; // sayfa yeniden çizildikten sonra
+      sayfa.addEventListener('change', (e) => {
+        const el = e.target;
+        // kutucuk işareti: işaretli = tamamlandı, boş = boş (devam ediyor yarım görünür; tıklayınca tamamlandı olur)
+        if (el.matches('input[data-ks-k]')) {
+          const s = el.dataset.s, c = sutunlar()[+el.dataset.ksK];
+          if (!durumYaz(ay, s, c, el.checked ? 'ok' : '')) { app.ciz(); return; }
+          GT.store.donemDegisti(ay); app.ciz();
+          odaklaYeni(`input[data-ks-k="${el.dataset.ksK}"][data-s="${CSS.escape(s)}"]`);
+          return;
+        }
+        if (el.matches('input[data-ks-sec]')) {
+          const v = el.dataset.ksSec, ss = sirketAdlari();
+          let sec = secimOku();
+          if (v === TUM) sec = el.checked ? [TUM] : [];
+          else {
+            if (sec.includes(TUM)) sec = ss.slice();
+            sec = el.checked ? sec.concat([v]) : sec.filter((x) => x !== v);
+            if (ss.every((x) => sec.includes(x))) sec = [TUM];
+          }
+          secimYaz(sec);
+          // yalnız iki kutuyu yenile (yazılan kutucuk adı kaybolmasın)
+          const ad = sayfa.querySelector('[name="ks-ad"]'), adV = ad ? ad.value : '';
+          sayfa.querySelector('.ks-sirketler').outerHTML = sirketlerKart(ay);
+          const yk = sayfa.querySelector('.ks-yeni'), vals = { kisi: yk.querySelector('[name="ks-kisi"]').value, gun: yk.querySelector('[name="ks-gun"]').value };
+          yk.outerHTML = yeniKart(ay);
+          const ny = sayfa.querySelector('.ks-yeni');
+          ny.querySelector('[name="ks-ad"]').value = adV; ny.querySelector('[name="ks-kisi"]').value = vals.kisi; ny.querySelector('[name="ks-gun"]').value = vals.gun;
+          odakla(`input[data-ks-sec="${CSS.escape(v)}"]`);
+          return;
+        }
+        if (el.matches('input[name="ks-kap"]')) {
+          localStorage.setItem(KS_KAP, el.value);
+          const k = sayfa.querySelector('.ks-kim');
+          const sec = secimOku();
+          if (k) k.innerHTML = el.value === 'all' ? 'Tümü (All) kutusunda tek, genel kutucuk' : sec.includes(TUM) ? 'Tüm şirketler (her şirkete ayrı kutucuk)' : sec.length ? u.esc(`${sec.length} şirket: ${sec.join(', ')}`) : '<span class="ks-uyari">önce Şirketler kutusundan seçin</span>';
+        }
+      });
+      sayfa.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.matches('[name="ks-ad"], [name="ks-gun"]')) { e.preventDefault(); kutucukOlustur(sayfa.querySelector('.ks-yeni')); return; }
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-ks-kisi]')) { e.preventDefault(); e.target.click(); }
+      });
+      sayfa.addEventListener('click', async (e) => {
+        const ayB = e.target.closest('[data-ks-ay]');
+        if (ayB && !ayB.disabled) { if (ayB.dataset.ksAy !== ay) app.ayDegistir(ayB.dataset.ksAy); return; }
+        const tv = e.target.closest('[data-ks-tv]');
+        if (tv) { localStorage.setItem(KS_TV, tv.dataset.ksTv); sayfa.querySelector('.ks-takvim').outerHTML = takvimKart(ay); odakla(`[data-ks-tv="${tv.dataset.ksTv}"]`); return; }
+        const gn = e.target.closest('[data-ks-gun]');
+        if (gn) { gunAc(ay, +gn.dataset.ksGun); return; }
+        const ks = e.target.closest('[data-ks]');
+        if (ks) {
+          const a = ks.dataset.ks;
+          if (a === 'yilGeri' || a === 'yilIleri') { tvYil += a === 'yilGeri' ? -1 : 1; sayfa.querySelector('.ks-takvim').outerHTML = takvimKart(ay); odakla(`[data-ks="${a}"]`); return; }
+          if (a === 'olustur') { kutucukOlustur(sayfa.querySelector('.ks-yeni')); return; }
+          if (a === 'kilitle') { GT.S.ana.ayarlar.takipKilit = true; GT.store.anaDegisti(); u.toast('🔒 Kutucuk yapısı kilitlendi', 'ok'); app.ciz(); return; }
+          if (a === 'kilitAc') { if (!(await app.yetkiIste('Kapanış takip kutucukları ve tanımları değişikliğe açılsın mı'))) return; GT.S.ana.ayarlar.takipKilit = false; GT.store.anaDegisti(); u.toast('🔓 Kutucuk yapısı düzenlemeye açıldı', 'ok'); app.ciz(); return; }
+        }
+        const an = e.target.closest('[data-ks-analiz]');
+        if (an) { analizAc(ay, an.dataset.ksAnaliz); return; }
+        const ki = e.target.closest('tr[data-ks-kisi]');
+        if (ki) { analizAc(ay, 'kisi', ki.dataset.ksKisi); return; }
+        const git = e.target.closest('[data-ks-git]');
+        if (git) {
+          const k = sayfa.querySelector(`.ks-sk[data-ks-s="${CSS.escape(git.dataset.ksGit)}"]`);
+          if (k) { k.scrollIntoView({ block: 'center', behavior: 'smooth' }); k.classList.remove('parla'); void k.offsetWidth; k.classList.add('parla'); }
+          return;
+        }
+        const ayr = e.target.closest('[data-ks-ayr]');
+        if (ayr) { if (await hucreDuzenle(ay, ayr.dataset.s, sutunlar()[+ayr.dataset.ksAyr])) { app.ciz(); odaklaYeni(`[data-ks-ayr="${ayr.dataset.ksAyr}"][data-s="${CSS.escape(ayr.dataset.s)}"]`); } }
+      });
+    },
+  };
 
   GT.takip = { ac, ilerleme, durum: (ay, s, c) => durum(ham(ay, s, c)), sorumlu, termin, kalemler };
 })();
