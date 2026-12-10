@@ -41,12 +41,15 @@
     html += '</tbody><tfoot>' + top('Genel toplam', ob.toplam, '') + '</tfoot></table>';
     return GT.grid.sar(html, 'uzun');
   }
+  /** v31 (kullanıcı istedi): LNG / CNG'de fiyat farkı sütunu varsayılan değil; açıkken (özet kutusunun "⚙ Sütunlar"ı ya da bu
+      tablonun "＋ Fiyat farkı" düğmesi, ikisi aynı ayar) görünür. Ödenecek tutar her durumda dönem + fiyat farkıdır */
+  const cngFF = () => GT.ozet.secili('cng').includes('revize');
   function cngTablo(ay, kilit) {
-    const h = GT.h, oc = h.odemeCng(ay);
-    let html = `<table class="grid ro"><thead><tr><th class="sabit">LNG / CNG tedarikçisi</th><th>Cari kod</th><th class="sag">Sm3</th><th class="sag">Dönem faturası (KDV dahil)</th><th class="sag">Fiyat farkı (KDV dahil)</th><th class="sag vurgu-th">Ödenecek tutar</th></tr></thead><tbody>`;
-    for (const s of oc.satirlar) html += `<tr><td class="sabit tik" data-detay="cng" data-ad="${u.esc(s.ted)}" tabindex="0" role="button" title="${u.esc(s.ted)}: yalnız bu tedarikçinin ayrıntısı">${u.esc(s.ted)}</td><td>${u.esc(s.cari)}</td><td class="sag" data-v="${s.sm3}">${u.fmt0(s.sm3)}</td><td class="sag" data-v="${s.donem}">${u.fmt(s.donem)}</td><td class="sag ${u.sinifSayi(s.revize)}" data-v="${s.revize}">${u.fmt(s.revize)}</td>${hucre(ay, h.odemeAnahtar('cng', s.ted, 0), s.toplam, kilit)}</tr>`;
-    if (!oc.satirlar.length) html += '<tr><td colspan="6" class="bos">Bu ay LNG/CNG alışı yok</td></tr>';
-    html += `</tbody><tfoot><tr><td class="sabit">Toplam</td><td></td><td class="sag">${u.fmt0(u.sum(oc.satirlar, (s) => s.sm3))}</td><td class="sag">${u.fmt(oc.toplam.donem)}</td><td class="sag">${u.fmt(oc.toplam.revize)}</td><td class="sag">${u.fmt(oc.toplam.toplam)}</td></tr></tfoot></table>`;
+    const h = GT.h, oc = h.odemeCng(ay), ff = cngFF();
+    let html = `<table class="grid ro"><thead><tr><th class="sabit">LNG / CNG tedarikçisi</th><th>Cari kod</th><th class="sag">Sm3</th><th class="sag">Dönem faturası (KDV dahil)</th>${ff ? '<th class="sag">Fiyat farkı (KDV dahil)</th>' : ''}<th class="sag vurgu-th">Ödenecek tutar</th></tr></thead><tbody>`;
+    for (const s of oc.satirlar) html += `<tr><td class="sabit tik" data-detay="cng" data-ad="${u.esc(s.ted)}" tabindex="0" role="button" title="${u.esc(s.ted)}: yalnız bu tedarikçinin ayrıntısı">${u.esc(s.ted)}</td><td>${u.esc(s.cari)}</td><td class="sag" data-v="${s.sm3}">${u.fmt0(s.sm3)}</td><td class="sag" data-v="${s.donem}">${u.fmt(s.donem)}</td>${ff ? `<td class="sag ${u.sinifSayi(s.revize)}" data-v="${s.revize}">${u.fmt(s.revize)}</td>` : ''}${hucre(ay, h.odemeAnahtar('cng', s.ted, 0), s.toplam, kilit)}</tr>`;
+    if (!oc.satirlar.length) html += `<tr><td colspan="${ff ? 6 : 5}" class="bos">Bu ay LNG/CNG alışı yok</td></tr>`;
+    html += `</tbody><tfoot><tr><td class="sabit">Toplam</td><td></td><td class="sag">${u.fmt0(u.sum(oc.satirlar, (s) => s.sm3))}</td><td class="sag">${u.fmt(oc.toplam.donem)}</td>${ff ? `<td class="sag">${u.fmt(oc.toplam.revize)}</td>` : ''}<td class="sag">${u.fmt(oc.toplam.toplam)}</td></tr></tfoot></table>`;
     return GT.grid.sar(html, 'uzun');
   }
 
@@ -112,10 +115,11 @@
   }
   function cngModel(ay) {
     const h = GT.h, oc = h.odemeCng(ay);
-    const satirlar = oc.satirlar.map((s) => { const d = h.odemeDurum(ay, h.odemeAnahtar('cng', s.ted, 0)); return { h: [s.ted, u.fmt0(s.sm3), u.fmt(s.donem), u.fmt(s.revize), { y: u.fmt(s.toplam), kalin: true }, d && d.odendi ? `✔ ${u.tarih(d.tarih)}` : Math.abs(s.toplam) < 0.005 ? '' : 'Bekliyor'] }; });
-    satirlar.push({ tip: 'toplam', h: ['Toplam', u.fmt0(u.sum(oc.satirlar, (s) => s.sm3)), u.fmt(oc.toplam.donem), u.fmt(oc.toplam.revize), u.fmt(oc.toplam.toplam), ''] });
-    return { ust: GT.ozet.baslik(), baslik: 'LNG / CNG ödemeleri', alt: `${u.ayAd(ay)} alışları · TL, KDV dahil`,
-      bolumler: [{ kolonlar: [{ ad: 'Tedarikçi' }, { ad: 'Sm3' }, { ad: 'Dönem faturası' }, { ad: 'Fiyat farkı' }, { ad: 'Ödenecek' }, { ad: 'Durum' }], satirlar }], dosya: `lng-cng-odemeleri-${ay}` };
+    const ff = cngFF(), f = (v) => (ff ? [u.fmt(v)] : []);
+    const satirlar = oc.satirlar.map((s) => { const d = h.odemeDurum(ay, h.odemeAnahtar('cng', s.ted, 0)); return { h: [s.ted, u.fmt0(s.sm3), u.fmt(s.donem)].concat(f(s.revize), [{ y: u.fmt(s.toplam), kalin: true }, d && d.odendi ? `✔ ${u.tarih(d.tarih)}` : Math.abs(s.toplam) < 0.005 ? '' : 'Bekliyor']) }; });
+    satirlar.push({ tip: 'toplam', h: ['Toplam', u.fmt0(u.sum(oc.satirlar, (s) => s.sm3)), u.fmt(oc.toplam.donem)].concat(f(oc.toplam.revize), [u.fmt(oc.toplam.toplam), '']) });
+    return { ust: GT.ozet.baslik(), baslik: 'LNG / CNG ödemeleri', alt: `${u.ayAd(ay)} alışları · TL, KDV dahil${ff ? '' : ' · ödenecek = dönem faturası + fiyat farkı'}`,
+      bolumler: [{ kolonlar: [{ ad: 'Tedarikçi' }, { ad: 'Sm3' }, { ad: 'Dönem faturası' }].concat(ff ? [{ ad: 'Fiyat farkı' }] : [], [{ ad: 'Ödenecek' }, { ad: 'Durum' }]), satirlar }], dosya: `lng-cng-odemeleri-${ay}` };
   }
 
   GT.odemeModel = { botas: botasModel, cng: cngModel };
@@ -450,6 +454,60 @@
       dosya: `revize-${ay}` };
   }
 
+  /** v31 (kullanıcı istedi: Ödemeler'de her kutu tıklanınca pencere açılsın): revize kayıtları penceresi. Bir ayda yüzlerce kayıt
+      olduğundan tek tek değil, tedarikçiye / şirkete / alış dönemine göre toplanır; ödeme durumuna göre süzülür */
+  function revizePencere(ay) {
+    const KD = GT.kutuDuzen;
+    const odendiMi = (x) => u.trLower(x.rec.odeme || '') === 'ödendi';
+    return KD.pencere({
+      id: 'od-revize', baslik: 'Revize kayıtları', birimVar: false, vars: { g: 'ted', d: 'hepsi' },
+      birim: () => u.birimRozet('tl', 'KDV dahil', true) + u.birimRozet('sm3', 'fark', true),
+      git: { yazi: 'Revize sayfası →', f: () => { GT.app.durum.revize = Object.assign(GT.app.durum.revize || {}, { mDonem: ay }); GT.app.git('revize'); } },
+      ciz(D) {
+        const tum = GT.h.revizeTum().filter((x) => x.rec.mDonem === ay);
+        const say = { hepsi: tum.length, odenmedi: tum.filter((x) => !odendiMi(x)).length };
+        say.odendi = tum.length - say.odenmedi;
+        if (!['ted', 'sirket', 'donem'].includes(D.g)) D.g = 'ted';
+        if (!['hepsi', 'odenmedi', 'odendi'].includes(D.d)) D.d = 'hepsi';
+        const l = tum.filter((x) => D.d === 'hepsi' || (D.d === 'odendi') === odendiMi(x));
+        const anahtar = { ted: (x) => x.rec.ted || '–', sirket: (x) => x.rec.sirket || '–', donem: (x) => x.rec.donem || '–' }[D.g];
+        const gr = new Map();
+        for (const x of l) {
+          const a = anahtar(x);
+          if (!gr.has(a)) gr.set(a, { ad: a, n: 0, fs: 0, tl: 0, acik: 0, acikTl: 0, gaz: new Set() });
+          const g = gr.get(a);
+          g.n++; g.fs += x.h.fs || 0; g.tl += x.h.kdvli || 0; if (x.rec.gaz) g.gaz.add(x.rec.gaz);
+          if (!odendiMi(x)) { g.acik++; g.acikTl += x.h.kdvli || 0; }
+        }
+        let satir = [...gr.values()];
+        if (D.g === 'donem') satir.sort((a, b) => (a.ad < b.ad ? 1 : -1));
+        else if (D.g === 'sirket') { const sira = GT.h.sirketler().map((s) => s.ad); satir.sort((a, b) => (sira.indexOf(a.ad) + 1 || 999) - (sira.indexOf(b.ad) + 1 || 999)); }
+        else satir.sort((a, b) => Math.abs(b.tl) - Math.abs(a.tl));
+        const T = { n: u.sum(satir, (g) => g.n), fs: u.sum(satir, (g) => g.fs), tl: u.sum(satir, (g) => g.tl), acik: u.sum(satir, (g) => g.acik), acikTl: u.sum(satir, (g) => g.acikTl) };
+        const ilk = { ted: 'Tedarikçi', sirket: 'Dağıtım şirketi (il)', donem: 'Alış dönemi' }[D.g];
+        const adYaz = (g) => (D.g === 'donem' && /^\d{4}-\d{2}$/.test(g.ad) ? u.ayAd(g.ad) : g.ad);
+        const bas = `<th>${ilk}</th><th>Kayıt</th><th>Fark Sm3</th><th>Tutar<small>KDV dahil</small></th><th>Ödenmedi<small>adet</small></th><th>Ödenmedi<small>tutar</small></th>`;
+        const govde = satir.map((g) => `<tr${D.g === 'sirket' ? ` class="renk-satir" style="--renk:${u.sirketRenk(g.ad)}"` : ''}><th>${u.esc(adYaz(g))}${D.g !== 'donem' && g.gaz.size ? `<small>${u.esc([...g.gaz].join(' / '))}</small>` : ''}</th><td>${g.n}</td><td${neg(g.fs)}>${sm0(g.fs)}</td><td${neg(g.tl)}>${tl2(g.tl)}</td><td>${g.acik || '–'}</td><td${neg(g.acikTl)}>${g.acik ? tl2(g.acikTl) : '–'}</td></tr>`).join('');
+        const ayak = `<tr class="genel"><th>Toplam</th><td>${T.n}</td><td${neg(T.fs)}>${sm0(T.fs)}</td><td${neg(T.tl)}>${tl2(T.tl)}</td><td>${T.acik || '–'}</td><td${neg(T.acikTl)}>${T.acik ? tl2(T.acikTl) : '–'}</td></tr>`;
+        const cip = `<div class="od-cipler"><span class="od-cip vurgu"><small>Kayıt</small><b>${T.n}</b></span><span class="od-cip"><small>Tutar · KDV dahil</small><b${neg(T.tl)}>${tl2(T.tl)}</b></span><span class="od-cip"><small>Ödenmedi</small><b>${T.acik} kayıt · ${tl2(T.acikTl)}</b></span></div>`;
+        return {
+          gruplar: [
+            { ad: 'Görünüm', anahtar: 'g', l: [{ v: 'ted', y: 'Tedarikçiye göre' }, { v: 'sirket', y: 'Şirkete göre' }, { v: 'donem', y: 'Alış dönemine göre' }] },
+            { ad: 'Ödeme', anahtar: 'd', l: [{ v: 'hepsi', y: 'Hepsi', n: say.hepsi }, { v: 'odenmedi', y: 'Ödenmedi', n: say.odenmedi, kapali: !say.odenmedi }, { v: 'odendi', y: 'Ödendi', n: say.odendi, kapali: !say.odendi }] },
+          ],
+          aciklama: `${u.esc(u.ayAd(ay))} muhasebe dönemi · ${tum.length} revize kaydı`,
+          icerik: tum.length ? cip + KD.tabloHtml(bas, govde, 'od-dt', ayak) : '<div class="ku-bos">Bu muhasebe döneminde revize kaydı yok</div>',
+          not: 'Revize: önceki aylardaki alışların düzeltmesi (fark Sm3 ve tutar; eksi tutar Enerya\'nın lehine). Kayıtları tek tek görmek ve ödemesini işaretlemek için Revize sayfası.',
+          model: () => ({ ust: GT.ozet.baslik(), baslik: 'Revize kayıtları', alt: `${u.ayAd(ay)} muhasebe dönemi · ${ilk.toLocaleLowerCase('tr')} bazında · ${{ hepsi: 'tüm kayıtlar', odenmedi: 'ödenmeyenler', odendi: 'ödenenler' }[D.d]}`,
+            bolumler: [{ kolonlar: [{ ad: ilk }, { ad: 'Kayıt' }, { ad: 'Fark Sm3' }, { ad: 'Tutar (KDV dahil)' }, { ad: 'Ödenmedi (adet)' }, { ad: 'Ödenmedi (tutar)' }],
+              satirlar: satir.map((g) => ({ h: [D.g === 'sirket' ? { y: g.ad, nokta: u.sirketRenk(g.ad) } : adYaz(g), String(g.n), sm0(g.fs), tl2(g.tl), String(g.acik || '–'), g.acik ? tl2(g.acikTl) : '–'] }))
+                .concat([{ tip: 'toplam', h: ['Toplam', String(T.n), sm0(T.fs), tl2(T.tl), String(T.acik || '–'), T.acik ? tl2(T.acikTl) : '–'] }]) }],
+            dosya: `revize-${D.g}-${ay}` }),
+        };
+      },
+    });
+  }
+
   GT.sayfalar.odemeler = {    ayBagli: true,
     ciz(kap, ay) {
       const h = GT.h, app = GT.app;
@@ -483,26 +541,58 @@
       bas.appendChild(KD.duzenAraci(ODEME_SAYFA, { kilit: true, kok }));
       kok.appendChild(bas);
       const sira = u.el('<div class="od-sira"></div>');
-      /** Kutu: içerik kendi başlığıyla kalır; ⠿ tutamacı sol üst köşede (düzen açıkken), boyut tutamacı sağ alt köşede */
-      const odKutu = (sk, ad, ic) => {
+      /** Kutu: içerik kendi başlığıyla kalır; ⠿ tutamacı sol üst köşede (düzen açıkken), boyut tutamacı sağ alt köşede.
+          v31 (kullanıcı istedi): ac verilirse kutunun boş bir yerine tıklayınca (ya da kutu seçiliyken Enter) pencere açılır;
+          düğmeler, kutucuklar, şirket / tedarikçi adları, sekmeler, trend çubukları ve tutamaçlar kendi işini yapar */
+      const ETKIN = 'button, a, input, select, textarea, label, summary, [data-detay], [data-i], [data-tasi], [data-boyut], [data-ff], [data-ay], [data-cm], [data-g], [data-c], .paylas, [role="menu"], [role="menuitem"]';
+      const odKutu = (sk, ad, ic, ac) => {
         const k = u.el(`<section class="od-kutu" data-sk="${sk}" aria-label="${u.esc(ad)}">${KD.tasiBtn(ad)}${KD.boyutBtn(ad)}</section>`);
         k.insertBefore(ic, k.querySelector('.boyut-btn'));
+        if (ac) {
+          k.classList.add('od-acilir'); k.tabIndex = 0; k.title = 'Tıklayınca büyük pencerede açılır';
+          k.setAttribute('aria-label', `${ad}: ayrıntı penceresi için Enter`);
+          let bas = null;
+          k.addEventListener('pointerdown', (e) => { bas = e.target.closest('[data-tasi],[data-boyut]') ? null : { x: e.clientX, y: e.clientY }; });
+          k.addEventListener('click', (e) => {
+            if (e.defaultPrevented || e.target.closest(ETKIN)) return;
+            // fareyle: sürükleme, boyutlama ya da yazı seçimi sonrası tıklama sayılmaz
+            if (e.detail && (!bas || Math.abs(e.clientX - bas.x) > 6 || Math.abs(e.clientY - bas.y) > 6)) return;
+            if (String(window.getSelection ? window.getSelection() : '').trim()) return;
+            ac();
+          });
+          k.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === k) { e.preventDefault(); ac(); } });
+        }
         sira.appendChild(k);
         return k;
       };
+      // v31: kutuların pencereleri (ana sayfadaki pencereler; Ödemeler'de tutarlar tam TL açılır)
+      const PN_TAM = true;
+      const pBotas = () => KD.odemePencere('botas', ay, null, [ay], PN_TAM);
+      const pCng = () => KD.odemePencere('cng', ay, null, [ay], PN_TAM);
+      /** Aylara / yıllara göre kutularından: pencere aynı görünümle (Aylar ya da Yıllar yan yana) açılır */
+      const pAylik = (tur, kutu) => () => {
+        const b = kutu.querySelector('[data-cm].aktif, [data-cm][aria-pressed="true"]');
+        const D = KD.pnOku('odeme-' + tur); D.g = b && /yil/.test(b.dataset.cm) ? 'yillar' : 'onceki'; KD.pnYaz('odeme-' + tur, D);
+        return KD.odemePencere(tur, ay, null, [ay], PN_TAM);
+      };
       // v30 (kullanıcı istedi): Botaş + LNG/CNG toplamı en üstte, altında bir çizgi, sonra Botaş ve LNG/CNG kutuları yan yana;
       // üç kutunun başlığı aynı yerde (sol üstte)
-      odKutu('od-toplam', 'Botaş + LNG / CNG özeti', GT.ozet.kutu(ay, 'toplam', { sekmeler: [{ anahtar: 'toplam', yazi: 'Σ Botaş + LNG / CNG ödemeleri' }] }));
-      odKutu('od-ozet', 'Ödeme özeti', GT.ozet.kutu(ay, 'odeme', { vurgu: true, sekmeler: [{ anahtar: 'odeme', yazi: '💳 Botaş ödemeleri' }, { anahtar: 'sm3', yazi: '🔥 Sm3 alışları' }] }));
-      odKutu('od-cng-ozet', 'LNG / CNG özeti', GT.ozet.kutu(ay, 'cng', { sekmeler: [{ anahtar: 'cng', yazi: '🚚 LNG / CNG ödemeleri' }] }));
-      odKutu('od-trend', 'Aylık ödeme trendi', GT.ozet.trend(ay, { baslik: '📈 Aylık ödeme trendi', olcu: 'odeme' }));
+      odKutu('od-toplam', 'Botaş + LNG / CNG özeti', GT.ozet.kutu(ay, 'toplam', { sekmeler: [{ anahtar: 'toplam', yazi: 'Σ Botaş + LNG / CNG ödemeleri' }] }), () => KD.toplamPencere(ay, null, [ay], PN_TAM));
+      const kOzet = odKutu('od-ozet', 'Ödeme özeti', GT.ozet.kutu(ay, 'odeme', { vurgu: true, sekmeler: [{ anahtar: 'odeme', yazi: '💳 Botaş ödemeleri' }, { anahtar: 'sm3', yazi: '🔥 Sm3 alışları' }] }),
+        () => { const s = kOzet.querySelector('.oz-sekme button.aktif'); return s && s.dataset.a === 'sm3' ? KD.kademePencere(ay, null, [ay], PN_TAM) : pBotas(); });
+      odKutu('od-cng-ozet', 'LNG / CNG özeti', GT.ozet.kutu(ay, 'cng', { sekmeler: [{ anahtar: 'cng', yazi: '🚚 LNG / CNG ödemeleri' }] }), pCng);
+      odKutu('od-trend', 'Aylık ödeme trendi', GT.ozet.trend(ay, { baslik: '📈 Aylık ödeme trendi', olcu: 'odeme' }), () => KD.trendPencere(ay, null, [ay], PN_TAM));
 
       // ayrıntı ve işaretleme
       const rz = u.birimRozet('tl', 'KDV dahil', true);
       const k1 = u.el(`<div class="kart"><h3>🔥 Botaş ödemeleri <span class="ku-birim">${rz}</span> <span class="soluk kucuk">dönem faturası + net fiyat farkı · kutucuk = ödendi · şirkete tıklayınca ayrıntı</span><span class="araclar"></span></h3>${botasTablo(ay, kilit)}</div>`);
       const k2 = u.el(`<div class="kart"><h3>🚚 LNG / CNG ödemeleri <span class="ku-birim">${rz}</span> <span class="soluk kucuk">kutucuk = ödendi · tedarikçiye tıklayınca ayrıntı</span><span class="araclar"></span></h3>${cngTablo(ay, kilit)}</div>`);
       k1.querySelector('.araclar').appendChild(GT.paylas.buton(() => botasModel(ay)));
-      k2.querySelector('.araclar').appendChild(GT.paylas.buton(() => cngModel(ay)));
+      // v31: fiyat farkı sütunu isteğe bağlı (özet kutusundaki "⚙ Sütunlar" ile aynı ayar)
+      const ffOn = cngFF();
+      const ffB = u.el(`<button type="button" class="kd-cip od-ff-sec${ffOn ? ' aktif' : ''}" data-od-ffsec aria-pressed="${ffOn}" title="${ffOn ? 'Fiyat farkı sütununu kaldır' : 'Fiyat farkı sütununu ekle (ödenecek tutar her durumda fiyat farkı dahil)'}">${ffOn ? '✓' : '＋'} Fiyat farkı</button>`);
+      ffB.onclick = () => { GT.ozet.sutunDegis('cng', 'revize'); yenile(); };
+      k2.querySelector('.araclar').append(ffB, GT.paylas.buton(() => cngModel(ay)));
       const rv = h.revizeTum().filter((x) => x.rec.mDonem === ay);
       const odenmedi = rv.filter((x) => u.trLower(x.rec.odeme) !== 'ödendi');
       const k3 = u.el(`<div class="kart"><h3>✏️ Revize kayıtları <span class="araclar"><button class="btn kucuk" data-revize-git>Revize sayfasına git</button></span></h3>
@@ -530,13 +620,15 @@
         k.addEventListener('click', ac);
         k.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-detay]')) { e.preventDefault(); ac(e); } });
       });
-      odKutu('od-botas', 'Botaş ödemeleri', k1);
-      odKutu('od-lng', 'LNG / CNG ödemeleri', k2);
-      odKutu('od-revize', 'Revize kayıtları', k3);
-      odKutu('od-ff', 'Fiyat farkı ödemeleri', fiyatFarkiKart(ay));
+      odKutu('od-botas', 'Botaş ödemeleri', k1, pBotas);
+      odKutu('od-lng', 'LNG / CNG ödemeleri', k2, pCng);
+      odKutu('od-revize', 'Revize kayıtları', k3, () => revizePencere(ay));
+      odKutu('od-ff', 'Fiyat farkı ödemeleri', fiyatFarkiKart(ay)); // kartın kendisi tıklanınca pencere açar (v29)
       // aylara / yıllara göre ödemeler (ana sayfadan buraya taşındı; kullanıcı istedi): şirket / tedarikçi seçimi, "Aylar" / "Yıllar yan yana"
-      odKutu('od-ayl-botas', 'Aylara / yıllara göre Botaş ödemeleri', GT.odemeAylik.botasKart(ay, null, [ay]));
-      odKutu('od-ayl-cng', 'Aylara / yıllara göre LNG / CNG ödemeleri', GT.odemeAylik.cngKart(ay, null, [ay]));
+      const kAb = GT.odemeAylik.botasKart(ay, null, [ay]), kAc = GT.odemeAylik.cngKart(ay, null, [ay]);
+      odKutu('od-ayl-botas', 'Aylara / yıllara göre Botaş ödemeleri', kAb, pAylik('botas', kAb));
+      odKutu('od-ayl-cng', 'Aylara / yıllara göre LNG / CNG ödemeleri', kAc, pAylik('cng', kAc));
+      sira.addEventListener('ozet-sutun', (e) => { if (e.detail === 'cng') yenile(); }); // fiyat farkı: LNG / CNG tablosu da güncellensin
       kok.appendChild(sira);
       sol.appendChild(kok);
       duzen.appendChild(KD.hizliBilgiRay(ay, null, [ay]));
