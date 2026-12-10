@@ -487,7 +487,7 @@
   }
   function adSor(ilk) {
     const ic = u.el(`<div class="form"><label>Sunumun adı<input type="text" name="ad" value="${u.esc(ilk)}"></label><p class="soluk kucuk">Kayıtlı sunum açılınca güncel verilerle yeniden hazırlanır.</p></div>`);
-    return u.modal({ baslik: 'Sunumu kaydet', icerik: ic, butonlar: [{ yazi: 'Vazgeç', deger: null }, { yazi: 'Kaydet', tip: 'ana', deger: (c) => c.querySelector('[name=ad]').value.trim() }],
+    return u.modal({ baslik: '💾 Sunumu kaydet', icerik: ic, butonlar: [{ yazi: 'Vazgeç', deger: null }, { yazi: '💾 Kaydet', tip: 'ana', deger: (c) => c.querySelector('[name=ad]').value.trim() }],
       acilinca: (c) => { const q = c.querySelector('input'); q.select(); q.addEventListener('keydown', (e) => { if (e.key === 'Enter') c.closest('.modal').querySelector('.modal-alt .btn.ana').click(); }); } });
   }
 
