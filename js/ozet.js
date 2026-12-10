@@ -212,8 +212,11 @@
       ${kose(m.ust.sag, 'sag')}</div>`;
     h += `<div class="oz-tablo-sar"><table class="oz-tablo"><thead><tr><th class="ay">${u.esc(m.ayEtiket)}</th><th class="baslik" colspan="${m.sutunlar.length}">${u.esc(m.baslik)}</th></tr>
       <tr><th class="ilk">${u.esc(m.ilkSutun)}</th>${m.sutunlar.map((s) => `<th>${u.esc(s.b)}${s.alt ? `<span>${u.esc(s.alt)}</span>` : ''}</th>`).join('')}</tr></thead><tbody>`;
+    // v29 (kullanıcı istedi): şirket / tedarikçi adına tıklanınca yalnız o şirketin / tedarikçinin ayrıntı penceresi açılır
+    const tikla = ['odeme', 'sm3', 'cng'].includes(m.anahtar) && !!GT.odemeDetay;
     for (const r of m.satirlar) {
-      h += `<tr class="${r.tur || ''}"><th class="ilk"${r.renk ? ` style="--renk:${r.renk}"` : ''}>${r.renk ? '<i class="renk-nokta"></i>' : ''}${u.esc(r.ad)}</th>${r.h.map((c) => `<td class="${typeof c.v === 'number' && c.v < -0.004 ? 'neg' : ''} ${c.t !== undefined ? 'metin' : ''}">${u.esc(hucreYazi(c))}</td>`).join('')}</tr>`;
+      const tk = tikla && !r.tur;
+      h += `<tr class="${r.tur || ''}"><th class="ilk${tk ? ' tik' : ''}"${tk ? ` data-i="satir" data-ad="${u.esc(r.ad)}" tabindex="0" role="button" title="${u.esc(r.ad)}: ayrıntı"` : ''}${r.renk ? ` style="--renk:${r.renk}"` : ''}>${r.renk ? '<i class="renk-nokta"></i>' : ''}${u.esc(r.ad)}</th>${r.h.map((c) => `<td class="${typeof c.v === 'number' && c.v < -0.004 ? 'neg' : ''} ${c.t !== undefined ? 'metin' : ''}">${u.esc(hucreYazi(c))}</td>`).join('')}</tr>`;
     }
     return h + '</tbody></table></div>';
   }
@@ -353,12 +356,11 @@
   ozet.kutu = function (ay, anahtar, { sekmeler, vurgu } = {}) {
     const k = u.el(`<div class="ozet-kutu ${vurgu ? 'vurgu' : ''}"><div class="oz-arac">${sekmeler ? `<div class="oz-sekme">${sekmeler.map((s) => `<button data-a="${s.anahtar}">${u.esc(s.yazi)}</button>`).join('')}</div>` : ''}
       <span class="bosluk"></span>
-      <button class="btn kucuk" data-i="sutun" title="İlave sütun ekle/çıkar">⚙ Sütunlar</button>
-      <button class="btn kucuk" data-i="kopya" title="Biçimiyle kopyala: e-posta, Excel, Teams">📋 Kopyala</button>
-      <button class="btn kucuk" data-i="resim" title="Resim olarak paylaş / kopyala">🖼 Resim</button>
-      <button class="btn kucuk" data-i="excel" title="Excel dosyası">⬇ Excel</button></div><div class="oz-govde"></div></div>`);
+      <button class="btn kucuk" data-i="sutun" title="İlave sütun ekle/çıkar">⚙ Sütunlar</button></div><div class="oz-govde"></div></div>`);
     let aktif = anahtar;
     const model = () => MODEL[aktif](ay, ozet.secili(aktif));
+    // v29 (kullanıcı istedi): paylaşım ana sayfadaki gibi tek "Paylaş" menüsü (tablo / resim / WhatsApp)
+    k.querySelector('.oz-arac').appendChild(GT.paylas.buton(() => ozet.paylasModel(model())));
     const ciz = () => {
       k.querySelector('.oz-govde').innerHTML = htmlCiz(model());
       u.$$('.oz-sekme button', k).forEach((b) => b.classList.toggle('aktif', b.dataset.a === aktif));
@@ -373,9 +375,26 @@
       else if (b.dataset.i === 'kopya') { const ok = await u.kopyala(kopyaHtml(m), kopyaMetin(m)); u.toast(ok ? 'Özet kopyalandı – e-posta, Excel veya Teams\'e yapıştırabilirsiniz' : 'Kopyalanamadı', ok ? 'ok' : 'hata'); }
       else if (b.dataset.i === 'resim') resimPaylas(m);
       else if (b.dataset.i === 'excel') excelIndir(m);
+      else if (b.dataset.i === 'satir' && GT.odemeDetay) GT.odemeDetay(aktif, ay, b.dataset.ad);
     });
+    k.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-i="satir"]')) { e.preventDefault(); e.target.click(); } });
     ciz();
     return k;
+  };
+  /** Özet modelini paylaşım modeline çevirir (ana sayfadaki Paylaş menüsü: tablo / resim / WhatsApp) */
+  ozet.paylasModel = function (m) {
+    const o = m.ust.orta, d2 = (k) => (k.d === undefined ? 2 : k.d);
+    const cip = (o.cipler || []).map((c) => `${c.et}: ${tutarYazi(c.deger, d2(c))}`).join(' · ');
+    const kose = [m.ust.sol, m.ust.sag].filter(Boolean).map((k) => `${k.et}${k.alt ? ` (${k.alt})` : ''}: ${tutarYazi(k.deger, d2(k))}`).join(' · ');
+    return {
+      ust: ozet.baslik(), baslik: m.baslik,
+      alt: `${m.alt} · ${o.et}: ${tutarYazi(o.deger, d2(o))} ${o.birim || 'TL'}${cip ? ` (${cip})` : ''}`,
+      bolumler: [{
+        kolonlar: [{ ad: (m.ilkSutun || '').trim() || 'Kalem' }].concat(m.sutunlar.map((s) => ({ ad: s.b + (s.alt ? ' · ' + s.alt : '') }))),
+        satirlar: m.satirlar.map((r) => ({ tip: r.tur === 'genel' ? 'toplam' : r.tur === 'grup' ? 'grup' : '', h: [r.renk ? { y: r.ad, nokta: r.renk } : r.ad].concat(r.h.map((c) => hucreYazi(c))) })),
+      }],
+      not: kose, dosya: `${m.anahtar}-${m.ay}`,
+    };
   };
 
   // =====================================================================
@@ -389,6 +408,13 @@
   ozet.trend = function (ay, { baslik = '📈 Aylık alış trendi', olcu } = {}) {
     const k = u.el(`<div class="kart trend-kart"><div class="trend-bas"><h3>${baslik}</h3><div class="oz-sekme kucuk">${Object.entries(OLCULER).map(([a, o]) => `<button data-o="${a}">${u.esc(o.yazi)}</button>`).join('')}</div></div><div class="trend-ozet"></div><div class="trend-cizim"></div></div>`);
     let secili = olcu || localStorage.getItem('gt.trendOlcu') || 'odeme';
+    // v29: Paylaş (ana sayfadaki gibi): son 15 ay, önceki aya göre değişimle
+    k.querySelector('.trend-bas').appendChild(GT.paylas.buton(() => {
+      const o = OLCULER[secili] || OLCULER.odeme, l = GT.store.veriAylari().slice(-15).reverse();
+      return { ust: ozet.baslik(), baslik: `Aylık trend · ${o.yazi}`, alt: `${u.ayAd(ay)} vurgulu · son ${l.length} ay`,
+        bolumler: [{ kolonlar: [{ ad: 'Ay' }, { ad: o.yazi }], satirlar: l.map((a, i) => { const v = o.f(a), p = l[i + 1] ? o.f(l[i + 1]) : null; return { tip: a === ay ? 'vurgu' : '', h: [u.ayAd(a), Object.assign({ y: v === null ? '–' : o.fmt(v) }, p && v !== null ? GT.paylas.degisim(v, p, 1) : {})] }; }) }],
+        dosya: `trend-${secili}-${ay}` };
+    }));
     const ciz = () => {
       const o = OLCULER[secili] || OLCULER.odeme;
       u.$$('button[data-o]', k).forEach((b) => b.classList.toggle('aktif', b.dataset.o === secili));
