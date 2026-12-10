@@ -286,19 +286,20 @@
       if (ekran) {
         const kl = hbKilitli(), eb = d.querySelector('[data-duzen="ekran"]');
         d.classList.toggle('acik', !kl);
-        eb.innerHTML = kl ? '<span aria-hidden="true">🔒</span> Ekran kilitli · aç' : '<span aria-hidden="true">🔓</span> Kilitle';
+        // v36 (kullanıcı istedi): düğme durumu gösterir — kilitliyken "🔒 Kilitli", açıkken "🔓 Açık"
+        eb.innerHTML = kl ? '<span aria-hidden="true">🔒</span> Kilitli' : '<span aria-hidden="true">🔓</span> Açık';
         eb.classList.toggle('ana', !kl);
         eb.setAttribute('aria-pressed', String(kl));
-        eb.title = kl ? 'Kutuları taşımak, boyutlandırmak ve hızlı bilgi konularını değiştirmek için ekran kilidini açın' : 'Ekranı kilitler: kutular yanlışlıkla taşınmaz, boyutu değişmez';
+        eb.title = kl ? 'Ekran kilitli. Kutuları taşımak, boyutlandırmak ve hızlı bilgi konularını değiştirmek için tıklayıp açın' : 'Ekran açık. Kutular yanlışlıkla taşınmasın diye kilitlemek için tıklayın';
       }
       if (!kilit) return;
       const kl = duzenKilitli(sayfa), kb = d.querySelector('[data-duzen="kilit"]'), gb = d.querySelector('[data-duzen="geri"]');
       d.classList.toggle('acik', !kl);
       if (kok) kok.classList.toggle('duzen-kilitli', kl);
-      kb.innerHTML = kl ? '<span aria-hidden="true">🔒</span> Düzen kilitli · aç' : '<span aria-hidden="true">🔓</span> Kilitle';
+      kb.innerHTML = kl ? '<span aria-hidden="true">🔒</span> Kilitli' : '<span aria-hidden="true">🔓</span> Açık';
       kb.classList.toggle('ana', !kl);
       kb.setAttribute('aria-pressed', String(kl));
-      kb.title = kl ? 'Kutuların yerini ve boyutunu değiştirmek için kilidi açın' : 'Değişiklikleri saklayıp düzeni kilitler';
+      kb.title = kl ? 'Düzen kilitli. Kutuların yerini ve boyutunu değiştirmek için tıklayıp açın' : 'Düzen açık. Değişiklikleri saklayıp kilitlemek için tıklayın';
       const h = geriHedef(sayfa);
       gb.disabled = !h;
       gb.title = !h ? 'Geri alınacak değişiklik yok' : h.tur === 'oturum' ? 'Kilidi açtıktan sonra yaptığınız değişiklikleri geri alır' : 'Bir önceki düzene döner';
