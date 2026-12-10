@@ -207,7 +207,7 @@
       dosya: `${M === 'otv' ? 'otv' : 'gaz-birim-fiyatlari'}${M === 'dahil' ? '-otv-dahil' : ''}-${ay}`,
     });
     ic.querySelector('.fd-arac').appendChild(GT.paylas.buton(model));
-    return u.modal({ baslik: 'Gaz birim fiyatları ve ÖTV', birim: birimRz(), icerik: ic, genis: true, sigdir: true, butonlar: [{ yazi: 'Fiyatları düzenle →', deger: 'git' }, { yazi: 'Kapat', tip: 'ana', deger: null }] })
+    return u.modal({ baslik: 'Gaz birim fiyatları ve ÖTV', birim: birimRz(), icerik: ic, genis: true, sigdir: true, butonlar: (GT.app.salt ? [] : [{ yazi: 'Fiyatları düzenle →', deger: 'git' }]).concat([{ yazi: 'Kapat', tip: 'ana', deger: null }]) })
       .then((v) => { if (v === 'git') { GT.app.durum.fiyatlar = Object.assign(GT.app.durum.fiyatlar || {}, { sekme: 'botas' }); GT.app.git('fiyatlar'); } });
   };
   /** TÜFE penceresi: ana sayfada Hızlı bilgi ve TÜFE kutucuğu aynı pencereyi açar (kullanıcı istedi).
