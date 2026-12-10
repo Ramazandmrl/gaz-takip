@@ -71,11 +71,12 @@
     const sm3 = u.sum(donem, (r) => r.T);
     const onc = h.odemeCng(u.ayKaydir(ay, -1)).toplam.toplam;
     const degisim = onc ? oc.toplam.toplam / onc - 1 : null;
+    const tl0 = (v) => (u.tel() ? u.fmtMn(v) : u.fmt(v, 0)); // v37: telefonda milyon TL
     kap.appendChild(u.el(`<div class="kartlar cng-kpi">
-      <div class="ozet-kart vurgu-kirmizi"><div class="et">Toplam ödeme (KDV dahil)</div><div class="deger">${u.fmt(oc.toplam.toplam, 0)}</div>
+      <div class="ozet-kart vurgu-kirmizi"><div class="et">Toplam ödeme ${u.tlEk()} (KDV dahil)</div><div class="deger">${tl0(oc.toplam.toplam)}</div>
         <div class="alt">${degisim === null ? '' : `${degisim >= 0 ? '▲' : '▼'} ${u.fmtYuzde(Math.abs(degisim), 1)} önceki aya göre`}</div></div>
-      <div class="ozet-kart"><div class="et">Dönem tutarı (KDV dahil)</div><div class="deger">${u.fmt(oc.toplam.donem, 0)}</div><div class="satir"><span>KDV hariç</span><b>${u.fmt(u.sum(donem, (r) => r.U), 0)}</b></div></div>
-      <div class="ozet-kart"><div class="et">Fiyat farkı (revize, KDV dahil)</div><div class="deger ${u.sinifSayi(oc.toplam.revize)}">${u.fmt(oc.toplam.revize, 0)}</div><div class="satir"><span>Revize satırı</span><b>${rev.filter((r) => r.U).length}</b></div></div>
+      <div class="ozet-kart"><div class="et">Dönem tutarı ${u.tlEk()} (KDV dahil)</div><div class="deger">${tl0(oc.toplam.donem)}</div><div class="satir"><span>KDV hariç</span><b>${tl0(u.sum(donem, (r) => r.U))}</b></div></div>
+      <div class="ozet-kart"><div class="et">Fiyat farkı ${u.tlEk()} (revize, KDV dahil)</div><div class="deger ${u.sinifSayi(oc.toplam.revize)}">${tl0(oc.toplam.revize)}</div><div class="satir"><span>Revize satırı</span><b>${rev.filter((r) => r.U).length}</b></div></div>
       <div class="ozet-kart mavi"><div class="et">Toplam alış</div><div class="deger">${u.fmt(sm3, 0)} <small>Sm3</small></div><div class="satir"><span>Ort. birim (KDV hariç)</span><b>${sm3 ? u.fmt(u.sum(donem, (r) => r.U) / sm3, 4) : '—'}</b></div></div>
     </div>`));
 
@@ -84,18 +85,19 @@
     const grupOf = (ad) => (GT.h.sirketler().find((s) => s.ad === ad) || {}).grup || '';
     const deger = (s, k) => u.sum(donem.filter((r) => (r.lok.sirket || '') === s), (r) => r.miktar[k]);
     const kats = katlar().filter((k) => donem.some((r) => r.miktar[k]));
-    const satir = (ad, f, sinif, d) => {
+    const satir = (ad, f, sinif, d, tl) => {
+      const yaz = (v) => (tl && u.tel() ? u.fmtMn(v) : u.fmt(v, d)); // v37: TL satırları telefonda milyon
       const vals = sirketler.map(f);
-      return `<tr class="${sinif || ''}"><td class="sabit">${u.esc(ad)}</td>${vals.map((v, i) => `<td class="sag renkli ${i > 0 && grupOf(sirketler[i]) !== grupOf(sirketler[i - 1]) ? 'ayrac' : ''} ${v < -0.0049 ? 'neg' : ''}" style="--renk:${u.sirketRenk(sirketler[i])}" data-v="${v}">${v ? u.fmt(v, d) : ''}</td>`).join('')}<td class="sag ayrac" data-v="${u.sum(vals)}"><b>${u.fmt(u.sum(vals), d)}</b></td></tr>`;
+      return `<tr class="${sinif || ''}"><td class="sabit">${u.esc(ad)}</td>${vals.map((v, i) => `<td class="sag renkli ${i > 0 && grupOf(sirketler[i]) !== grupOf(sirketler[i - 1]) ? 'ayrac' : ''} ${v < -0.0049 ? 'neg' : ''}" style="--renk:${u.sirketRenk(sirketler[i])}" data-v="${v}">${v ? yaz(v) : ''}</td>`).join('')}<td class="sag ayrac" data-v="${u.sum(vals)}"><b>${yaz(u.sum(vals))}</b></td></tr>`;
     };
     let t = `<table class="grid ro kademe-tablo"><thead><tr><th class="sabit">Kademe (Sm3)</th>${sirketler.map((s, i) => `<th class="sag renkli ${i > 0 && grupOf(s) !== grupOf(sirketler[i - 1]) ? 'ayrac' : ''}" style="--renk:${u.sirketRenk(s)}">${u.esc(s || '—')}</th>`).join('')}<th class="sag ayrac">Toplam</th></tr></thead><tbody>`;
     t += kats.map((k) => satir(k, (s) => deger(s, k), '', 0)).join('');
     if (!kats.length) t += `<tr><td colspan="${sirketler.length + 2}" class="bos">Bu ay LNG/CNG alışı yok</td></tr>`;
     t += '</tbody><tfoot>';
     t += satir('Toplam Sm3', (s) => u.sum(donem.filter((r) => (r.lok.sirket || '') === s), (r) => r.T), '', 0);
-    t += satir('Dönem tutarı (KDV dahil)', (s) => u.sum(donem.filter((r) => (r.lok.sirket || '') === s), (r) => r.V), '', 0);
-    t += satir('Fiyat farkı (KDV dahil)', (s) => u.sum(rev.filter((r) => (r.lok.sirket || '') === s), (r) => r.V), '', 0);
-    t += satir('Ödenecek toplam', (s) => u.sum(rows.filter((r) => (r.lok.sirket || '') === s), (r) => r.V), 'ara-toplam', 0);
+    t += satir(u.tlBaslik('Dönem tutarı (KDV dahil)'), (s) => u.sum(donem.filter((r) => (r.lok.sirket || '') === s), (r) => r.V), '', 0, true);
+    t += satir(u.tlBaslik('Fiyat farkı (KDV dahil)'), (s) => u.sum(rev.filter((r) => (r.lok.sirket || '') === s), (r) => r.V), '', 0, true);
+    t += satir(u.tlBaslik('Ödenecek toplam'), (s) => u.sum(rows.filter((r) => (r.lok.sirket || '') === s), (r) => r.V), 'ara-toplam', 0, true);
     t += '</tfoot></table>';
     // önce tedarikçi bazında kırmızı ödeme özeti, altında kademe × şirket (ikisi de geniş tablo: alt alta)
     kap.appendChild(GT.ozet.kutu(ay, 'cng', { vurgu: true }));
@@ -122,7 +124,7 @@
     }
     kap.appendChild(u.el(`<div class="kart"><h3>🗓 Tüm aylar · şirket × tedarikçi <span class="soluk kucuk">salt okunur · ${aylar.length} ay</span></h3>${GT.grid.tabloHtml([
       { b: 'Ay', f: (r) => u.ayAd(r.ay) }, { b: 'Şirket', k: 'sirket', html: (r) => `<span class="renk-nokta" style="--renk:${u.sirketRenk(r.sirket)}"></span>${u.esc(r.sirket)}` }, { b: 'Tedarikçi', k: 'ted' },
-      { b: 'Sm3', k: 'sm3', tip: 'num', d: 0 }, { b: 'Dönem (KDV dahil)', k: 'donem', tip: 'num' }, { b: 'Fiyat farkı', k: 'revize', tip: 'num' }, { b: 'Ödenecek toplam', k: 'toplam', tip: 'num' },
+      { b: 'Sm3', k: 'sm3', tip: 'num', d: 0 }, { b: 'Dönem (KDV dahil)', k: 'donem', tip: 'num', tl: true }, { b: 'Fiyat farkı', k: 'revize', tip: 'num', tl: true }, { b: 'Ödenecek toplam', k: 'toplam', tip: 'num', tl: true },
     ], satir, { satirSinif: (r) => (aylar.indexOf(r.ay) % 2 ? 'cizgili' : ''), bos: 'Kayıt yok' }).replace('class="grid-sar"', 'class="grid-sar uzun"')}</div>`));
   }
 
@@ -146,11 +148,11 @@
       <label>Tedarikçi <select name="ted">${u.secenekler(tedler, dr.ted, 'Tümü')}</select></label>
       ${dr.konu === 'tum' ? '' : `<label><input type="checkbox" name="dolu" ${dr.dolu ? 'checked' : ''}> Yalnız dolu satırlar</label>
       <label title="Excel'den çok satırlı blok yapıştırırken kapatın"><input type="checkbox" name="ara" ${dr.ara ? 'checked' : ''}> Şirket ara toplamları</label>
-      <span class="kucuk soluk">Excel'den lokasyon × kategori bloğu ilk hücreye yapıştırılabilir (yapıştırırken ara toplamları kapatın).</span>`}</div>`);
+      <span class="kucuk soluk giris-ipucu">Excel'den lokasyon × kademe bloğu ilk hücreye yapıştırılabilir (yapıştırırken ara toplamları kapatın).</span>`}</div>`);
     ara.addEventListener('change', (e) => { const t = e.target; dr[t.name] = t.type === 'checkbox' ? t.checked : t.value; app.ciz(); });
     kap.appendChild(ara);
     if (dr.konu === 'tum') { tumAylar(kap, dr); return; }
-    if (revize) kap.appendChild(u.el(`<div class="uyari-kutu mavi">Revize satırları ${u.ayAd(u.ayKaydir(ay, -1))} fiyatlarıyla hesaplanır. Konut miktarı otomatik olarak diğer kategorilerin toplamının eksisi alınır. Fiyat farkı hizmet bedeli ve ÖTV hariç gaz bedeli farkıdır.</div>`));
+    if (revize) kap.appendChild(u.el(`<div class="uyari-kutu mavi">Revize satırları ${u.ayAd(u.ayKaydir(ay, -1))} fiyatlarıyla hesaplanır. Konut miktarı otomatik olarak diğer kademelerin toplamının eksisi alınır. Fiyat farkı hizmet bedeli ve ÖTV hariç gaz bedeli farkıdır.</div>`));
 
     const sat = satirlar(ay, dr);
     const sut = [
@@ -164,11 +166,11 @@
     }))).concat([
       { b: 'Toplam Sm3', k: 'T', tip: 'ro', top: true, ayrac: true },
       { b: 'Hizmet b.f.', k: 'hizmet', tip: 'ro', d: 4 },
-      { b: 'Tutar (KDV hariç)', k: 'U', tip: 'ro', top: true, ipucu: (r) => { if (r._ara) return ''; const c = h.cngSatir(ay, r); return katlar().map((k) => `${k}: ${u.fmt(c.fiyat[k], 4)}`).join('\n'); }, isaret: (r) => typeof r.tutar === 'number' },
-      { b: 'KDV dahil', k: 'V', tip: 'ro', top: true },
-    ]).concat(revize ? [{ b: 'Fiyat farkı (+)', k: 'Y', tip: 'ro', top: true }, { b: 'Fiyat farkı (−)', k: 'Z', tip: 'ro', top: true }] : [{ b: 'Hizmet bedeli', k: 'X', tip: 'ro', top: true }, { b: 'Gaz bedeli', k: 'W', tip: 'ro', top: true }])
-      .concat([{ b: 'Elle tutar', k: 'tutar', tip: 'num', aciklama: 'Doluysa hesaplanan tutarın yerine kullanılır', ayrac: true, duzen: (r) => !r._ara }])
-      .concat(revize ? [] : [{ b: 'Elle Sm3 (hizmet)', k: 'sm3', tip: 'num', aciklama: 'Hizmet bedeline esas Sm3 kategori toplamından farklıysa girin', duzen: (r) => !r._ara }]);
+      { b: 'Tutar (KDV hariç)', k: 'U', tip: 'ro', top: true, tl: true, ipucu: (r) => { if (r._ara) return ''; const c = h.cngSatir(ay, r); return katlar().map((k) => `${k}: ${u.fmt(c.fiyat[k], 4)}`).join('\n'); }, isaret: (r) => typeof r.tutar === 'number' },
+      { b: 'KDV dahil', k: 'V', tip: 'ro', top: true, tl: true },
+    ]).concat(revize ? [{ b: 'Fiyat farkı (+)', k: 'Y', tip: 'ro', top: true, tl: true }, { b: 'Fiyat farkı (−)', k: 'Z', tip: 'ro', top: true, tl: true }] : [{ b: 'Hizmet bedeli', k: 'X', tip: 'ro', top: true, tl: true }, { b: 'Gaz bedeli', k: 'W', tip: 'ro', top: true, tl: true }])
+      .concat([{ b: 'Elle tutar', k: 'tutar', tip: 'num', tl: true, aciklama: 'Doluysa hesaplanan tutarın yerine kullanılır', ayrac: true, duzen: (r) => !r._ara }])
+      .concat(revize ? [] : [{ b: 'Elle Sm3 (hizmet)', k: 'sm3', tip: 'num', aciklama: 'Hizmet bedeline esas Sm3 kademe toplamından farklıysa girin', duzen: (r) => !r._ara }]);
     const tekDeger = (r, s) => {
       const l = h.lokasyon(r.lok);
       if (s.k === 'lokasyon') return l.lokasyon;
@@ -215,7 +217,7 @@
       const app = GT.app, h = GT.h, dr = durum();
       app.baslik(kap, 'LNG / CNG alışları', `${u.ayAd(ay)} · birim fiyat = Botaş fiyatı + ÖTV + hizmet bedeli · hizmet bedeline ${h.tufeUygulanan(ay) === null ? 'TÜFE uygulanmadı' : u.fmtYuzde(h.tufeUygulanan(ay)) + ' TÜFE (' + u.ayAd(h.tufeKaynakAy(ay)) + ')'} `, [
         GT.kontrol.dugme(ay),
-        { yazi: '＋ Lokasyon', tik: () => { app.durum.tanimlar = { sekme: 'lokasyonlar' }; app.git('tanimlar'); } },
+        { duzen: true, yazi: '＋ Lokasyon', tik: () => { app.durum.tanimlar = { sekme: 'lokasyonlar' }; app.git('tanimlar'); } },
         { yazi: '⬇ Excel', tik: () => excel(ay) },
       ]);
       const ust = u.el('<section class="yari ust-yari"></section>');
