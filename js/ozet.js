@@ -33,18 +33,18 @@
   /** Seçilebilir sütunlar: { id, b, alt, f(satirVerisi)->deger, d, temel } */
   function odemeSutunlari(ay) {
     const tk = GT.h.taksitler(ay);
-    const s = [{ id: 'J', b: 'Ödenecek Toplam', f: (x) => x.J, temel: true }];
-    tk.forEach((t, i) => s.push({ id: 'Jtk' + i, b: `${yuzde(t)} Ödeme`, alt: `${u.tarih(t.tarih)} ${u.gunAd(t.tarih)}`, f: (x) => x.Jtk[i], temel: true }));
-    s.push({ id: 'B', b: 'Dönem Ft (KDV dahil)', f: (x) => x.B });
-    tk.forEach((t, i) => s.push({ id: 'Btk' + i, b: `Dönem ${yuzde(t)}`, f: (x) => x.Btk[i] }));
+    const s = [{ id: 'J', b: 'Ödenecek Toplam', f: (x) => x.J, temel: true, tl: true }];
+    tk.forEach((t, i) => s.push({ id: 'Jtk' + i, b: `${yuzde(t)} Ödeme`, alt: `${u.tarih(t.tarih)} ${u.gunAd(t.tarih)}`, f: (x) => x.Jtk[i], temel: true, tl: true }));
+    s.push({ id: 'B', b: 'Dönem Ft (KDV dahil)', f: (x) => x.B, tl: true });
+    tk.forEach((t, i) => s.push({ id: 'Btk' + i, b: `Dönem ${yuzde(t)}`, f: (x) => x.Btk[i], tl: true }));
     s.push(
-      { id: 'E', b: 'Botaş Fiyat Farkı (+)', f: (x) => x.E },
-      { id: 'F', b: 'Enerya Fiyat Farkı (−)', f: (x) => x.F },
-      { id: 'G', b: 'Net Fiyat Farkı', f: (x) => x.G },
+      { id: 'E', b: 'Botaş Fiyat Farkı (+)', f: (x) => x.E, tl: true },
+      { id: 'F', b: 'Enerya Fiyat Farkı (−)', f: (x) => x.F, tl: true },
+      { id: 'G', b: 'Net Fiyat Farkı', f: (x) => x.G, tl: true },
       { id: 'sm3', b: 'Botaş Sm3', f: (x) => x.sm3, d: 0 },
-      { id: 'cng', b: 'LNG/CNG (KDV dahil)', f: (x) => x.cng },
-      { id: 'genel', b: 'Botaş + LNG/CNG', f: (x) => x.J + x.cng },
-      { id: 'onceki', b: 'Önceki ay ödenecek', f: (x) => x.onceki },
+      { id: 'cng', b: 'LNG/CNG (KDV dahil)', f: (x) => x.cng, tl: true },
+      { id: 'genel', b: 'Botaş + LNG/CNG', f: (x) => x.J + x.cng, tl: true },
+      { id: 'onceki', b: 'Önceki ay ödenecek', f: (x) => x.onceki, tl: true },
       { id: 'degisim', b: 'Değişim %', f: (x) => (x.onceki ? x.J / x.onceki - 1 : null), yuzde: true },
       { id: 'durum', b: 'Ödeme durumu', f: (x) => x.durum, metin: true },
     );
@@ -71,7 +71,7 @@
   ozet.odemeModel = function (ay, secili) {
     const v = odemeVerisi(ay), tum = odemeSutunlari(ay);
     const sut = tum.filter((s) => s.temel || secili.includes(s.id));
-    const hucre = (x) => sut.map((s) => { const d = s.f(x); return s.metin ? { t: d || '' } : s.yuzde ? { v: d, yuzde: true } : { v: d, d: s.d === undefined ? 0 : s.d }; });
+    const hucre = (x) => sut.map((s) => { const d = s.f(x); return s.metin ? { t: d || '' } : s.yuzde ? { v: d, yuzde: true } : { v: d, d: s.d === undefined ? 0 : s.d, tl: !!s.tl }; });
     const satirlar = [];
     for (const g of v.gruplar) {
       for (const x of g.satirlar) satirlar.push({ ad: x.sirket, renk: u.sirketRenk(x.sirket), h: hucre(x) });
@@ -111,7 +111,7 @@
       { id: 'onceki', b: 'Önceki ay toplam Sm3', f: (x) => x.onceki },
       { id: 'degisim', b: 'Değişim %', f: (x) => (x.onceki ? x.top / x.onceki - 1 : null), yuzde: true },
       { id: 'birim', b: 'Ort. birim fiyat (TL/Sm3)', f: (x) => (x.top ? x.matrah / x.top : null), d: 4 },
-      { id: 'matrah', b: 'Matrah TL', f: (x) => x.matrah },
+      { id: 'matrah', b: 'Matrah TL', f: (x) => x.matrah, tl: true },
     ];
   }
   ozet.sm3Model = function (ay, secili) {
@@ -119,7 +119,7 @@
     const tum = sm3Sutunlari(), sut = tum.filter((s) => s.temel || secili.includes(s.id));
     const veri = (ad) => { const b = h.botasDonem(ay, ad), r = h.botasRevize(ay, ad); return { konut: b.konutSm3, serbest: b.serbestSm3, top: b.sm3, tasima: b.tasimaSm3, rev: r.sm3, cng: (cs[ad] || {}).sm3 || 0, onceki: h.botasDonem(onc, ad).sm3, matrah: b.matrah - u.sum(b.satirlar.filter((x) => x.tip === 'Taşıma'), (x) => x.matrah) }; };
     const topla = (l) => { const t = {}; for (const k of ['konut', 'serbest', 'top', 'tasima', 'rev', 'cng', 'onceki', 'matrah']) t[k] = u.sum(l, (x) => x[k]); return t; };
-    const hucre = (x) => sut.map((s) => { const d = s.f(x); return s.yuzde ? { v: d, yuzde: true } : { v: d, d: s.d === undefined ? 0 : s.d }; });
+    const hucre = (x) => sut.map((s) => { const d = s.f(x); return s.yuzde ? { v: d, yuzde: true } : { v: d, d: s.d === undefined ? 0 : s.d, tl: !!s.tl }; });
     const satirlar = [], hepsi = [];
     const gruplar = ob.gruplar.map((g) => ({ ad: ozet.grupAdi(g), satirlar: g.satirlar.map((s) => ({ ad: s.sirket, x: veri(s.sirket) })) }));
     for (const g of gruplar) {
@@ -144,13 +144,13 @@
 
   function cngSutunlari() {
     return [
-      { id: 'donem', b: 'Ödenecek Tutar (Dönem)', f: (x) => x.donem, temel: true },
+      { id: 'donem', b: 'Ödenecek Tutar (Dönem)', f: (x) => x.donem, temel: true, tl: true },
       // v31 (kullanıcı istedi): fiyat farkı varsayılan değil, "⚙ Sütunlar"dan eklenip çıkarılır (Ödemeler'deki LNG / CNG
       // ödemeleri tablosundaki "＋ Fiyat farkı" düğmesiyle aynı ayar)
-      { id: 'revize', b: 'Fiyat Farkı', f: (x) => x.revize },
-      { id: 'toplam', b: 'Ödenecek Toplam', f: (x) => x.toplam, temel: true },
+      { id: 'revize', b: 'Fiyat Farkı', f: (x) => x.revize, tl: true },
+      { id: 'toplam', b: 'Ödenecek Toplam', f: (x) => x.toplam, temel: true, tl: true },
       { id: 'sm3', b: 'Sm3', f: (x) => x.sm3 },
-      { id: 'hizmet', b: 'Hizmet bedeli (KDV hariç)', f: (x) => x.hizmet },
+      { id: 'hizmet', b: 'Hizmet bedeli (KDV hariç)', f: (x) => x.hizmet, tl: true },
       { id: 'cari', b: 'Cari kod', f: (x) => x.cari, metin: true },
       { id: 'durum', b: 'Ödeme durumu', f: (x) => x.durum, metin: true },
     ];
@@ -158,7 +158,7 @@
   ozet.cngModel = function (ay, secili) {
     const h = GT.h, oc = h.odemeCng(ay);
     const sut = cngSutunlari().filter((s) => s.temel || secili.includes(s.id));
-    const hucre = (x) => sut.map((s) => { const d = s.f(x); return s.metin ? { t: d || '' } : { v: d, d: 0 }; });
+    const hucre = (x) => sut.map((s) => { const d = s.f(x); return s.metin ? { t: d || '' } : { v: d, d: 0, tl: !!s.tl }; });
     const satirlar = oc.satirlar.map((s) => ({ ad: s.ted, h: hucre(Object.assign({ durum: (h.odemeDurum(ay, h.odemeAnahtar('cng', s.ted, 0)) || {}).odendi ? '✔ Ödendi' : 'Bekliyor' }, s)) }));
     const top = { donem: oc.toplam.donem, revize: oc.toplam.revize, toplam: oc.toplam.toplam, sm3: u.sum(oc.satirlar, (x) => x.sm3), hizmet: u.sum(oc.satirlar, (x) => x.hizmet), cari: '', durum: '' };
     satirlar.push({ ad: 'Toplam', tur: 'genel', h: hucre(top) });
@@ -181,7 +181,7 @@
   ozet.toplamModel = function (ay, secili) {
     const h = GT.h, v = odemeVerisi(ay), oc = h.odemeCng(ay);
     const sut = toplamSutunlari(ay).filter((s) => s.temel || secili.includes(s.id));
-    const hucre = (x) => sut.map((s) => ({ v: s.f(x), d: 0 }));
+    const hucre = (x) => sut.map((s) => ({ v: s.f(x), d: 0, tl: true }));
     const satirlar = v.gruplar.map((g) => ({ ad: `Botaş · ${g.ad}`, h: hucre({ B: g.toplam.B, G: g.toplam.G, J: g.toplam.J, tk: g.toplam.Jtk }) }));
     satirlar.push({ ad: 'Botaş toplamı', tur: 'grup', h: hucre({ B: v.genel.B, G: v.genel.G, J: v.genel.J, tk: v.genel.Jtk }) });
     satirlar.push({ ad: 'LNG / CNG', h: hucre({ B: oc.toplam.donem, G: oc.toplam.revize, J: oc.toplam.toplam, tk: null }) });
@@ -202,23 +202,27 @@
   // =====================================================================
   const hucreYazi = (c, ondalik) => (c.t !== undefined ? c.t : c.v === null || c.v === undefined ? '' : c.yuzde ? u.fmtYuzde(c.v, 1) : u.fmt(c.v, ondalik === undefined ? c.d || 0 : ondalik));
   const tutarYazi = (v, d) => (typeof v === 'number' ? u.fmt(v, d || 0) : '');
+  // v37 (kullanıcı istedi): telefonda TL tutarları milyon (ondalık verilmemiş tutar = TL; Sm3 tutarlarında d verilir)
+  const ekranTutar = (v, d) => (d === undefined && u.tel() && typeof v === 'number' ? u.fmtMn(v) : tutarYazi(v, d));
+  const ekranHucre = (c) => (c.tl && u.tel() && typeof c.v === 'number' ? u.fmtMn(c.v) : hucreYazi(c));
   function kose(k, sinif) {
     if (!k) return '<div></div>';
-    return `<div class="oz-kose ${sinif}"><div class="et">${u.esc(k.et)}</div><div class="deger">${tutarYazi(k.deger, k.d)}</div>${k.alt ? `<div class="alt">${u.esc(k.alt)}</div>` : ''}${(k.satirlar || []).map(([a, b]) => `<div class="satir"><span>${u.esc(a)}</span><b>${tutarYazi(b)}</b></div>`).join('')}</div>`;
+    return `<div class="oz-kose ${sinif}"><div class="et">${u.esc(k.et)}${k.d === undefined && u.tel() ? ' <small>mn TL</small>' : ''}</div><div class="deger">${ekranTutar(k.deger, k.d)}</div>${k.alt ? `<div class="alt">${u.esc(k.alt)}</div>` : ''}${(k.satirlar || []).map(([a, b]) => `<div class="satir"><span>${u.esc(a)}</span><b>${ekranTutar(b)}</b></div>`).join('')}</div>`;
   }
   function htmlCiz(m) {
     const o = m.ust.orta;
     let h = `<div class="oz-ust">${kose(m.ust.sol, 'sol')}
-      <div class="oz-orta"><div class="et">${u.esc(o.et)}</div><div class="deger">${tutarYazi(o.deger, o.d)}${o.birim ? ` <small>${o.birim}</small>` : ' <small>TL</small>'}</div>
-        <div class="cipler">${(o.cipler || []).map((c) => `<span class="cip"><span>${u.esc(c.et)}${c.alt ? ` <i>${u.esc(c.alt)}</i>` : ''}</span><b>${tutarYazi(c.deger, c.d)}</b></span>`).join('')}</div></div>
+      <div class="oz-orta"><div class="et">${u.esc(o.et)}</div><div class="deger">${ekranTutar(o.deger, o.d)}${o.birim ? ` <small>${o.birim}</small>` : ` <small>${u.tlEk()}</small>`}</div>
+        <div class="cipler">${(o.cipler || []).map((c) => `<span class="cip"><span>${u.esc(c.et)}${c.alt ? ` <i>${u.esc(c.alt)}</i>` : ''}</span><b>${ekranTutar(c.deger, c.d)}</b></span>`).join('')}</div></div>
       ${kose(m.ust.sag, 'sag')}</div>`;
-    h += `<div class="oz-tablo-sar"><table class="oz-tablo"><thead><tr><th class="ay">${u.esc(m.ayEtiket)}</th><th class="baslik" colspan="${m.sutunlar.length}">${u.esc(m.baslik)}</th></tr>
+    const mnVar = u.tel() && m.satirlar.some((r) => r.h.some((c) => c.tl));
+    h += `<div class="oz-tablo-sar"><table class="oz-tablo"><thead><tr><th class="ay">${u.esc(m.ayEtiket)}</th><th class="baslik" colspan="${m.sutunlar.length}">${u.esc(m.baslik)}${mnVar ? ' <small class="mn-et">mn TL</small>' : ''}</th></tr>
       <tr><th class="ilk">${u.esc(m.ilkSutun)}</th>${m.sutunlar.map((s) => `<th>${u.esc(s.b)}${s.alt ? `<span>${u.esc(s.alt)}</span>` : ''}</th>`).join('')}</tr></thead><tbody>`;
     // v29 (kullanıcı istedi): şirket / tedarikçi adına tıklanınca yalnız o şirketin / tedarikçinin ayrıntı penceresi açılır
     const tikla = ['odeme', 'sm3', 'cng'].includes(m.anahtar) && !!GT.odemeDetay;
     for (const r of m.satirlar) {
       const tk = tikla && !r.tur;
-      h += `<tr class="${r.tur || ''}"><th class="ilk${tk ? ' tik' : ''}"${tk ? ` data-i="satir" data-ad="${u.esc(r.ad)}" tabindex="0" role="button" title="${u.esc(r.ad)}: ayrıntı"` : ''}${r.renk ? ` style="--renk:${r.renk}"` : ''}>${r.renk ? '<i class="renk-nokta"></i>' : ''}${u.esc(r.ad)}</th>${r.h.map((c) => `<td class="${typeof c.v === 'number' && c.v < -0.004 ? 'neg' : ''} ${c.t !== undefined ? 'metin' : ''}">${u.esc(hucreYazi(c))}</td>`).join('')}</tr>`;
+      h += `<tr class="${r.tur || ''}"><th class="ilk${tk ? ' tik' : ''}"${tk ? ` data-i="satir" data-ad="${u.esc(r.ad)}" tabindex="0" role="button" title="${u.esc(r.ad)}: ayrıntı"` : ''}${r.renk ? ` style="--renk:${r.renk}"` : ''}>${r.renk ? '<i class="renk-nokta"></i>' : ''}${u.esc(r.ad)}</th>${r.h.map((c) => `<td class="${typeof c.v === 'number' && c.v < -0.004 ? 'neg' : ''} ${c.t !== undefined ? 'metin' : ''}"${typeof c.v === 'number' ? ` data-v="${c.v}"` : ''}>${u.esc(ekranHucre(c))}</td>`).join('')}</tr>`;
     }
     return h + '</tbody></table></div>';
   }
