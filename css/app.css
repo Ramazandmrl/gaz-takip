@@ -2924,3 +2924,47 @@ table.grid.iki-sutun tr.yalniz-rev td.sabit { font-style: normal; color: var(--s
   table.grid.iki-sutun th:not(.sabit), table.grid.iki-sutun td:not(.sabit) { width: 100px; max-width: 100px; }
   table.grid.iki-sutun input.gi { width: 100%; min-width: 0; font-size: 12px; }
 }
+/* v36 (kullanıcı istedi): kilit düğmeleri durumu gösterir — "🔒 Kilitli" (kapalı, giriş yok) / "🔓 Açık" (veri girişine açık); tıklanınca değişir */
+.kilit-dugmeler { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: none; }
+.btn.kilit-dugme { font-weight: 700; }
+.btn.kilit-dugme > span[aria-hidden] { margin-right: 2px; }
+.btn.kilit-dugme:not(.acik) { background: #e6e0d3; border-color: #a39a88; color: #3d362e; }
+.btn.kilit-dugme.acik { background: #dcefe0; border-color: #2e7d4a; color: #1f6b3a; }
+.kilit-serit .btn.kilit-dugme:not(.acik) { background: var(--lacivert); border-color: var(--lacivert); color: #fff; }
+.kilit-serit .btn.kilit-dugme.acik { background: #dcefe0; border-color: #2e7d4a; color: #1f6b3a; }
+.kilit-serit .btn.all-data-btn { background: var(--kagit-acik); border-color: var(--cizgi); color: var(--yazi); }
+.kilit-serit .btn.all-data-btn:hover { background: #efe7d6; }
+table.grid thead th .sut-kilit { gap: 3px; padding: 0 6px; font-size: 11px; font-weight: 700; }
+table.grid thead th .sut-kilit.kapali { font-size: 11px; }
+/* v36 (kullanıcı istedi): şirket ekranında Kaydet / Geri al şeridi ve kaydedilmemiş değişikliklerin listesi (önceki → şimdiki) */
+.taslak-serit { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--kagit-acik, #fbf7ee); }
+.taslak-serit .ts-ust { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.taslak-serit .ts-durum { font-size: 13px; color: var(--soluk); margin-right: 4px; }
+.taslak-serit .bosluk { flex: 1; }
+.taslak-serit.var { border-color: #e0a23a; border-left: 4px solid var(--turuncu); background: #fff6e2; }
+.taslak-serit.var .ts-durum { color: #5e3a00; }
+.taslak-serit .ts-liste { margin-top: 6px; font-size: 12.5px; }
+.taslak-serit .ts-liste > summary { cursor: pointer; font-weight: 600; }
+.taslak-serit .ts-liste ul { margin: 4px 0 0; padding-left: 18px; max-height: 170px; overflow: auto; }
+.taslak-serit .ts-liste li { margin: 2px 0; }
+.taslak-serit .ts-eski { color: #6e6556; }
+.sirket-hap .ts-im { font-size: 11px; margin-left: 1px; color: var(--turuncu); }
+.sirket-hap.secili .ts-im { color: #fff; }
+.sirket-hap.taslakli:not(.secili) { border-style: dashed; border-color: #e0a23a; }
+/* Sm3 sütunlarının yanında boşluk + iki TL sütunu (matrah, KDV hariç); ✎ = elle matrah */
+.kart.veri-kart .tablo-kap { max-width: 1120px; }
+table.grid.iki-sutun th.ara-bosluk, table.grid.iki-sutun td.ara-bosluk { min-width: 14px !important; width: 14px; padding: 0; background: transparent !important; border-top-color: transparent; border-bottom-color: transparent; }
+table.grid.iki-sutun td.elle-tl::after { content: ' ✎'; color: var(--turuncu); font-size: 11px; }
+.ozet-kart .et small { font-weight: 400; font-size: .85em; opacity: .8; }
+/* Excel verisine döndür penceresi */
+.excel-don .grid-sar { max-height: 55vh; overflow: auto; }
+.excel-don-tablo th, .excel-don-tablo td { padding: 4px 8px; white-space: nowrap; }
+.excel-don-tablo tr.pasif td { opacity: .55; }
+@media (max-width: 820px) {
+  /* telefonda Sm3 sütunları ekrana sığar; TL sütunları için yana kaydırılır (kademe adı sabit kalır) */
+  table.grid.iki-sutun th.ara-bosluk, table.grid.iki-sutun td.ara-bosluk { width: 6px; max-width: 6px; min-width: 6px !important; }
+  /* 6 sütunla kademe adı tek harfe sıkışıyordu: ad sütunu en az 108 px (yana kayarken solda sabit), rakam sütunları en az 96 px */
+  table.grid.iki-sutun th.sabit, table.grid.iki-sutun td.sabit { min-width: 108px !important; width: 108px; max-width: 108px; overflow-wrap: break-word; }
+  table.grid.iki-sutun th:not(.sabit):not(.ara-bosluk), table.grid.iki-sutun td:not(.sabit):not(.ara-bosluk) { min-width: 96px !important; }
+  .taslak-serit .bosluk { flex-basis: 100%; height: 0; }
+}
