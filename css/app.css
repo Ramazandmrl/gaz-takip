@@ -2553,3 +2553,151 @@ table.grid td.sabit.tik:hover, table.grid td.sabit.tik:focus-visible { text-deco
   .ana-bolum .ana-ust > .oc-sira, .ana-bolum .kutular, .ana-bolum .kutular.uc { grid-template-columns: minmax(0, 1fr); }
   .oc-sira > .odeme-cerceve, .oc-sira > .yil-cerceve, .kutular > .kutu { grid-column: auto; }
 }
+
+/* =====================================================================
+   v31 (kullanıcı istedi: "ana sayfada kutular hâlâ net okunmuyor, yazı tipi boyutunu 2 tık artır"): ana sayfadaki kutu,
+   çerçeve ve hızlı bilgi yazıları 2 px büyük. Çerçevelerin büyük tutarı ve ay adı (hero) ile simgeler (⠿, ›, 000) aynı kalır
+   ===================================================================== */
+/* çerçeveler (Ödenecek, Yıl toplamı) */
+#icerik[data-sayfa="panel"] .ana-ust .ust-et { font-size: 16px; }
+#icerik[data-sayfa="panel"] .ana-ust .hero-not, #icerik[data-sayfa="panel"] .ana-ust .hero-not :is(.artis, .azalis) { font-size: 16px; }
+#icerik[data-sayfa="panel"] .ana-ust .oc-taksit .os-tarih, #icerik[data-sayfa="panel"] .ana-ust .oc-taksit .os.lng .os-tarih { font-size: 15.5px; }
+#icerik[data-sayfa="panel"] .ana-ust .oc-taksit .os-alt, #icerik[data-sayfa="panel"] .ana-ust .os-tk-ad, #icerik[data-sayfa="panel"] .ana-ust .os-tk-t, #icerik[data-sayfa="panel"] .ana-ust .os-oran { font-size: 15px; }
+#icerik[data-sayfa="panel"] .ana-ust .oc-taksit .os-tutar { font-size: clamp(17px, 1.45vw, 20px); }
+#icerik[data-sayfa="panel"] .ana-ust .oc-taksit .os-tutar small { font-size: 14.5px; }
+#icerik[data-sayfa="panel"] .oc-ipucu, #icerik[data-sayfa="panel"] .ku-ipucu { font-size: 14px; }
+/* birim rozetleri (TL / Sm3) */
+#icerik[data-sayfa="panel"] .ana-duzen .birim-rozet { line-height: 21px; }
+#icerik[data-sayfa="panel"] .ana-duzen .birim-rozet > b { font-size: 13px; }
+#icerik[data-sayfa="panel"] .ana-duzen .birim-rozet > span { font-size: 12.5px; }
+/* kutular: 1. bölüm (Botaş, LNG / CNG, kademe) ve ortak */
+#icerik[data-sayfa="panel"] .kutular .ku-bas h3 { font-size: 16.5px; min-width: min-content; } /* uzun kelime ("KADEMELERE") yanındaki düğmenin altına taşmasın */
+/* büyük başlıkta yer kalsın: Sm3 / TL seçimi ikinci satırda, birim rozetinin yanında */
+#icerik[data-sayfa="panel"] .kutular .ku-bas:has(> .ku-olcu)::after { content: ""; order: 9; flex: 0 0 100%; height: 0; }
+#icerik[data-sayfa="panel"] .kutular .ku-bas:has(> .ku-olcu) > .ku-birim { flex: 1 1 auto; }
+#icerik[data-sayfa="panel"] .kutular .ku-bas > .ku-olcu { order: 11; }
+#icerik[data-sayfa="panel"] .kutular .ku-alt { font-size: 14.5px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo th, #icerik[data-sayfa="panel"] .kutular .ku-tablo td { font-size: 14.5px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo tr.genel th, #icerik[data-sayfa="panel"] .kutular .ku-tablo tr.genel td { font-size: 15px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo thead th { font-size: 14px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo thead th small { font-size: 12.5px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo tbody th { font-size: 15.5px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo tbody th small { font-size: 13.5px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo .dg { font-size: 12.5px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo td.ku-dg { font-size: 14px; }
+#icerik[data-sayfa="panel"] .kutular th small.bk { font-size: 11.5px; line-height: 18px; }
+#icerik[data-sayfa="panel"] .kutular .ku-olcu button { font-size: 13px; line-height: 20px; }
+#icerik[data-sayfa="panel"] .kutular .ku-buyuk { font-size: 25px; }
+#icerik[data-sayfa="panel"] .kutular .ku-bos { font-size: 14px; }
+/* kutular: 2. bölüm (trend, TÜFE, tedarikçiler, hizmet bedelleri) zaten büyüktü; o da 2 px */
+#icerik[data-sayfa="panel"] :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-alt { font-size: 15.5px; }
+#icerik[data-sayfa="panel"] :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-ipucu, #icerik[data-sayfa="panel"] :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-alt-ipucu { font-size: 14.5px; }
+#icerik[data-sayfa="panel"] .kutular :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-tablo thead th { font-size: 14.5px; }
+#icerik[data-sayfa="panel"] .kutular .k-ted .ku-tablo thead th { font-size: 13.5px; }
+#icerik[data-sayfa="panel"] .kutular :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-tablo tbody td { font-size: 17px; }
+#icerik[data-sayfa="panel"] .kutular :is(.k-ted, .k-hizmet) .ku-tablo tbody td { font-size: 16.5px; }
+#icerik[data-sayfa="panel"] .kutular :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-tablo tbody th { font-size: 17.5px; }
+#icerik[data-sayfa="panel"] .kutular :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-tablo tbody th small { font-size: 14px; }
+#icerik[data-sayfa="panel"] .kutular .k-ted .ku-tablo td small { font-size: 13px; }
+#icerik[data-sayfa="panel"] .kutular .k-ted .ku-tablo tr.gaz-bas th { font-size: 16px; }
+#icerik[data-sayfa="panel"] .kutular .k-ted .ku-tablo tr.gaz-bas th small { font-size: 14.5px; }
+#icerik[data-sayfa="panel"] .kutular .k-ted .td-gaz { font-size: 12px; line-height: 19px; }
+#icerik[data-sayfa="panel"] .kutular :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-tablo .dg { font-size: 14px; }
+#icerik[data-sayfa="panel"] .kutular :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-tablo td.ku-dg { font-size: 16px; }
+#icerik[data-sayfa="panel"] .kutular .k-tufe .ku-tufe2 .kt-et { font-size: 16px; }
+#icerik[data-sayfa="panel"] .kutular .k-tufe .ku-tufe2 .kt-d { font-size: 22px; }
+@media (max-width: 600px) { /* telefonda hizmet bedelleri tablosu (4 sütun) kutuya sığsın */
+  #icerik[data-sayfa="panel"] .kutular .k-hizmet .ku-tablo tbody td { font-size: 15px; }
+  #icerik[data-sayfa="panel"] .kutular .k-hizmet .ku-tablo tbody th { font-size: 15.5px; }
+}
+/* hızlı bilgi (sağdaki şerit) */
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-deger { font-size: 18.5px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-oge.sik .hb-deger { font-size: 17.5px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-oge.sade .hb-deger { font-size: 26px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-ad { font-size: 16px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-oge.top .hb-ad { font-size: 14px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-ad small, #icerik[data-sayfa="panel"] .hizli-bilgi .hb-not, #icerik[data-sayfa="panel"] .hizli-bilgi .hb-not :is(.artis, .azalis, .soluk) { font-size: 13.5px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-oge .os-oran { font-size: 13px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-b { font-size: 11.5px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-grup { font-size: 14.5px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-ipucu, #icerik[data-sayfa="panel"] .hizli-bilgi .hb-bos { font-size: 13px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi.ray > .hb-bas > .hb-bas-ad { font-size: 15.5px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-bas span.hb-bas-ay { font-size: 13px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-bas .hb-isaret { font-size: 12.5px; }
+/* v31: ana sayfa başlığının yanında program sürümü */
+.surum-rozet { display: inline-block; margin-left: 10px; padding: 1px 8px; border: 1.5px solid var(--yazi); border-radius: 4px; font-family: var(--f-daktilo); font-size: 12.5px; font-weight: 700; line-height: 20px; letter-spacing: .02em; text-transform: none; color: #3d362e; background: var(--kagit-acik); vertical-align: middle; white-space: nowrap; }
+/* v31 (kullanıcı istedi): Ödemeler'de her kutu tıklanınca pencere açılır; üzerine gelince bordo çerçeve belirir */
+#icerik[data-sayfa="odemeler"] .od-sira > .od-acilir { cursor: pointer; }
+#icerik[data-sayfa="odemeler"] .od-sira > .od-acilir :is(input, label, button, select, [data-detay]) { cursor: pointer; }
+#icerik[data-sayfa="odemeler"] .od-sira > .od-acilir:hover > :not(.tasi-btn):not(.boyut-btn):not(.tasi-yer) { box-shadow: 0 0 0 2px rgba(125, 26, 42, .45), 3px 3px 0 rgba(26, 23, 20, .12); }
+#icerik[data-sayfa="odemeler"] .od-sira > .od-acilir:focus-visible { outline: 3px solid #7d1a2a; outline-offset: 3px; }
+#icerik[data-sayfa="odemeler"] .od-ff-sec { margin-right: 6px; }
+
+/* v31 (kullanıcı istedi): yeni ayda girilmeyen birim fiyatlar için sayfalarda gezen hatırlatma (js/hatirlat.js) */
+.hatirlat {
+  position: fixed; right: calc(16px + var(--sa-sag)); bottom: 16px; z-index: 90; width: 340px; max-width: calc(100vw - 32px);
+  max-height: min(560px, calc(100vh - var(--ust) - 60px)); display: flex; flex-direction: column;
+  background: var(--kagit-acik); color: var(--yazi); border: 1px solid var(--lacivert); border-top: 4px solid var(--turuncu);
+  border-radius: var(--r); box-shadow: 4px 4px 0 rgba(26, 23, 20, .18), 0 10px 28px rgba(26, 23, 20, .18); font-size: 14px;
+}
+.hatirlat[hidden] { display: none; }
+.hatirlat.tamam { border-top-color: var(--yesil); }
+.hatirlat .ht-bas { display: flex; align-items: center; gap: 8px; padding: 10px 8px 8px 12px; border-bottom: 1px dashed var(--cizgi); }
+.hatirlat .ht-ik { font-size: 18px; line-height: 1; }
+.hatirlat .ht-baslik { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.hatirlat .ht-baslik b { font-family: var(--f-baslik); font-size: 15px; letter-spacing: .02em; text-transform: uppercase; }
+.hatirlat .ht-baslik small { color: var(--soluk); font-size: 12.5px; }
+.hatirlat .ht-btn { flex: none; width: 32px; height: 32px; border: 1px solid var(--cizgi); border-radius: 4px; background: var(--kart); color: var(--yazi); font-size: 16px; line-height: 1; cursor: pointer; }
+.hatirlat .ht-btn:hover { background: var(--lacivert-acik); }
+.hatirlat .ht-sayac { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+.hatirlat .ht-sayi { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 64px; padding: 4px 8px; border: 2px solid var(--turuncu); border-radius: 6px; color: var(--turuncu); line-height: 1.05; }
+.hatirlat.tamam .ht-sayi { border-color: var(--yesil); color: var(--yesil); }
+.hatirlat .ht-sayi b { font-family: var(--f-baslik); font-size: 28px; font-variant-numeric: tabular-nums; }
+.hatirlat .ht-sayi span { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+.hatirlat .ht-sayi.azaldi b, .hatirlat .ht-hap b.azaldi { animation: htAzaldi .7s ease-out; }
+@keyframes htAzaldi { 0% { transform: scale(1.45); color: var(--yesil); } 100% { transform: scale(1); } }
+.hatirlat .ht-ilerleme { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.hatirlat .ht-cubuk { height: 10px; border-radius: 5px; background: var(--pasif); overflow: hidden; border: 1px solid var(--cizgi); }
+.hatirlat .ht-cubuk i { display: block; height: 100%; background: var(--yesil); transition: width .4s ease; }
+.hatirlat .ht-ilerleme small { font-size: 13px; color: var(--soluk); }
+.hatirlat .ht-ilerleme small b { color: var(--yazi); }
+.hatirlat .ht-govde { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 1px dashed var(--cizgi); }
+.hatirlat .ht-liste { list-style: none; margin: 0; padding: 0 8px 4px; }
+.hatirlat .ht-liste ul { list-style: none; margin: 0 0 6px; padding: 0; }
+.hatirlat .ht-grup-bas { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 8px; padding: 7px 6px 4px; border: 0; background: none; cursor: pointer; text-align: left; color: var(--yazi); font-weight: 700; font-size: 13.5px; text-transform: uppercase; letter-spacing: .03em; }
+.hatirlat .ht-grup-bas small { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--turuncu); font-size: 12.5px; white-space: nowrap; }
+.hatirlat .ht-grup.bitti .ht-grup-bas small { color: var(--yesil); }
+.hatirlat .ht-grup-bas:hover span { text-decoration: underline; }
+.hatirlat .ht-oge { display: flex; width: 100%; align-items: center; gap: 8px; padding: 7px 8px; margin: 2px 0; border: 1px solid var(--cizgi); border-left: 3px solid var(--turuncu); border-radius: 4px; background: var(--kart); cursor: pointer; text-align: left; color: var(--yazi); font-size: 14px; }
+.hatirlat .ht-oge:hover, .hatirlat .ht-oge:focus-visible { background: var(--exk-acik); border-color: var(--turuncu); }
+.hatirlat .ht-ad { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; overflow-wrap: anywhere; }
+.hatirlat .ht-ad small { color: var(--soluk); font-size: 12px; }
+.hatirlat .ht-ok { flex: none; font-size: 20px; line-height: 1; color: var(--turuncu); }
+.hatirlat .ht-ipucu { margin: 0; padding: 8px 12px 10px; border-top: 1px dashed var(--cizgi); font-size: 12.5px; color: var(--soluk); line-height: 1.4; }
+.hatirlat .ht-ipucu b { color: var(--yazi); font-weight: 600; }
+.hatirlat .ht-tamam-yazi { margin: 0; padding: 0 12px 6px; font-size: 14px; }
+.hatirlat .ht-alt { display: flex; justify-content: flex-end; padding: 4px 12px 12px; }
+.hatirlat :is(button):focus-visible { outline: 2px solid var(--turuncu); outline-offset: 2px; }
+/* küçültülmüş: tek satırlık hap */
+.hatirlat.kucuk { width: auto; max-width: calc(100vw - 32px); border-top-width: 1px; border-left: 4px solid var(--turuncu); }
+.hatirlat.kucuk.tamam { border-left-color: var(--yesil); }
+.hatirlat .ht-hap { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 10px; border: 0; background: none; cursor: pointer; color: var(--yazi); text-align: left; font-size: 14px; }
+.hatirlat .ht-hap-y { display: flex; flex-direction: column; line-height: 1.2; }
+.hatirlat .ht-hap-y b { font-family: var(--f-baslik); font-size: 17px; color: var(--turuncu); display: inline-block; }
+.hatirlat.tamam .ht-hap-y b { color: var(--yesil); }
+.hatirlat .ht-hap-y small { font-size: 12px; color: var(--soluk); }
+.hatirlat .ht-halka { flex: none; width: 30px; height: 30px; border-radius: 50%; background: conic-gradient(var(--yesil) var(--o), var(--pasif) 0); -webkit-mask: radial-gradient(circle, transparent 9px, #000 10px); mask: radial-gradient(circle, transparent 9px, #000 10px); }
+/* gidilen satır bir süre vurgulanır */
+tr.ht-vurgu > td { animation: htVurgu 3s ease-out; }
+@keyframes htVurgu { 0%, 55% { background: #f6e3a8; box-shadow: inset 0 2px 0 var(--sari), inset 0 -2px 0 var(--sari); } 100% { background: inherit; box-shadow: none; } }
+/* hatırlatma açıkken bildirimler üstünde, sayfa sonu altında kalmasın */
+body.hatirlat-var #toastlar { bottom: calc(var(--ht-h, 0px) + 28px); }
+body.hatirlat-var main::after { content: ""; display: block; height: calc(var(--ht-h, 0px) + 12px); }
+@media (max-width: 820px) {
+  .hatirlat { left: calc(10px + var(--sa-sol)); right: calc(10px + var(--sa-sag)); bottom: calc(70px + env(safe-area-inset-bottom)); width: auto; max-width: none; max-height: calc(100vh - var(--ust) - var(--durum) - 150px); }
+  .hatirlat.kucuk { left: auto; }
+  .hatirlat .ht-oge { padding: 9px 8px; }
+  body.hatirlat-var #toastlar { bottom: calc(var(--ht-h, 0px) + 82px + env(safe-area-inset-bottom)); }
+}
+@media print { .hatirlat { display: none !important; } body.hatirlat-var main::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hatirlat .ht-cubuk i { transition: none; } .hatirlat .ht-sayi.azaldi b, .hatirlat .ht-hap b.azaldi, tr.ht-vurgu > td { animation: none; } }
