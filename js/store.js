@@ -94,6 +94,15 @@
       if (onceStr !== undefined && yeniStr0 === onceStr) return; // gerçekte değişiklik yok
       const once = onceStr === undefined ? undefined : JSON.parse(onceStr);
       const farklar = GT.fark ? GT.fark.bul(once, data) : [];
+      // v37 (kullanıcı istedi): telefonda yalnız görüntüleme — değişiklik kaydedilmez, son hâline döndürülür
+      if (!store.serbest && onceStr !== undefined && GT.app && GT.app.salt) {
+        veriKoy(path, once);
+        if (path === ANA) anaTamamla(once);
+        if (GT.h) GT.h.temizle();
+        u.toast('📱 Telefonda yalnız görüntüleme: değişiklik kaydedilmedi. Giriş masaüstü programdan yapılır.', 'hata');
+        GT.emit('yenidenCiz');
+        return;
+      }
       // kilitli ay/alan koruması: izinsiz değişiklik son kaydedilen hâline döndürülür
       if (!store.serbest && onceStr !== undefined && GT.app && GT.app.kilitIhlali) {
         const ihlal = GT.app.kilitIhlali(path, farklar);
