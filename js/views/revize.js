@@ -84,7 +84,7 @@
       baslik: mevcut ? 'Revize kaydını düzenle' : 'Yeni revize kaydı', icerik: ic,
       acilinca: (c) => { bilgi(); c.addEventListener('input', bilgi); },
       butonlar: [{ yazi: 'Vazgeç', deger: null }, {
-        yazi: 'Kaydet', tip: 'ana',
+        yazi: '💾 Kaydet', tip: 'ana',
         dogrula: (c) => {
           const f = (n) => c.querySelector(`[name=${n}]`).value;
           if (!f('sirket') || !f('ted')) { u.toast('Şirket ve tedarikçi seçin', 'hata'); return false; }
@@ -262,9 +262,9 @@
       const app = GT.app, dr = durum(ay);
       const liste = filtrele(dr);
       app.baslik(kap, 'Revize kayıtları', 'Önceki dönemlere ait miktar ve tutar düzeltmeleri · fark = düzeltilen − giden', [
-        { yazi: '＋ Kayıt ekle', tip: 'ana', tik: () => kayitFormu(ay) },
-        { yazi: '📋 Excel\'den toplu ekle', tik: () => topluYapistir(dr.mDonem || ay) },
-        { yazi: '⚙ Görünenlere toplu işlem', tik: () => topluIslem(filtrele(dr)) },
+        { duzen: true, yazi: '＋ Kayıt ekle', tip: 'ana', tik: () => kayitFormu(ay) },
+        { duzen: true, yazi: '📋 Excel\'den toplu ekle', tik: () => topluYapistir(dr.mDonem || ay) },
+        { duzen: true, yazi: '⚙ Görünenlere toplu işlem', tik: () => topluIslem(filtrele(dr)) },
         { yazi: '🧾 Enerya–Botaş ödeme tablosu', tik: () => odemeTablosu(dr.mDonem || ay) },
         { yazi: '⬇ Excel', tik: () => excel(filtrele(dr)) },
       ]);
