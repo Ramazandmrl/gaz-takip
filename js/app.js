@@ -6,7 +6,7 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 36;
+  GT.SURUM = 38;
 
   const MENU = [
     { ad: 'panel', yazi: 'Ana Sayfa', ik: '🏠', mobil: true },
@@ -36,6 +36,19 @@
     kilit: false, // çizilen sayfa kilitli ayda mı
     acik: new Set(), // bu oturumda yetkiliyle düzenlemeye açılan geçmiş aylar
   });
+  // ---- v37 (kullanıcı istedi): telefonda yalnız görüntüleme, tutarlar milyon TL, sade ve okunaklı yazı ----
+  // Telefon = dokunmatik ekran ve kısa kenarı ≤ 600 px (yan çevrilince de telefon sayılır). Deneme için localStorage
+  // 'gt.telefon' = '1' (telefon say) / '0' (sayma). Ayarlar'daki "Telefonda düzenlemeye izin ver" ('gt.telDuzen' = '1')
+  // işaretliyse telefonda da giriş yapılabilir.
+  app.telefon = (() => {
+    const z = localStorage.getItem('gt.telefon');
+    if (z === '1' || z === '0') return z === '1';
+    const dokunmatik = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
+    return dokunmatik && Math.min(screen.width || 9999, screen.height || 9999) <= 600;
+  })();
+  app.salt = app.telefon && localStorage.getItem('gt.telDuzen') !== '1';
+  document.documentElement.classList.toggle('tel', app.telefon);
+  document.documentElement.classList.toggle('tel-salt', app.salt);
 
   // ---------------- kullanıcı / giriş / yetki ----------------
   const pinOzet = (ad, pin) => u.sha256('gaz-takip|' + u.trLower(ad) + '|' + String(pin).trim());
@@ -133,6 +146,7 @@
   app.kilitAc = async function (ay) {
     if (!(await app.yetkiIste(`${u.ayAd(ay)} düzenlemeye açılsın mı`))) return false;
     app.acik.add(ay);
+    GT.emit('ayAcildi', ay); // v38: Botaş kapanmış ayın hâlini son kaydedilen olarak saklar
     GT.store.kayitNotu(GT.store.donemYolu(ay), `🔓 Düzenlemeye açıldı`);
     u.toast(`${u.ayAd(ay)} düzenlemeye açıldı (🔓 Açık). İşiniz bitince "🔓 Açık" düğmesine tıklayıp tekrar kilitleyin.`, 'ok');
     app.ciz();
@@ -344,6 +358,8 @@
     const a = d.querySelector('.araclar');
     (araclar || []).forEach((b) => {
       if (!b) return;
+      // v37: telefonda (yalnız görüntüleme) veri değiştiren düğmeler (kilit: true ya da duzen: true) gösterilmez
+      if (app.salt && (b.kilit || b.duzen)) return;
       const btn = document.createElement('button');
       btn.className = 'btn ' + (b.tip || '');
       btn.innerHTML = b.html || u.esc(b.yazi);
@@ -353,7 +369,7 @@
       a.appendChild(btn);
     });
     kap.appendChild(d);
-    kilitSeridi(kap);
+    if (!app.salt) kilitSeridi(kap); // telefonda ay kilidi şeridi yok (zaten giriş yapılmaz)
     return d;
   };
   app.git = function (sayfa) { location.hash = '#/' + sayfa; };
