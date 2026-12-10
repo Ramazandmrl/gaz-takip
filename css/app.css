@@ -1812,10 +1812,10 @@ html.tasima-var, html.tasima-var * { cursor: grabbing !important; -webkit-user-s
 .yil-cerceve .hero-tutar { font-size: clamp(30px, 3.3vw, 42px); }
 .yil-cerceve .oc-taksit .os-tutar { font-size: clamp(18px, 1.65vw, 23px); }
 .ku-ipucu, .oc-ipucu { padding-right: 16px; }
-/* yükseklik verilen kutu: içerik sığmazsa kutunun içinde kayar */
-.kutular > .kutu.boy-h { height: var(--h); }
-.kutular > .kutu.boy-h .ku-govde { min-height: 0; overflow: auto; }
-.oc-sira > .boy-h { height: var(--h); overflow: auto; }
+/* yükseklik verilen kutu (v33, kullanıcı istedi: yazılar küçülmesin): kayıtlı yükseklik en az yüksekliktir; içerik daha uzunsa
+   kutu içeriğe göre uzar (yazı küçülmez, kutunun içinde kaydırma çubuğu çıkmaz) */
+.kutular > .kutu.boy-h { min-height: var(--h); }
+.oc-sira > .boy-h { min-height: var(--h); }
 /* boyut tutamacı: sağ alt köşe */
 .boyut-btn { position: absolute; right: 1px; bottom: 1px; z-index: 2; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 0 0 7px 0; background: none; color: #8c8270; cursor: nwse-resize; touch-action: none; opacity: .6; -webkit-user-select: none; user-select: none; }
 .boyut-btn span { position: absolute; inset: 4px; background: linear-gradient(135deg, transparent 0 46%, currentColor 46% 54%, transparent 54% 64%, currentColor 64% 72%, transparent 72% 82%, currentColor 82% 90%, transparent 90%); }
@@ -2171,9 +2171,9 @@ table.takip-tablo td.tk-yok { text-align: center; color: #b3aa98; background: re
   .pn-secenek > .pn-grup.pn-alt1, .pn-secenek > .pn-grup.pn-alt2, .pn-secenek > .pn-grup.pn-alt3 { padding-left: 14px; }
   .pn-secenek > .pn-grup.pn-alt > .et { flex-basis: 100%; }
 }/* ---------- v29 Ödemeler (kullanıcı istedi) ---------- */
-/* kırmızılar bordoya kaydı (yalnız Ödemeler sayfası) */
-#icerik[data-sayfa="odemeler"] { --exk: #7d1a2a; --exk-koyu: #561020; --exk-acik: #f2e6e1; --exk-cizgi: #d9c0ba; --turuncu: #7d1a2a; --kirmizi: #8b1e2d; --artis: #8b1e2d; --kirmizi-acik: #f0dfda; }
-#icerik[data-sayfa="odemeler"] .ozet-kutu.vurgu { box-shadow: 0 8px 26px rgba(125, 26, 42, .16); }
+/* v33 (kullanıcı istedi): Ödemeler bordo / kırmızı tonlarından çıktı; renk Botaş alışları sayfasındaki mavi (Denizli) ailesinden koyu mavi */
+#icerik[data-sayfa="odemeler"], body:has(#icerik[data-sayfa="odemeler"]) :is(.modal-arka, .paylas-menu) { --exk: #1f5fa6; --exk-koyu: #15467e; --exk-acik: #e6eef8; --exk-cizgi: #bfd2e9; --turuncu: #1f5fa6; --kirmizi: #15467e; --artis: #15467e; --kirmizi-acik: #e2ecf7; }
+#icerik[data-sayfa="odemeler"] .ozet-kutu.vurgu { box-shadow: 0 8px 26px rgba(31, 95, 166, .16); }
 #icerik[data-sayfa="odemeler"] .oz-orta { box-shadow: 0 6px 16px rgba(86, 16, 32, .3); }
 #icerik[data-sayfa="odemeler"] .oz-kose .et { color: #6e1625; }
 #icerik[data-sayfa="odemeler"] .oz-sekme button { color: #5e1220; }
@@ -2181,10 +2181,10 @@ table.takip-tablo td.tk-yok { text-align: center; color: #b3aa98; background: re
 #icerik[data-sayfa="odemeler"] .oz-sekme button.aktif { color: #fff; }
 #icerik[data-sayfa="odemeler"] table.oz-tablo th, #icerik[data-sayfa="odemeler"] table.oz-tablo td { border-color: #e2cdc8; }
 #icerik[data-sayfa="odemeler"] table.oz-tablo tr.genel td, #icerik[data-sayfa="odemeler"] table.oz-tablo tr.genel th { border-top-color: #3d0a14; }
-#icerik[data-sayfa="odemeler"] table.oz-tablo td.neg { color: #8b1e2d; }
+#icerik[data-sayfa="odemeler"] table.oz-tablo td.neg { color: #15467e; }
 #icerik[data-sayfa="odemeler"] table.oz-tablo tbody tr:not(.grup):not(.genel):hover td { background: #f3e7e3; }
-#icerik[data-sayfa="odemeler"] table.grid thead th.vurgu-th { background: #f0dfdb; color: #561020; }
-#icerik[data-sayfa="odemeler"] .boyut-btn:hover, #icerik[data-sayfa="odemeler"] .boyut-btn:focus-visible { background: rgba(125, 26, 42, .1); }
+#icerik[data-sayfa="odemeler"] table.grid thead th.vurgu-th { background: #e2ecf7; color: #15467e; }
+#icerik[data-sayfa="odemeler"] .boyut-btn:hover, #icerik[data-sayfa="odemeler"] .boyut-btn:focus-visible { background: rgba(31, 95, 166, .1); }
 /* şirket / tedarikçi adı tıklanınca ayrıntı */
 table.oz-tablo th.ilk.tik, table.grid td.sabit.tik { cursor: pointer; }
 table.oz-tablo th.ilk.tik:hover, table.oz-tablo th.ilk.tik:focus-visible { text-decoration: underline; text-underline-offset: 3px; outline: none; }
@@ -2192,7 +2192,7 @@ table.grid td.sabit.tik:hover, table.grid td.sabit.tik:focus-visible { text-deco
 /* düzen kilidi (yalnız Ödemeler): kilitliyken tutamaçlar gizli; açıkken kutular kesik çizgili */
 .od-duzen.duzen-kilitli .od-sira > [data-sk] > .tasi-btn, .od-duzen.duzen-kilitli .od-sira > [data-sk] > .boyut-btn { display: none; }
 .duzen-arac.kilitli-mod:not(.acik) .sira-ipucu, .duzen-arac.kilitli-mod:not(.acik) .duzen-geri, .duzen-arac.kilitli-mod:not(.acik) .duzen-sifirla { display: none; }
-.od-duzen:not(.duzen-kilitli) .od-sira > [data-sk] { outline: 1.5px dashed rgba(125, 26, 42, .5); outline-offset: 4px; border-radius: 10px; }
+.od-duzen:not(.duzen-kilitli) .od-sira > [data-sk] { outline: 1.5px dashed rgba(31, 95, 166, .5); outline-offset: 4px; border-radius: 10px; }
 .duzen-arac .duzen-geri:disabled { opacity: .45; cursor: default; }
 .duzen-arac .duzen-kilit { font-weight: 700; }
 /* hızlı bilgi Ödemeler'de de ana sayfadaki gibi */
@@ -2204,8 +2204,8 @@ table.grid td.sabit.tik:hover, table.grid td.sabit.tik:focus-visible { text-deco
 #icerik[data-sayfa="odemeler"] .hizli-bilgi .hb-grup { font-size: 12.5px; }
 /* ayrıntı pencereleri (şirket, tedarikçi, fiyat farkı) */
 .od-detay .tablo-kap + h4.pn-olay, .od-detay .ku-bos + h4.pn-olay, .od-detay .od-cipler + h4.pn-olay { margin-top: 18px; }
-.pn-tablo.od-dt td.neg { color: #8b1e2d; }
-.pn-tablo.od-dt tr.secili th, .pn-tablo.od-dt tr.secili td { background: rgba(125, 26, 42, .07); color: #561020; }
+.pn-tablo.od-dt td.neg { color: #15467e; }
+.pn-tablo.od-dt tr.secili th, .pn-tablo.od-dt tr.secili td { background: rgba(31, 95, 166, .07); color: #15467e; }
 .pn-tablo.od-dt td.artis { color: var(--artis); font-weight: 700; }
 .pn-tablo.od-dt td.azalis { color: var(--yesil); font-weight: 700; }
 .pn-tablo.od-dt td.soluk { color: var(--soluk); }
@@ -2217,19 +2217,19 @@ table.grid td.sabit.tik:hover, table.grid td.sabit.tik:focus-visible { text-deco
 .od-cip { display: inline-flex; flex-direction: column; gap: 1px; padding: 6px 12px; border: 1px solid rgba(26, 23, 20, .25); border-radius: 6px; background: var(--kagit-acik); min-width: 120px; }
 .od-cip small { font-family: var(--f-daktilo); font-size: 11px; color: var(--soluk); }
 .od-cip b { font-size: 15px; font-variant-numeric: tabular-nums; }
-.od-cip b.neg, .od-cip b[class="neg"] { color: #8b1e2d; }
-.od-cip.vurgu { background: #7d1a2a; border-color: #7d1a2a; color: #fff; }
+.od-cip b.neg, .od-cip b[class="neg"] { color: #15467e; }
+.od-cip.vurgu { background: #1f5fa6; border-color: #1f5fa6; color: #fff; }
 .od-cip.vurgu small { color: rgba(255, 255, 255, .8); }
 /* Fiyat farkı ödemeleri kutusu */
 .kart.od-ff { cursor: pointer; display: flex; flex-direction: column; }
-.kart.od-ff:hover { border-color: rgba(125, 26, 42, .55); }
-.kart.od-ff:focus-visible { outline: 2px solid #7d1a2a; outline-offset: 2px; }
+.kart.od-ff:hover { border-color: rgba(31, 95, 166, .55); }
+.kart.od-ff:focus-visible { outline: 2px solid #1f5fa6; outline-offset: 2px; }
 .ff-iki { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px 24px; flex: 1 1 auto; }
 .ff-bolum { min-width: 0; overflow-x: auto; }
 .ff-bolum .ku-tablo tbody th { min-width: 96px; }
-.ff-bolum h4 { font-family: var(--f-baslik); font-weight: 800; font-size: 12.5px; text-transform: uppercase; letter-spacing: .03em; margin: 0 0 3px; padding-bottom: 3px; border-bottom: 2px solid #7d1a2a; }
+.ff-bolum h4 { font-family: var(--f-baslik); font-weight: 800; font-size: 12.5px; text-transform: uppercase; letter-spacing: .03em; margin: 0 0 3px; padding-bottom: 3px; border-bottom: 2px solid #1f5fa6; }
 .ff-bolum .ku-tablo td { font-size: 12.5px; }
-.ff-bolum .ku-tablo td.neg { color: #8b1e2d; }
+.ff-bolum .ku-tablo td.neg { color: #15467e; }
 .ff-bolum .ku-tablo tbody tr[data-ff]:hover th, .ff-bolum .ku-tablo tbody tr[data-ff]:hover td { background: #efe7dd; }
 .kart.od-ff .ku-ipucu { margin-top: 8px; text-align: right; font-family: var(--f-daktilo); font-size: 12px; color: var(--soluk); }
 /* v30: Kayıt sayfasının amber rengi kaldırıldı (kullanıcı: olmamış, eski rengine dönsün) */
@@ -2420,16 +2420,16 @@ table.grid td.sabit.tik:hover, table.grid td.sabit.tik:focus-visible { text-deco
 @media (max-width: 640px) { .pn-secenek > .pn-grup.ted-sec > .et { flex-basis: 100%; } }
 
 /* Ödemeler (v30): toplam kutusunun altında ayırıcı çizgi; Botaş / LNG-CNG kutularının başlığı aynı yerde */
-.od-sira > [data-sk="od-toplam"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -10px; border-bottom: 2.5px solid #7d1a2a; pointer-events: none; }
+.od-sira > [data-sk="od-toplam"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -10px; border-bottom: 2.5px solid #1f5fa6; pointer-events: none; }
 .od-sira > [data-sk="od-toplam"] { margin-bottom: 6px; }
 .od-sira > [data-sk] .oz-sekme button:only-child { cursor: default; }
-/* kutu taşıma (v30): kilit açıkken tutamaç büyük ve bordo; sürüklerken bütün kutular kısa şerit (liste gibi) */
-.od-duzen:not(.duzen-kilitli) .od-kutu > .tasi-btn { width: 34px; height: 34px; top: -13px; left: -13px; font-size: 19px; background: #7d1a2a; color: #fff; border-color: #561020; cursor: grab; }
-.od-duzen:not(.duzen-kilitli) .od-kutu > .tasi-btn:hover, .od-duzen:not(.duzen-kilitli) .od-kutu > .tasi-btn:focus-visible { background: #561020; outline: none; box-shadow: 0 0 0 3px rgba(125, 26, 42, .3); }
+/* kutu taşıma (v30): kilit açıkken tutamaç büyük ve koyu mavi (v33); sürüklerken bütün kutular kısa şerit (liste gibi) */
+.od-duzen:not(.duzen-kilitli) .od-kutu > .tasi-btn { width: 34px; height: 34px; top: -13px; left: -13px; font-size: 19px; background: #1f5fa6; color: #fff; border-color: #15467e; cursor: grab; }
+.od-duzen:not(.duzen-kilitli) .od-kutu > .tasi-btn:hover, .od-duzen:not(.duzen-kilitli) .od-kutu > .tasi-btn:focus-visible { background: #15467e; outline: none; box-shadow: 0 0 0 3px rgba(31, 95, 166, .3); }
 .tasima-kompakt > [data-sk], .tasima-kompakt > .tasi-yer { max-height: var(--kompakt, 120px); overflow: hidden; }
 .tasima-kompakt > [data-sk]:not(.tasiniyor) { -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent); mask-image: linear-gradient(180deg, #000 70%, transparent); }
 .tasima-kompakt > [data-sk]::after { display: none; }
-.tasima-kompakt > .tasi-yer { border: 2px dashed #7d1a2a; border-radius: 10px; background: rgba(125, 26, 42, .06); }
+.tasima-kompakt > .tasi-yer { border: 2px dashed #1f5fa6; border-radius: 10px; background: rgba(31, 95, 166, .06); }
 .tasima-kompakt > [data-sk].tasiniyor { box-shadow: 0 14px 34px rgba(26, 23, 20, .35); border-radius: 10px; }
 
 /* ---------- v30 Kapanış Takip (kullanıcı istedi): Tümü (All) uzun kutu = Enerya / Büyük Marmara için şirket × kutucuk tablosu
@@ -2626,11 +2626,11 @@ table.grid td.sabit.tik:hover, table.grid td.sabit.tik:focus-visible { text-deco
 #icerik[data-sayfa="panel"] .hizli-bilgi .hb-bas .hb-isaret { font-size: 12.5px; }
 /* v31: ana sayfa başlığının yanında program sürümü */
 .surum-rozet { display: inline-block; margin-left: 10px; padding: 1px 8px; border: 1.5px solid var(--yazi); border-radius: 4px; font-family: var(--f-daktilo); font-size: 12.5px; font-weight: 700; line-height: 20px; letter-spacing: .02em; text-transform: none; color: #3d362e; background: var(--kagit-acik); vertical-align: middle; white-space: nowrap; }
-/* v31 (kullanıcı istedi): Ödemeler'de her kutu tıklanınca pencere açılır; üzerine gelince bordo çerçeve belirir */
+/* v31 (kullanıcı istedi): Ödemeler'de her kutu tıklanınca pencere açılır; üzerine gelince koyu mavi çerçeve belirir (v33) */
 #icerik[data-sayfa="odemeler"] .od-sira > .od-acilir { cursor: pointer; }
 #icerik[data-sayfa="odemeler"] .od-sira > .od-acilir :is(input, label, button, select, [data-detay]) { cursor: pointer; }
-#icerik[data-sayfa="odemeler"] .od-sira > .od-acilir:hover > :not(.tasi-btn):not(.boyut-btn):not(.tasi-yer) { box-shadow: 0 0 0 2px rgba(125, 26, 42, .45), 3px 3px 0 rgba(26, 23, 20, .12); }
-#icerik[data-sayfa="odemeler"] .od-sira > .od-acilir:focus-visible { outline: 3px solid #7d1a2a; outline-offset: 3px; }
+#icerik[data-sayfa="odemeler"] .od-sira > .od-acilir:hover > :not(.tasi-btn):not(.boyut-btn):not(.tasi-yer) { box-shadow: 0 0 0 2px rgba(31, 95, 166, .45), 3px 3px 0 rgba(26, 23, 20, .12); }
+#icerik[data-sayfa="odemeler"] .od-sira > .od-acilir:focus-visible { outline: 3px solid #1f5fa6; outline-offset: 3px; }
 #icerik[data-sayfa="odemeler"] .od-ff-sec { margin-right: 6px; }
 
 /* v31 (kullanıcı istedi): yeni ayda girilmeyen birim fiyatlar için sayfalarda gezen hatırlatma (js/hatirlat.js) */
@@ -2859,3 +2859,23 @@ body.hatirlat-var main::after { content: ""; display: block; height: calc(var(--
   .ted-liste td .td-durum, .ted-liste td .td-gaz { margin: 1px 0; }
   .ted-liste tbody tr.agac-t th small { display: block; margin: 0 0 0 26px; }
 }
+/* ---------- v33 (kullanıcı istedi) ---------- */
+/* ekran kilidi (ana sayfa): hızlı bilgideki ya da 1. bölüm başlığındaki kilit kapalıyken (🔒) kutuların ⠿ ve köşe tutamaçları yok
+   (taşınmaz, boyutlandırılmaz); açıkken (🔓) tutamaçlar görünür, kutular kesik çizgiyle düzenlenebilir olduğunu gösterir */
+#icerik[data-sayfa="panel"] .ana-duzen:has(.hizli-bilgi.ray.kilitli) :is(.oc-sira, .kutular) > [data-sk] :is(.tasi-btn, .boyut-btn) { display: none; }
+#icerik[data-sayfa="panel"] .ana-duzen:not(:has(.hizli-bilgi.ray.kilitli)) :is(.oc-sira, .kutular) > [data-sk] { outline: 1.5px dashed rgba(215, 38, 46, .5); outline-offset: 4px; }
+.duzen-arac.ekran-mod:not(.acik) .sira-ipucu, .duzen-arac.ekran-mod:not(.acik) .duzen-sifirla { display: none; }
+/* Botaş alışları (v33): şirket şeridinde ENERYA / BÜYÜK MAR. grup düğmeleri (tıklanınca grubun toplamı) */
+.sirket-seridi .grup-btn { display: inline-flex; align-items: center; padding: 5px 11px; border: 1.5px solid var(--yazi); border-radius: 20px; background: var(--kagit-acik); color: var(--yazi); font-family: inherit; line-height: 1.2; cursor: pointer; margin: 0 3px 0 2px; }
+.sirket-seridi .grup-btn:hover, .sirket-seridi .grup-btn:focus-visible { background: #efe7d4; outline: none; box-shadow: 0 0 0 3px rgba(26, 23, 20, .15); }
+.sirket-seridi .grup-btn.secili { background: var(--yazi); color: #fff; }
+.sirket-baslik.grup-baslik { --renk: #1a1714; }
+/* 1. / 2. birim fiyat hücresi tıklanır: Botaş fiyatı + ÖTV penceresi */
+table.grid td.fiyat-tik { cursor: pointer; text-decoration: underline dotted rgba(26, 23, 20, .45); text-underline-offset: 3px; }
+table.grid td.fiyat-tik:hover { background: #efe3c6 !important; color: var(--yazi); }
+.bf-detay .bf-bas { margin: 0 0 10px; line-height: 1.6; }
+.bf-detay .bf-tablo { border-collapse: collapse; min-width: 320px; margin: 0 0 10px; font-variant-numeric: tabular-nums; }
+.bf-detay .bf-tablo th { text-align: left; font-weight: 600; padding: 6px 18px 6px 0; border-bottom: 1px solid var(--cizgi2); }
+.bf-detay .bf-tablo td { text-align: right; padding: 6px 0; border-bottom: 1px solid var(--cizgi2); font-family: var(--f-daktilo); font-weight: 700; }
+.bf-detay .bf-tablo tr.bf-toplam th, .bf-detay .bf-tablo tr.bf-toplam td { border-top: 2px solid var(--yazi); border-bottom: 0; font-weight: 800; }
+.bf-detay .bf-tablo tr.bf-toplam small { display: block; font-weight: 400; font-size: 11px; color: var(--soluk); }
