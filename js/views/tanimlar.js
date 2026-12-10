@@ -98,7 +98,7 @@
         <span class="bosluk"></span><button class="btn ${k ? '' : 'ana'}" data-i="oturum">${k ? 'Çıkış yap' : a.kullanicilar.length ? 'Giriş yap' : ''}</button></div>
       <ul class="giris-bilgi">
         <li><b>Kullanıcı</b> programı açar, cari ayda giriş yapar. Yaptığı her değişiklik adıyla kaydedilir (Ayarlar › Değişiklik geçmişi).</li>
-        <li><b>Yetkili</b> kilitli geçmiş ayları "Düzenlemeye aç" ile açabilir, kapanış başlık kilidini kaldırabilir, kullanıcı ekleyip PIN değiştirebilir.</li>
+        <li><b>Yetkili</b> kilitli geçmiş ayları üstteki "🔒 Kilitli" düğmesiyle açabilir, kapanış başlık kilidini kaldırabilir, kullanıcı ekleyip PIN değiştirebilir.</li>
         <li>PIN yanlışlıkla yapılan değişikliklere karşı bir korumadır; verinin asıl güvenliği GitHub erişim anahtarıdır (anahtarı olmayan veriye ulaşamaz).</li>
         ${yetkiliVar ? '' : '<li class="uyari-metin">Henüz yetkili yok: geçmiş ay kilidi şu an basit bir onayla açılıyor. En az bir yetkili tanımlayın.</li>'}
       </ul></div>`));
