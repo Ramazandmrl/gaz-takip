@@ -219,6 +219,11 @@
   const siraOgeleri = (kap) => Array.from(kap.children).filter((c) => c.dataset.sk);
   // sıra ya da boyut değişince düzen araçları güncellenir (tek dinleyici; sayfa her çizildiğinde yeniden eklenmez)
   document.addEventListener('gt-sira', () => document.querySelectorAll('.duzen-arac').forEach((d) => { if (d.guncelle) d.guncelle(); }));
+  // v33: ekran kilidi değişince iki düğme de (bölüm 1 başlığındaki ve hızlı bilgideki) aynı durumu gösterir
+  document.addEventListener('gt-ekran-kilit', () => {
+    document.querySelectorAll('.duzen-arac').forEach((d) => { if (d.guncelle) d.guncelle(); });
+    document.querySelectorAll('.hizli-bilgi.ray').forEach((r) => { if (r.yenile) r.yenile(); });
+  });
 
   // ---- Düzen araçları. v27'deki "Düzeni aç / Kaydet" kilidi v28'de kaldırıldı (kullanıcı istedi: kutularda aç / kapa olmasın):
   //      ⠿ ve köşe tutamacı her zaman görünür, değişiklik kendiliğinden saklanır; "Varsayılan düzen" sorarak ilk düzene döndürür.
@@ -265,15 +270,27 @@
   /** Bölüm başlığındaki küçük düzen aracı: ipucu ve "Varsayılan düzen" (sorar; düzen değişmemişse pasif).
       kilit: true ise kilit / geri al düğmeleri (Ödemeler); kok: kilitliyken "duzen-kilitli" sınıfı alan kap */
   function duzenAraci(sayfa = ANA_SAYFA, { kilit = false, kok = null } = {}) {
-    const d = u.el(`<span class="duzen-arac${kilit ? ' kilitli-mod' : ''}" role="group" aria-label="Kutuların düzeni">
+    // v33 (kullanıcı istedi): ana sayfada ekran kilidi. Kilit kapalıyken (🔒) kutular taşınmaz, boyutlandırılmaz; açıkken (🔓) değişir.
+    // Hızlı bilgideki kilit düğmesiyle aynı kayıt (gt.hbKilit)
+    const ekran = !kilit && sayfa === ANA_SAYFA;
+    const d = u.el(`<span class="duzen-arac${kilit ? ' kilitli-mod' : ''}${ekran ? ' ekran-mod' : ''}" role="group" aria-label="Kutuların düzeni">
       <span class="sira-ipucu">⠿ tutup sürükleyerek yerini, sağ alt köşeden boyutunu değiştirin</span>
       ${kilit ? '<button type="button" class="btn kucuk duzen-geri" data-duzen="geri">↶ Geri al</button>' : ''}
       <button type="button" class="btn kucuk duzen-sifirla" data-duzen="sifirla" title="Kutuları ilk yerlerine ve ilk boyutlarına döndürür (sorar)">↺ Varsayılan düzen</button>
-      ${kilit ? '<button type="button" class="btn kucuk duzen-kilit" data-duzen="kilit"></button>' : ''}</span>`);
+      ${kilit ? '<button type="button" class="btn kucuk duzen-kilit" data-duzen="kilit"></button>' : ''}
+      ${ekran ? '<button type="button" class="btn kucuk duzen-kilit ekran-kilit" data-duzen="ekran"></button>' : ''}</span>`);
     d.guncelle = () => {
       const sf = d.querySelector('[data-duzen="sifirla"]');
       sf.disabled = !sayfaDegisti(sayfa);
       sf.title = sf.disabled ? 'Düzen zaten varsayılan' : 'Kutuları ilk yerlerine ve ilk boyutlarına döndürür (sorar)';
+      if (ekran) {
+        const kl = hbKilitli(), eb = d.querySelector('[data-duzen="ekran"]');
+        d.classList.toggle('acik', !kl);
+        eb.innerHTML = kl ? '<span aria-hidden="true">🔒</span> Ekran kilitli · aç' : '<span aria-hidden="true">🔓</span> Kilitle';
+        eb.classList.toggle('ana', !kl);
+        eb.setAttribute('aria-pressed', String(kl));
+        eb.title = kl ? 'Kutuları taşımak, boyutlandırmak ve hızlı bilgi konularını değiştirmek için ekran kilidini açın' : 'Ekranı kilitler: kutular yanlışlıkla taşınmaz, boyutu değişmez';
+      }
       if (!kilit) return;
       const kl = duzenKilitli(sayfa), kb = d.querySelector('[data-duzen="kilit"]'), gb = d.querySelector('[data-duzen="geri"]');
       d.classList.toggle('acik', !kl);
@@ -293,6 +310,9 @@
       if (tur === 'sifirla') {
         if (!(await u.onay('Kutular ilk yerlerine ve ilk boyutlarına dönsün mü?\nBu sayfada yaptığınız yer ve boyut değişiklikleri silinir.', { baslik: 'Varsayılan düzen', evet: 'Varsayılana dön' }))) return;
         duzenSifirla(sayfa); GT.app.ciz(); u.toast('Varsayılan düzene dönüldü', 'ok');
+      } else if (tur === 'ekran') {
+        ekranKilitDegis(true);
+        const nb = d.querySelector('[data-duzen="ekran"]'); if (nb) nb.focus();
       } else if (tur === 'kilit') {
         if (duzenKilitli(sayfa)) {
           localStorage.setItem(DK + sayfa.ad, '0');
@@ -463,8 +483,14 @@
   //      ilk (varsayılan) genişliği; yükseklik verildiyse ve içerik sığmıyorsa ölçek sığana kadar küçülür. CSS zoom ile
   //      (kutunun çocukları; köşe tutamacı hariç). Kutu ilk boyutundaysa ölçek yok ----
   // v29 (kullanıcı istedi): Ödemeler kutularında rakamlar okunaksız olmasın: içerik en çok %90'a küçülür, sığmayan kısım kutuda kayar
-  const OLCEK_AZ = 0.5, OLCEK_COK = 1.6, OLCEK_OD = 0.9;
+  // v33 (kullanıcı istedi: "masaüstünde kutulardaki yazılar hâlâ küçük"): ana sayfada yazı ilk boyutunun altına inmez. Kutu ilk
+  //      genişliğinden darsa içerik yalnız sığmadığı kadar (en çok %85'e) küçülür; kayıtlı yükseklik içerikten azsa kutu içeriğe göre
+  //      uzar (CSS: yükseklik en az yükseklik olur). Genişletilen kutuda içerik eskisi gibi büyür. Ödemeler sayfası değişmedi (v29)
+  const OLCEK_AZ = 0.5, OLCEK_COK = 1.6, OLCEK_OD = 0.9, OLCEK_ANA = 0.85;
   const olcekAz = (el) => (el.parentElement && el.parentElement.classList.contains('od-sira') ? OLCEK_OD : OLCEK_AZ);
+  const anaKutuMu = (el) => !!el.parentElement && !el.parentElement.classList.contains('od-sira');
+  /** İçeriğin kutuya sığmayan genişliği (px): kutu ya da gövdesi yana taşıyorsa */
+  const tasanGen = (el) => [el, ...el.querySelectorAll(':scope > .ku-govde, :scope > .ku-govde .tablo-kap')].reduce((m, x) => Math.max(m, x.scrollWidth - x.clientWidth), 0);
   function olcekYaz(el, s) {
     if (Math.abs(s - 1) < 0.02) { el.style.removeProperty('--olcek'); el.classList.remove('olcekli'); }
     else { el.style.setProperty('--olcek', s.toFixed(3)); el.classList.add('olcekli'); }
@@ -479,6 +505,19 @@
       const spv = parseFloat(getComputedStyle(el).getPropertyValue('--sp-v')) || IZ;
       const ilk = Math.min(IZ, spv) * z.kol - z.g, w = el.getBoundingClientRect().width;
       if (z.acik && ilk > 0 && w > 0) s = w / ilk;
+    }
+    if (anaKutuMu(el)) {
+      // ana sayfa (v33): ölçek en az 1; sığmıyorsa yalnız sığacak kadar küçülür (en çok OLCEK_ANA). Yükseklik ölçeği değiştirmez
+      s = Math.min(OLCEK_COK, Math.max(1, s));
+      olcekYaz(el, s);
+      for (let i = 0; i < 4 && s > OLCEK_ANA; i++) {
+        const t = tasanGen(el);
+        if (t <= 1) break;
+        const w = el.clientWidth;
+        s = Math.max(OLCEK_ANA, s * (w / Math.max(1, w + t)) - 0.005);
+        olcekYaz(el, s);
+      }
+      return;
     }
     const az = olcekAz(el);
     s = Math.max(az, Math.min(OLCEK_COK, s));
@@ -1064,13 +1103,26 @@
   // ＋ görünmez; 🔓 ile açılır, 🔒 ile kapanır. Bu cihazda saklanır (gt.hbKilit: '0' açık)
   const HB_KILIT = 'gt.hbKilit';
   const hbKilitli = () => localStorage.getItem(HB_KILIT) !== '0';
-  function hizliBilgiRay(ay, yil, aylar) {
+  /** v33 (kullanıcı istedi): ana sayfada bu kilit ekranın kilididir: kilitliyken (🔒) kutular taşınmaz / boyutlandırılmaz ve hızlı bilgi
+      konuları değişmez (CSS: .ana-duzen:has(.hizli-bilgi.ray.kilitli)); açıkken (🔓) hepsi değişebilir. Bütün düğmeler güncellenir */
+  function ekranKilitDegis(bildir) {
+    const kl = !hbKilitli();
+    localStorage.setItem(HB_KILIT, kl ? '1' : '0');
+    document.dispatchEvent(new CustomEvent('gt-ekran-kilit'));
+    if (bildir) u.toast(kl ? '🔒 Ekran kilitlendi: kutular taşınmaz, boyutu değişmez' : '🔓 Ekran açık: kutuları ⠿ ile taşıyabilir, sağ alt köşeden boyutlandırabilirsiniz', 'ok');
+  }
+  /** ekran: true ise (ana sayfa) kilit bütün ekranı kilitler */
+  function hizliBilgiRay(ay, yil, aylar, { ekran = false } = {}) {
     const ray = u.el('<aside class="hizli-bilgi ray" aria-label="Hızlı bilgi"></aside>');
     const ciz = () => {
       const c = hbBaglam(ay, yil, aylar), l = hbKonular(), kl = hbKilitli();
       ray.classList.toggle('kilitli', kl);
+      const kt = ekran
+        ? (kl ? 'Ekran kilitli: kutuları taşımak, boyutlandırmak ya da hızlı bilgi konularını değiştirmek için açın' : 'Ekran açık: kilitlemek için tıklayın')
+        : (kl ? 'Kilitli: konuları eklemek, çıkarmak ya da yerini değiştirmek için açın' : 'Açık: kilitlemek için tıklayın');
+      const ka = ekran ? (kl ? 'Ekran kilitli: aç' : 'Ekran açık: kilitle') : (kl ? 'Hızlı bilgi kilitli: aç' : 'Hızlı bilgi açık: kilitle');
       ray.innerHTML = `<div class="hb-bas"><span class="hb-bas-ad">Hızlı bilgi <span class="hb-bas-ay">${u.esc(u.ayAd(c.son))}</span></span>`
-        + `<button type="button" class="hb-kilit-btn${kl ? '' : ' acik'}" data-hb-kilit aria-pressed="${kl}" title="${kl ? 'Kilitli: konuları eklemek, çıkarmak ya da yerini değiştirmek için açın' : 'Açık: kilitlemek için tıklayın'}" aria-label="${kl ? 'Hızlı bilgi kilitli: aç' : 'Hızlı bilgi açık: kilitle'}"><span aria-hidden="true">${kl ? '🔒' : '🔓'}</span><span class="hb-kilit-yazi">${kl ? 'Kilitli' : 'Açık'}</span></button>`
+        + `<button type="button" class="hb-kilit-btn${kl ? '' : ' acik'}" data-hb-kilit aria-pressed="${kl}" title="${kt}" aria-label="${ka}"><span aria-hidden="true">${kl ? '🔒' : '🔓'}</span><span class="hb-kilit-yazi">${kl ? 'Kilitli' : 'Açık'}</span></button>`
         + '<button type="button" class="hb-ekle-btn" data-hb-ekle title="Hızlı bilgiye ekle: konu seçin" aria-label="Hızlı bilgiye ekle" aria-haspopup="dialog"><span aria-hidden="true">＋</span></button><span class="hb-kir" aria-hidden="true"></span>'
         + `<label class="hb-isaret${c.dahil ? ' dahil' : ''}" title="İşaretlenince gaz birim fiyatları ÖTV dahil gösterilir"><input type="checkbox" data-hb-otv${c.dahil ? ' checked' : ''}> Fiyatları ÖTV dahil göster</label></div>`
         + `<div class="hb-liste">${l.map((k) => hbKart(k, c)).join('')}</div>`
@@ -1080,13 +1132,13 @@
     ray.yenile = ciz;
     ray.addEventListener('click', (e) => {
       if (e.target.closest('[data-hb-kilit]')) {
-        localStorage.setItem(HB_KILIT, hbKilitli() ? '0' : '1'); ciz();
+        ekranKilitDegis(ekran); if (!ray.isConnected) ciz();
         const nb = ray.querySelector('[data-hb-kilit]'); if (nb) nb.focus();
         return;
       }
       if (e.target.closest('[data-hb-ekle]')) {
         // kilitliyken yalnız boş alandaki "ekle" görünür: kilidi açıp pencereyi açar
-        if (hbKilitli()) { localStorage.setItem(HB_KILIT, '0'); ciz(); }
+        if (hbKilitli()) { ekranKilitDegis(false); if (!ray.isConnected) ciz(); }
         hbEklePenceresi(ray); return;
       }
       const cx = e.target.closest('[data-hb-cikar]');
@@ -2039,7 +2091,7 @@
       const b2 = bolum('2', 'Trend, TÜFE, tedarikçiler ve hizmet bedelleri', 'kutucuğa tıklayınca ayrıntı, karşılaştırma ve paylaş açılır');
       b2.appendChild(kutular([trendKutu, tufeKutu, tedarikciKutu, hizmetKutu], 'b2')); // v24: tedarikçiler hizmet bedellerinin solunda
       sol.appendChild(b2);
-      duzen.appendChild(hizliBilgiRay(ay, yil, aylar));
+      duzen.appendChild(hizliBilgiRay(ay, yil, aylar, { ekran: true }));
       kap.appendChild(duzen);
       duzenKur(duzen);
       // v27 (kullanıcı istedi): bölüm 1 başlığında düzen kilidi: "Düzeni aç" → "Kaydet" / "Varsayılan düzen" (sorar)
