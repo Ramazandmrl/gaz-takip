@@ -13,7 +13,7 @@
     { ad: 'revize', yazi: 'Revize', ik: '✏️' },
     { ad: 'kayit', yazi: 'Kayıt', kisa: 'Kayıt (İcmal)', ik: '📊', ipucu: 'İcmal: alış ve maliyet özeti, fatura giriş tablosu' },
     { ad: 'rapor', yazi: 'Rapor & Sunum', ik: '📄', ipucu: 'Yönetici özeti, aylık ve yıllık değişim, aylık rapor; seçtiğiniz aylardan ya da trendden sunum (PDF)' },
-    { ad: 'takip', yazi: 'Kapanış Takip', kisa: 'Kapanış', ik: '✅', grup: 'Takip', popup: true },
+    { ad: 'takip', yazi: 'Kapanış Takip', kisa: 'Kapanış', ik: '✅', grup: 'Takip', ipucu: 'Kapanış takvimi, şirket kutuları ve kutucuklar, sorumluların performans raporu' }, // v29: sayfa (eskiden pencere)
     { ad: 'kontrol', yazi: 'Veri Kontrolü', kisa: 'Veri kontrolü', ik: '🔎', grup: 'Takip', popup: true, ipucu: 'Eksik giriş, olağan dışı miktar ve Kayıt ↔ Ödemeler mutabakatı' },
     // Fiyat–Miktar Etkisi menüden kaldırıldı (kullanıcı istedi; sayfa #/analiz adresiyle hâlâ açılır)
     { ad: 'fiyatlar', yazi: 'Fiyatlar', ik: '📈', grup: 'Tanımlar & Giriş', ipucu: 'Botaş birim fiyatları ve LNG/CNG hizmet birim fiyatları' },
@@ -350,7 +350,7 @@
   };
   app.git = function (sayfa) { location.hash = '#/' + sayfa; };
   function popupAc(ad) {
-    if (ad === 'takip' && GT.takip) GT.takip.ac(app.ay);
+    if (ad === 'takip') { app.git('takip'); return; } // v29: Kapanış Takip artık sayfa
     if (ad === 'kontrol' && GT.kontrol) GT.kontrol.ac(app.ay);
   }
   app.popupAc = popupAc;
