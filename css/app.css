@@ -2701,3 +2701,161 @@ body.hatirlat-var main::after { content: ""; display: block; height: calc(var(--
 }
 @media print { .hatirlat { display: none !important; } body.hatirlat-var main::after { display: none; } }
 @media (prefers-reduced-motion: reduce) { .hatirlat .ht-cubuk i { transition: none; } .hatirlat .ht-sayi.azaldi b, .hatirlat .ht-hap b.azaldi, tr.ht-vurgu > td { animation: none; } }
+/* =====================================================================
+   v32 (kullanıcı istedi: "tedarikçiler listesi karışık geliyor"): Tedarikçiler penceresi. En üstte Hepsi (işaretliyken
+   altındaki Görünüm soluk, hiçbiri seçili görünmez); Görünüm: Şirketler · Lokasyon · Tedarikçiler · CNG · LNG; seçtikçe
+   aşağıya açılan seçim satırları; liste yalnız il → lokasyon ağacı
+   ===================================================================== */
+.pn-secenek > .pn-grup.ted-hepsi { gap: 10px; padding: 7px 10px; background: rgba(255, 255, 255, .55); }
+.pn-secenek > .pn-grup.ted-hepsi > small { font-family: var(--f-daktilo); font-size: 11.5px; color: var(--soluk); }
+.kd-cip.hepsi-sec { display: inline-flex; align-items: center; gap: 7px; padding: 5px 14px 5px 9px; font-family: var(--f-baslik); font-size: 13.5px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+.kd-cip.hepsi-sec .isaret { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border: 2px solid currentColor; border-radius: 3px; font-size: 12px; line-height: 1; }
+.kd-cip.hepsi-sec.aktif { background: var(--turuncu); border-color: var(--turuncu); color: #fff; }
+/* Hepsi işaretliyken Görünüm soluk: hiçbir şey seçili görünmez (tıklanınca seçim başlar) */
+.pn-secenek > .pn-grup.soluk > .et { color: var(--soluk); }
+.pn-secenek > .pn-grup.soluk .kd-cip:not(:disabled) { opacity: .5; border-style: dashed; }
+.pn-secenek > .pn-grup.soluk .kd-cip:not(:disabled):hover, .pn-secenek > .pn-grup.soluk .kd-cip:not(:disabled):focus-visible { opacity: 1; border-style: solid; }
+.pn-secenek > .pn-grup.pn-alt4 { padding-left: 64px; }
+.pn-secenek .kd-cip.pasif-cip:not(.aktif) { color: #8c8270; border-style: dashed; }
+/* liste: şirket (il) satırı kalın bantlı, lokasyon satırları dallı; tedarikçi, gaz ve durum yanında */
+.ted-liste tbody tr.agac-t { cursor: pointer; }
+.ted-liste tbody tr.agac-t th { font-size: 14px; }
+.ted-liste tbody tr.agac-t td { font-weight: 600; }
+.ted-liste tbody tr.agac-t .td-durum + .td-durum { margin-left: 3px; }
+.ted-liste tbody tr.agac-l th { font-weight: 500; font-size: 13px; }
+.ted-liste tbody tr.agac-l td { font-size: 12.5px; }
+.ted-liste tbody tr.agac-l.pasif th, .ted-liste tbody tr.agac-l.pasif td:first-of-type { color: #8c8270; }
+.ted-liste th:first-child { width: 42%; }
+@media (max-width: 640px) {
+  .pn-secenek > .pn-grup.pn-alt4 { padding-left: 14px; }
+  .pn-secenek > .pn-grup.ted-hepsi > small { flex-basis: 100%; }
+}
+
+/* v32: Tedarikçiler penceresinde seçim satırları: etiket solda sabit, seçenekler sağda alt alta hizalı; alt satırlar ↳ ile */
+.pn[data-pn="ted"] .pn-secenek > .pn-grup.ted-sec { position: relative; padding-left: 150px; min-height: 38px; }
+.pn[data-pn="ted"] .pn-secenek > .pn-grup.ted-sec > .et { position: absolute; left: 10px; top: 8px; width: 132px; }
+.pn[data-pn="ted"] .pn-secenek > .pn-grup.ted-sec.pn-alt > .et::before { content: "↳ "; color: var(--turuncu); }
+@media (max-width: 640px) {
+  .pn[data-pn="ted"] .pn-secenek > .pn-grup.ted-sec { padding-left: 8px; min-height: 0; }
+  .pn[data-pn="ted"] .pn-secenek > .pn-grup.ted-sec > .et { position: static; width: auto; }
+}
+
+/* =====================================================================
+   v32 (kullanıcı istedi: "hâlâ kutuları okuyamıyorum, yazıları büyült"): ana sayfadaki kutu, çerçeve ve hızlı bilgi
+   yazıları v31'in üstüne yaklaşık 2 px daha büyük; soluk gri ikincil yazılar koyu
+   ===================================================================== */
+#icerik[data-sayfa="panel"] .ana-duzen :is(.ku-alt, .ku-ipucu, .oc-ipucu, .ku-alt-ipucu, .hero-not) { color: #463e33; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo :is(th, td) small { color: #4f473b; }
+/* çerçeveler (Ödenecek, Yıl toplamı) */
+#icerik[data-sayfa="panel"] .ana-ust .ust-et { font-size: 17.5px; }
+#icerik[data-sayfa="panel"] .ana-ust .hero-not, #icerik[data-sayfa="panel"] .ana-ust .hero-not :is(.artis, .azalis) { font-size: 17.5px; }
+#icerik[data-sayfa="panel"] .ana-ust .oc-taksit .os-tarih, #icerik[data-sayfa="panel"] .ana-ust .oc-taksit .os.lng .os-tarih { font-size: 17px; }
+#icerik[data-sayfa="panel"] .ana-ust .oc-taksit .os-alt, #icerik[data-sayfa="panel"] .ana-ust .os-tk-ad, #icerik[data-sayfa="panel"] .ana-ust .os-tk-t, #icerik[data-sayfa="panel"] .ana-ust .os-oran { font-size: 16.5px; }
+#icerik[data-sayfa="panel"] .ana-ust .oc-taksit .os-tutar { font-size: clamp(18.5px, 1.6vw, 22px); }
+#icerik[data-sayfa="panel"] .ana-ust .oc-taksit .os-tutar small { font-size: 15.5px; }
+#icerik[data-sayfa="panel"] .oc-ipucu, #icerik[data-sayfa="panel"] .ku-ipucu { font-size: 15px; }
+/* birim rozetleri (TL / Sm3) */
+#icerik[data-sayfa="panel"] .ana-duzen .birim-rozet { line-height: 22px; }
+#icerik[data-sayfa="panel"] .ana-duzen .birim-rozet > b { font-size: 14px; }
+#icerik[data-sayfa="panel"] .ana-duzen .birim-rozet > span { font-size: 13.5px; }
+/* kutular: 1. bölüm (Botaş, LNG / CNG, kademe) ve ortak */
+#icerik[data-sayfa="panel"] .kutular .ku-bas h3 { font-size: 18px; }
+#icerik[data-sayfa="panel"] .kutular .ku-alt { font-size: 16px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo th, #icerik[data-sayfa="panel"] .kutular .ku-tablo td { font-size: 16.5px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo tr.genel th, #icerik[data-sayfa="panel"] .kutular .ku-tablo tr.genel td { font-size: 17px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo thead th { font-size: 15.5px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo thead th small { font-size: 13.5px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo tbody th { font-size: 17.5px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo tbody th small { font-size: 14.5px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo .dg { font-size: 14px; }
+#icerik[data-sayfa="panel"] .kutular .ku-tablo td.ku-dg { font-size: 15.5px; }
+#icerik[data-sayfa="panel"] .kutular th small.bk { font-size: 12.5px; }
+#icerik[data-sayfa="panel"] .kutular .ku-olcu button { font-size: 14px; line-height: 21px; }
+#icerik[data-sayfa="panel"] .kutular .ku-buyuk { font-size: 27px; }
+#icerik[data-sayfa="panel"] .kutular .ku-bos { font-size: 15.5px; }
+/* kutular: 2. bölüm (trend, TÜFE, tedarikçiler, hizmet bedelleri) */
+#icerik[data-sayfa="panel"] :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-alt { font-size: 17px; }
+#icerik[data-sayfa="panel"] :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-ipucu, #icerik[data-sayfa="panel"] :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-alt-ipucu { font-size: 15.5px; }
+#icerik[data-sayfa="panel"] .kutular :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-tablo thead th { font-size: 16px; }
+#icerik[data-sayfa="panel"] .kutular .k-ted .ku-tablo thead th { font-size: 15px; }
+#icerik[data-sayfa="panel"] .kutular :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-tablo tbody td { font-size: 19px; }
+#icerik[data-sayfa="panel"] .kutular :is(.k-ted, .k-hizmet) .ku-tablo tbody td { font-size: 18.5px; }
+#icerik[data-sayfa="panel"] .kutular :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-tablo tbody th { font-size: 19.5px; }
+#icerik[data-sayfa="panel"] .kutular :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-tablo tbody th small { font-size: 15px; }
+#icerik[data-sayfa="panel"] .kutular .k-ted .ku-tablo td small { font-size: 14px; }
+#icerik[data-sayfa="panel"] .kutular .k-ted .ku-tablo tr.gaz-bas th { font-size: 18px; }
+#icerik[data-sayfa="panel"] .kutular .k-ted .ku-tablo tr.gaz-bas th small { font-size: 15.5px; }
+#icerik[data-sayfa="panel"] .kutular .k-ted .td-gaz { font-size: 13.5px; line-height: 21px; }
+#icerik[data-sayfa="panel"] .kutular :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-tablo .dg { font-size: 15px; }
+#icerik[data-sayfa="panel"] .kutular :is(.k-trend, .k-tufe, .k-ted, .k-hizmet) .ku-tablo td.ku-dg { font-size: 17.5px; }
+#icerik[data-sayfa="panel"] .kutular .k-tufe .ku-tufe2 .kt-et { font-size: 17.5px; }
+#icerik[data-sayfa="panel"] .kutular .k-tufe .ku-tufe2 .kt-d { font-size: 24px; }
+@media (max-width: 600px) { /* telefonda hizmet bedelleri tablosu (4 sütun) kutuya sığsın */
+  #icerik[data-sayfa="panel"] .kutular .k-hizmet .ku-tablo tbody td { font-size: 16.5px; }
+  #icerik[data-sayfa="panel"] .kutular .k-hizmet .ku-tablo tbody th { font-size: 17px; }
+}
+/* hızlı bilgi (sağdaki şerit) */
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-deger { font-size: 20px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-oge.sik .hb-deger { font-size: 19px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-oge.sade .hb-deger { font-size: 28px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-ad { font-size: 17.5px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-oge.top .hb-ad { font-size: 15.5px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-ad small, #icerik[data-sayfa="panel"] .hizli-bilgi .hb-not, #icerik[data-sayfa="panel"] .hizli-bilgi .hb-not :is(.artis, .azalis, .soluk) { font-size: 14.5px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-oge .os-oran { font-size: 14px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-b { font-size: 12.5px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-grup { font-size: 15.5px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-ipucu, #icerik[data-sayfa="panel"] .hizli-bilgi .hb-bos { font-size: 14px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi.ray > .hb-bas > .hb-bas-ad { font-size: 17px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-bas span.hb-bas-ay { font-size: 14px; }
+#icerik[data-sayfa="panel"] .hizli-bilgi .hb-bas .hb-isaret { font-size: 13.5px; }
+/* v32: yazılar büyüdüğü için 1. bölümün üç kutusu (Botaş, LNG / CNG, kademe) ancak sol sütun 900 px ve üstündeyse yan yana;
+   700-899 px'te 2 + 1 (üçüncü kutu tam genişlik; 560-699 px'teki düzenin aynısı). Elle boyutlandırılan kutular (--sp) etkilenmez */
+@container sol (min-width: 700px) and (max-width: 899px) {
+  .kutular.uc > .kutu { --sp-v: 12; }
+  .kutular.uc > .kutu:nth-child(3) { --sp-v: 24; }
+}
+/* hizmet bedelleri tablosu (4 sütun) büyük yazıyla kutuya sığsın: hücre boşlukları dar */
+#icerik[data-sayfa="panel"] .kutular .k-hizmet .ku-tablo :is(th, td) { padding-left: 4px; padding-right: 4px; }
+/* v32: hizmet bedelleri kutusu darsa (ör. 1366 px ekranda iki kutu yan yana) 4 sütunlu tablo kutuya sığacak kadar küçülür;
+   genişse büyük yazı kalır */
+#icerik[data-sayfa="panel"] .kutular > .kutu.k-hizmet { container: kuhz / inline-size; }
+@container kuhz (max-width: 400px) {
+  #icerik[data-sayfa="panel"] .kutular .k-hizmet .ku-tablo tbody th { font-size: 17.5px; }
+  #icerik[data-sayfa="panel"] .kutular .k-hizmet .ku-tablo tbody td { font-size: 17px; }
+  #icerik[data-sayfa="panel"] .kutular .k-hizmet .ku-tablo td.ku-dg { font-size: 16px; }
+  #icerik[data-sayfa="panel"] .kutular .k-hizmet .ku-tablo :is(th, td) { padding-left: 3px; padding-right: 3px; }
+}
+/* v32: 2. bölümün dört kutusu (trend, TÜFE, tedarikçiler, hizmet bedelleri) büyük yazıyla ancak sol sütun 1600 px ve üstündeyse
+   yan yana; 1240-1599 px'te 2 + 2 (kutular ~300 px'e düşüp yazılar taşmasın). Elle boyutlandırılan kutular (--sp) etkilenmez */
+@container sol (min-width: 1240px) and (max-width: 1599px) { .kutular:not(.uc) > .kutu { --sp-v: 12; } }
+/* v32: tedarikçiler kutusu da dar olunca (telefon) tablo kutuya sığacak kadar küçülür; hizmet bedelleri telefonda bir kademe daha */
+#icerik[data-sayfa="panel"] .kutular > .kutu.k-ted { container: kuted / inline-size; }
+@container kuted (max-width: 360px) {
+  #icerik[data-sayfa="panel"] .kutular .k-ted .ku-tablo thead th { font-size: 13.5px; }
+  #icerik[data-sayfa="panel"] .kutular .k-ted .ku-tablo tbody th { font-size: 17.5px; }
+  #icerik[data-sayfa="panel"] .kutular .k-ted .ku-tablo tbody td { font-size: 16.5px; }
+  #icerik[data-sayfa="panel"] .kutular .k-ted .ku-tablo :is(th, td) { padding-left: 3px; padding-right: 3px; }
+  #icerik[data-sayfa="panel"] .kutular .k-ted .ku-tablo tr.dal th { padding-left: 21px; }
+}
+@container kuhz (max-width: 340px) {
+  #icerik[data-sayfa="panel"] .kutular .k-hizmet .ku-tablo tbody th { font-size: 16.5px; }
+  #icerik[data-sayfa="panel"] .kutular .k-hizmet .ku-tablo tbody td { font-size: 16px; }
+  #icerik[data-sayfa="panel"] .kutular .k-hizmet .ku-tablo td.ku-dg { font-size: 15px; }
+}
+@container kuhz (max-width: 400px) { #icerik[data-sayfa="panel"] .kutular .k-hizmet .ku-tablo thead th { font-size: 13.5px; } }
+/* v32: Botaş kutusu darsa (ör. 1600 px ekranda üç kutu yan yana) şirket grubunun yanındaki küçük "N şirket" yazısı
+   kesilmesin diye adın altına iner */
+#icerik[data-sayfa="panel"] .kutular > .kutu.k-botas { container: kubt / inline-size; }
+@container kubt (max-width: 340px) {
+  #icerik[data-sayfa="panel"] .kutular .k-botas .ku-tablo tbody th small { display: block; margin-left: 0; line-height: 1.15; }
+}
+/* v32: Tedarikçiler listesi telefonda yana kaymasın: hücreler kırılır, şirket satırındaki sayı alt satırda */
+@media (max-width: 640px) {
+  .ted-liste th:first-child { width: auto; }
+  .pn-tablo.agac-tablo.ted-liste tbody th { min-width: 0; }
+  .ted-liste tbody tr.agac-l th { padding-left: 4px; }
+  .ted-liste tbody tr.agac-l th .dal { width: 16px; padding-left: 4px; }
+  .ted-liste :is(th, td) { white-space: normal; padding-left: 5px; padding-right: 5px; }
+  .ted-liste td .td-durum, .ted-liste td .td-gaz { margin: 1px 0; }
+  .ted-liste tbody tr.agac-t th small { display: block; margin: 0 0 0 26px; }
+}
