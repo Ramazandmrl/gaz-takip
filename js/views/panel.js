@@ -2084,6 +2084,9 @@
         yil ? null : { html: `<span class="mini-halka" style="--o:${yz}%"></span>Kapanış %${yz}`, ipucu: `Kapanış takip listesi · ${kp.dolu}/${kp.toplam} adım`, tik: () => app.popupAc('takip') },
         { yazi: '＋ Yeni ay aç', tik: () => app.yeniAy() },
       ]);
+      // v31 (kullanıcı istedi): başlığın yanında program sürümü
+      const bh = kap.querySelector('.sayfa-bas h2');
+      if (bh && GT.SURUM) bh.insertAdjacentHTML('beforeend', `<span class="surum-rozet" title="Program sürümü: ${GT.SURUM}. sürüm">Sürüm v${GT.SURUM}</span>`);
       const cari = veri.length ? veri[veri.length - 1] : app.sonAy();
       if (yil) {
         const n = u.el(`<div class="uyari-kutu mavi bilgi-serit"><b>${yil}</b> yılının toplamları gösteriliyor. <button class="btn kucuk">${u.ayAd(ay)} ayına dön</button></div>`);
@@ -2158,7 +2161,9 @@
   }
   // Ödemeler sayfası da aynı kutu düzenini kullanır (v27, kullanıcı istedi)
   // v29: Ödemeler sayfası hızlı bilgiyi, ayrıntı penceresini ve sağdaki hızlı bilgi düzenini de kullanır
-  GT.kutuDuzen = { kutu, tasiBtn, boyutBtn, siralanabilir, boyutlanabilir, boyutUygula, boyutIzle, duzenAraci, rz, IKI, tamBtn, tamCevir, hizliBilgiRay, duzenKur, pencere, tabloHtml, pnOku, pnYaz, ayKisa };
+  GT.kutuDuzen = { kutu, tasiBtn, boyutBtn, siralanabilir, boyutlanabilir, boyutUygula, boyutIzle, duzenAraci, rz, IKI, tamBtn, tamCevir, hizliBilgiRay, duzenKur, pencere, tabloHtml, pnOku, pnYaz, ayKisa,
+    // v31: Ödemeler kutuları tıklanınca ana sayfadaki pencereler açılır
+    odemePencere, toplamPencere, trendPencere, kademePencere };
   /** Ana sayfa bölümü: numaralı başlık şeridi + içerik */
   function bolum(no, baslik, alt) {
     return u.el(`<section class="ana-bolum"><header class="bolum-bas"><span class="no">${no}</span><h2>${u.esc(baslik)}</h2>${alt ? `<span class="alt">${u.esc(alt)}</span>` : ''}</header></section>`);
