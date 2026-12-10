@@ -466,6 +466,17 @@
       // aynı yerde saklanır (adlar "od" ile başlar). v29 (kullanıcı istedi): düzen kilidi geri geldi (yalnız bu sayfada):
       // "Düzen kilitli · aç" → değişiklik → "Kilitle"; açıkken "Geri al". Sağda ana sayfadaki hızlı bilgi; kırmızılar bordo
       const KD = GT.kutuDuzen;
+      // v30: yeni varsayılan dizilim bir kez görünsün: bu cihazda saklanan Ödemeler sırası ve üç özet kutusunun boyu silinir
+      if (!localStorage.getItem('gt.od.v30')) {
+        try {
+          const s = JSON.parse(localStorage.getItem('gt.panelSira') || '{}') || {};
+          if (s.od) { delete s.od; if (Object.keys(s).length) localStorage.setItem('gt.panelSira', JSON.stringify(s)); else localStorage.removeItem('gt.panelSira'); }
+          const b = JSON.parse(localStorage.getItem('gt.panelBoyut') || '{}') || {};
+          ['od-ozet', 'od-cng-ozet', 'od-toplam'].forEach((x) => delete b[x]);
+          if (Object.keys(b).length) localStorage.setItem('gt.panelBoyut', JSON.stringify(b)); else localStorage.removeItem('gt.panelBoyut');
+        } catch (e) { /* bozuk kayıt: dokunma */ }
+        localStorage.setItem('gt.od.v30', '1');
+      }
       const duzen = u.el('<div class="ana-duzen od-ana"><div class="ana-sol"></div></div>'), sol = duzen.firstChild;
       const kok = u.el('<div class="od-duzen"></div>');
       const bas = u.el(`<header class="bolum-bas od-bas"><h2>Ödeme kutuları</h2><span class="alt">kutucuk = ödendi${kilit ? ' · bu ay kilitli' : ''} · şirket / tedarikçi adına tıklayınca yalnız onun ayrıntısı</span></header>`);
@@ -479,9 +490,11 @@
         sira.appendChild(k);
         return k;
       };
+      // v30 (kullanıcı istedi): Botaş + LNG/CNG toplamı en üstte, altında bir çizgi, sonra Botaş ve LNG/CNG kutuları yan yana;
+      // üç kutunun başlığı aynı yerde (sol üstte)
+      odKutu('od-toplam', 'Botaş + LNG / CNG özeti', GT.ozet.kutu(ay, 'toplam', { sekmeler: [{ anahtar: 'toplam', yazi: 'Σ Botaş + LNG / CNG ödemeleri' }] }));
       odKutu('od-ozet', 'Ödeme özeti', GT.ozet.kutu(ay, 'odeme', { vurgu: true, sekmeler: [{ anahtar: 'odeme', yazi: '💳 Botaş ödemeleri' }, { anahtar: 'sm3', yazi: '🔥 Sm3 alışları' }] }));
-      odKutu('od-cng-ozet', 'LNG / CNG özeti', GT.ozet.kutu(ay, 'cng'));
-      odKutu('od-toplam', 'Botaş + LNG / CNG özeti', GT.ozet.kutu(ay, 'toplam'));
+      odKutu('od-cng-ozet', 'LNG / CNG özeti', GT.ozet.kutu(ay, 'cng', { sekmeler: [{ anahtar: 'cng', yazi: '🚚 LNG / CNG ödemeleri' }] }));
       odKutu('od-trend', 'Aylık ödeme trendi', GT.ozet.trend(ay, { baslik: '📈 Aylık ödeme trendi', olcu: 'odeme' }));
 
       // ayrıntı ve işaretleme
@@ -529,7 +542,7 @@
       duzen.appendChild(KD.hizliBilgiRay(ay, null, [ay]));
       kap.appendChild(duzen);
       KD.duzenKur(duzen, { ust: null });
-      KD.siralanabilir(sira, 'od');
+      KD.siralanabilir(sira, 'od', { kompakt: 120 });
       KD.boyutlanabilir(sira);
       KD.boyutIzle(kok);
       // ana sayfadaki "Ayrıntı →" düğmesinden gelindiyse LNG/CNG tablosuna (fiyat farkı sütunu) in
