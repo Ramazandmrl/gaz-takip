@@ -2062,7 +2062,7 @@
       app.baslik(kap, GT.ozet.baslik(), null, [
         yil ? null : { yazi: '📄 Rapor & Sunum', ipucu: 'Yönetici özeti, aylık / yıllık değişim, aylık rapor ve sunum (PDF)', tik: () => app.git('rapor') },
         yil ? null : { html: `<span class="mini-halka" style="--o:${yz}%"></span>Kapanış %${yz}`, ipucu: `Kapanış takip listesi · ${kp.dolu}/${kp.toplam} adım`, tik: () => app.popupAc('takip') },
-        { yazi: '＋ Yeni ay aç', tik: () => app.yeniAy() },
+        { duzen: true, yazi: '＋ Yeni ay aç', tik: () => app.yeniAy() },
       ]);
       // v31 (kullanıcı istedi): başlığın yanında program sürümü
       const bh = kap.querySelector('.sayfa-bas h2');
