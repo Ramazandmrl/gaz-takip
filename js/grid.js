@@ -12,7 +12,7 @@
   /**
    * opts.sutunlar: [{ k, b, tip:'num'|'text'|'sel'|'renk'|'ro'|'roText'|'btn', d, w, duzen(row)->bool, sec:[...], top:bool, sinif, ipucu(row), renk,
    *   yazAyni(row)->bool: true ise kullanıcı hücreye yazdığında değer aynı olsa da kaydedilir (örn. devralınan fiyatı bu aya onaylamak),
-   *   kapali: true ise sütun kilitli (giriş yok, soluk), kapaliTik(sutun): verilirse başlıktaki ✎ / 🔒 düğmedir (sütunu kilitler / açar) }]
+   *   kapali: true ise sütun kilitli (giriş yok, soluk), kapaliTik(sutun): verilirse başlıktaki "🔓 Açık" / "🔒 Kilitli" düğmesidir (sütunu kilitler / açar; v36: düğme durumu gösterir) }]
    * opts.satirlar: dizi
    * opts.al(row, sutun) -> değer ; opts.yaz(row, sutun, değer)
    * opts.degisti(degisenler) -> toplu değişiklikten sonra (bir kez)
@@ -36,10 +36,10 @@
       let isaret = '';
       if (girisTip(s)) {
         if (kilit) isaret = '<span class="sut-ik" title="Kilitli">🔒</span>';
-        else if (s.kapaliTik) isaret = `<button type="button" class="sut-kilit${s.kapali ? ' kapali' : ''}" data-ci="${ci}" aria-pressed="${!!s.kapali}" title="${s.kapali ? `${u.esc(s.b)}: kilitli, giriş yapılamaz. Açmak için tıklayın` : `${u.esc(s.b)}: giriş yapılabilir. Değişmesin diye kilitlemek için tıklayın`}" aria-label="${u.esc(s.b)} ${s.kapali ? 'kilidini aç' : 'kilitle'}">${s.kapali ? '🔒' : '✎'}</button>`;
+        else if (s.kapaliTik) isaret = `<button type="button" class="sut-kilit${s.kapali ? ' kapali' : ''}" data-ci="${ci}" aria-pressed="${!!s.kapali}" title="${s.kapali ? `${u.esc(s.b)}: kilitli, giriş yapılamaz. Açmak için tıklayın` : `${u.esc(s.b)}: giriş yapılabilir. Değişmesin diye kilitlemek için tıklayın`}" aria-label="${u.esc(s.b)} ${s.kapali ? 'kilitli, açmak için tıklayın' : 'açık, kilitlemek için tıklayın'}">${s.kapali ? '<span aria-hidden="true">🔒</span>Kilitli' : '<span aria-hidden="true">🔓</span>Açık'}</button>`;
         else isaret = s.kapali ? '<span class="sut-ik" title="Kilitli">🔒</span>' : '<span class="sut-ik" title="Giriş yapılabilir">✎</span>';
       }
-      h += `<th class="${ci === 0 && opts.sabitSol !== false ? 'sabit' : ''} ${s.tip === 'num' || s.tip === 'ro' ? 'sag' : ''} ${s.ayrac ? 'ayrac' : ''}${s.kapali && !kilit ? ' sut-kapali' : ''}${renk}" title="${u.esc(s.aciklama || '')}">${u.esc(s.b)}${isaret}</th>`;
+      h += `<th class="${ci === 0 && opts.sabitSol !== false ? 'sabit' : ''} ${s.tip === 'num' || s.tip === 'ro' ? 'sag' : ''} ${s.ayrac ? 'ayrac' : ''}${s.thSinif ? ' ' + s.thSinif : ''}${s.kapali && !kilit ? ' sut-kapali' : ''}${renk}" title="${u.esc(s.aciklama || '')}">${u.esc(s.b)}${isaret}</th>`;
     });
     h += '</tr></thead><tbody></tbody>';
     if (opts.altToplam) h += '<tfoot><tr></tr></tfoot>';
@@ -242,12 +242,12 @@
       u.toast(`${yazilan} hücre yapıştırıldı` + (hatali ? `, ${hatali} hücre atlandı` : '') + (kapali ? `, ${kapali} hücre kilitli sütunda olduğu için yazılmadı` : ''), hatali || kapali ? 'uyari' : 'ok');
     });
     // kilitli hücreye tıklanınca açıklama
-    if (kilit) tablo.addEventListener('dblclick', (e) => { if (e.target.closest('td.kilitli')) u.toast('🔒 Bu ay kilitli. Değiştirmek için üstteki "Düzenlemeye aç" düğmesini kullanın.', 'uyari'); });
+    if (kilit) tablo.addEventListener('dblclick', (e) => { if (e.target.closest('td.kilitli')) u.toast('🔒 Bu ay kilitli. Değiştirmek için üstteki "🔒 Kilitli" düğmesine tıklayıp ayı açın.', 'uyari'); });
     else if (sut.some((s) => s.kapali)) tablo.addEventListener('dblclick', (e) => {
       const td = e.target.closest('td.kilitli'); const s = td && sut[td.cellIndex];
-      if (s && s.kapali) u.toast(`🔒 ${s.b} kilitli. Açmak için sütun başlığındaki 🔒 işaretine tıklayın.`, 'uyari');
+      if (s && s.kapali) u.toast(`🔒 ${s.b} kilitli. Açmak için sütun başlığındaki "🔒 Kilitli" düğmesine tıklayın.`, 'uyari');
     });
-    // v34: başlıktaki ✎ / 🔒 düğmesi sütunu kilitler / açar
+    // v34: başlıktaki kilit düğmesi sütunu kilitler / açar (v36: "🔓 Açık" ↔ "🔒 Kilitli")
     tablo.addEventListener('click', (e) => {
       const b = e.target.closest('.sut-kilit'); if (!b) return;
       const s = sut[+b.dataset.ci]; if (s && s.kapaliTik) s.kapaliTik(s);
@@ -308,7 +308,9 @@
     if (td.dataset.v !== undefined && td.dataset.v !== '') return u.excelSayi(Number(td.dataset.v));
     const inp = td.querySelector('.gi');
     let t = inp ? (inp.tagName === 'SELECT' ? (inp.selectedOptions[0] ? inp.selectedOptions[0].text : '') : inp.value) : td.innerText;
-    t = String(t || '').replace(/[\t\r\n]+/g, ' ').replace(/[✎🔒]/g, '').trim();
+    // v36: başlıktaki kilit düğmesi ("🔓 Açık" / "🔒 Kilitli") ve ✎ işareti kopyalanmaz
+    if (!inp && td.querySelector('.sut-kilit, .sut-ik')) { const c = td.cloneNode(true); c.querySelectorAll('.sut-kilit, .sut-ik').forEach((x) => x.remove()); t = c.textContent; }
+    t = String(t || '').replace(/[\t\r\n]+/g, ' ').replace(/[✎🔒🔓]/gu, '').trim();
     if (/^-?\d{1,3}(\.\d{3})*(,\d+)?$/.test(t)) t = t.replace(/\./g, '');
     return t;
   }
