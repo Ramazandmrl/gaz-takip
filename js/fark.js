@@ -96,6 +96,7 @@
     kategoriler: 'Kategori', botasSatirlari: 'Botaş satırı', listeler: 'Liste', ayarlar: 'Ayar', takipSutunlari: 'Kapanış konusu',
     takipNot: 'Kapanış notu', takipKonu: 'Kapanış konu ayarı', takipKisiler: 'Kapanış kişisi', takipAtama: 'Kapanış sorumlusu', sunumlar: 'Kayıtlı sunum',
     kullanicilar: 'Kullanıcı', revizeKategorileri: 'Revize kategorisi', cngKategorileri: 'LNG/CNG kategorisi', donem: 'Dönem Ft',
+    botasKilit: 'Botaş şirket kilidi',
   };
   const ALAN = {
     s1: '1. Sm3', s2: '2. Sm3', s: 'Sm3', matrah: 'Elle matrah', indirim: 'İndirim', tutar: 'Elle tutar', sm3: 'Elle Sm3', f1: 'Botaş fiyatı',
