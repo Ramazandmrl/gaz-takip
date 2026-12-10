@@ -10,7 +10,8 @@
   const u = GT.u;
 
   /**
-   * opts.sutunlar: [{ k, b, tip:'num'|'text'|'sel'|'renk'|'ro'|'roText'|'btn', d, w, duzen(row)->bool, sec:[...], top:bool, sinif, ipucu(row), renk }]
+   * opts.sutunlar: [{ k, b, tip:'num'|'text'|'sel'|'renk'|'ro'|'roText'|'btn', d, w, duzen(row)->bool, sec:[...], top:bool, sinif, ipucu(row), renk,
+   *   yazAyni(row)->bool: true ise kullanıcı hücreye yazdığında değer aynı olsa da kaydedilir (örn. devralınan fiyatı bu aya onaylamak) }]
    * opts.satirlar: dizi
    * opts.al(row, sutun) -> değer ; opts.yaz(row, sutun, değer)
    * opts.degisti(degisenler) -> toplu değişiklikten sonra (bir kez)
@@ -155,6 +156,7 @@
       if (!inp.classList || !inp.classList.contains('gi') || inp.tagName === 'SELECT' || inp.type === 'color') return;
       const r = satirlar[+inp.dataset.r], s = sut[+inp.dataset.c];
       const v = al(r, s);
+      delete inp.dataset.yazildi;
       if (s.tip === 'num') inp.value = typeof v === 'number' ? String(v).replace('.', ',') : '';
       inp.select();
       tablo.querySelectorAll('tr.aktif').forEach((x) => x.classList.remove('aktif'));
@@ -171,8 +173,12 @@
       const d = deger(s, inp.value);
       if (d.hata) { hucreler[ri][ci].classList.add('hatali'); u.toast('Geçersiz sayı: ' + inp.value, 'hata'); return; }
       const ayni = s.tip === 'num' ? (eski === null || eski === undefined ? d.v === null : d.v !== null && Math.abs(eski - d.v) < 1e-12) : String(eski || '') === String(d.v || '') || (s.fmt && String(s.fmt(eski, r)) === String(d.v || ''));
-      if (!ayni) { yazHucre(ri, ci, inp.value); bitti(1); } else goster(ri, ci);
+      // v31: yalnız tıklayıp geçmek değil, kullanıcı yazdıysa aynı değer de kaydedilir (yazAyni açık sütunlarda)
+      const zorla = !!(s.yazAyni && inp.dataset.yazildi && d.v !== null && s.yazAyni(r));
+      delete inp.dataset.yazildi;
+      if (!ayni || zorla) { yazHucre(ri, ci, inp.value); bitti(1); } else goster(ri, ci);
     });
+    tablo.addEventListener('input', (e) => { if (e.target.classList && e.target.classList.contains('gi')) e.target.dataset.yazildi = '1'; });
     tablo.addEventListener('change', (e) => {
       const inp = e.target;
       if (!inp.classList.contains('gi') || !(inp.tagName === 'SELECT' || inp.type === 'color')) return;
