@@ -100,7 +100,7 @@
       if (!(await u.onay(`${u.ayAd(ay)} için girilen Botaş fiyatları kaldırılsın mı? Önceki ayın fiyatları kullanılacak.`, { evet: 'Kaldır', tehlike: true }))) return;
       d.botasFiyat = {}; GT.store.donemDegisti(ay); GT.app.ciz();
     };
-    ara.append(sabitle, temizle, u.el('<span class="kucuk soluk">Girilmeyen kategoriler önceki aydan devralınır (italik). 2. fiyat ay içinde fiyat değişirse kullanılır.</span>'));
+    ara.append(sabitle, temizle, u.el('<span class="kucuk soluk">Girilmeyen kademeler önceki aydan devralınır (italik). 2. fiyat ay içinde fiyat değişirse kullanılır.</span>'));
     kap.appendChild(ara);
     const g = u.el('<div></div>');
     kap.appendChild(g);
@@ -110,8 +110,8 @@
     GT.grid.ciz(g, {
       satirlar: a.kategoriler,
       sutunlar: [
-        { b: 'Kategori', k: 'ad', tip: 'roText', w: 200 },
-        { b: 'Kategori 2', k: 'kat2', tip: 'roText', w: 220, aciklama: 'Botaş faturasındaki satır adı (Botaş Alışları › Satır)' },
+        { b: 'Kademe', k: 'ad', tip: 'roText', w: 200 },
+        { b: 'Kademe 2', k: 'kat2', tip: 'roText', w: 220, aciklama: 'Botaş faturasındaki kademe adı (Botaş Alışları › Kademe)' },
         { b: 'Tip', k: 'tip', tip: 'roText' },
         // v31: devralınan (italik) fiyata aynı değer yazılırsa da bu aya kaydedilir (hatırlatmadaki eksik sayısı azalır)
         { b: 'Botaş fiyatı', k: 'f1', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto'), yazAyni: (r) => !kayit(r.ad) },
