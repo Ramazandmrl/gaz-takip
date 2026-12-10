@@ -71,6 +71,7 @@
       if (path === ANA && data) anaTamamla(data);
       anlikAl(path);
       yiginTemizle(path);
+      if (GT.h) GT.h.temizle(); // v36: dosya yerine konunca eski hesap sonuçları kullanılmasın
       const ts = Date.now();
       S.meta[path] = { sha, dirty, ts };
       await tx('readwrite', (st) => st.put({ path, data, sha, dirty, ts }));
@@ -100,7 +101,7 @@
           veriKoy(path, once);
           if (path === ANA) anaTamamla(once);
           if (GT.h) GT.h.temizle();
-          u.toast('🔒 ' + ihlal + ' – değişiklik kaydedilmedi. Düzenlemek için üstteki "Düzenlemeye aç" düğmesini kullanın.', 'hata');
+          u.toast('🔒 ' + ihlal + ' – değişiklik kaydedilmedi. Düzenlemek için üstteki "🔒 Kilitli" düğmesine tıklayıp açın.', 'hata');
           GT.emit('yenidenCiz');
           return;
         }
