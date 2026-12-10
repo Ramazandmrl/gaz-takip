@@ -4,6 +4,9 @@
   const GT = (window.GT = window.GT || {});
   const u = GT.u;
   GT.sayfalar = {};
+  /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
+      ('gaz-takip-vNN') ile birlikte artırılır */
+  GT.SURUM = 31;
 
   const MENU = [
     { ad: 'panel', yazi: 'Ana Sayfa', ik: '🏠', mobil: true },
@@ -514,6 +517,8 @@
     }
     u.toast(varMi ? `${u.ayAd(ay)} zaten açıktı, seçildi` : `${u.ayAd(ay)} açıldı`, 'ok');
     app.ayDegistir(ay);
+    // v31: girilmeyen birim fiyatlar için sayfalarda gezen hatırlatma (hatirlat.js)
+    if (GT.hatirlat) GT.hatirlat.baslat(ay);
   };
 
   // ---------------- karşılama (ilk açılış) ----------------
@@ -700,6 +705,7 @@
     if (!GT.store.bosMu() && app.kullanicilar().length && !app.kullanici()) await app.girisEkrani(true);
     kullaniciGoster();
     rota();
+    if (GT.hatirlat) GT.hatirlat.ciz();
     if (GT.gh.ayarli() && !qrKuruldu) GT.sync.calistir(true);
     // QR ile telefonda bağlandıysa sıradaki adım: programı ana ekrana eklemek
     if (qrKuruldu && GT.kurulum.oner()) GT.kurulum.rehber();
