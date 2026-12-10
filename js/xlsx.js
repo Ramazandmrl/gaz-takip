@@ -37,16 +37,16 @@
   const x = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
   function kolon(n) { let s = ''; n++; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
 
-  // stil: 0 normal, 1 başlık, 2 sayı, 3 kalın sayı, 4 kalın metin, 5 sayı(4 ondalık), 6 yüzde, 7 başlık-sol
-  const STIL = { normal: 0, baslik: 1, sayi: 2, kalinSayi: 3, kalin: 4, sayi4: 5, yuzde: 6 };
+  // stil: 0 normal, 1 başlık, 2 sayı, 3 kalın sayı, 4 kalın metin, 5 sayı(4 ondalık), 6 yüzde, 7 sayı(6 ondalık, birim fiyat)
+  const STIL = { normal: 0, baslik: 1, sayi: 2, kalinSayi: 3, kalin: 4, sayi4: 5, yuzde: 6, sayi6: 7 };
   const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00;[Red]\\-#,##0.00"/><numFmt numFmtId="165" formatCode="#,##0.0000"/><numFmt numFmtId="166" formatCode="0.00%"/></numFmts>
+<numFmts count="4"><numFmt numFmtId="164" formatCode="#,##0.00;[Red]\\-#,##0.00"/><numFmt numFmtId="165" formatCode="#,##0.0000"/><numFmt numFmtId="166" formatCode="0.00%"/><numFmt numFmtId="167" formatCode="#,##0.000000"/></numFmts>
 <fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts>
 <fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF12355B"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7EDF5"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD9D9D9"/></left><right style="thin"><color rgb="FFD9D9D9"/></right><top style="thin"><color rgb="FFD9D9D9"/></top><bottom style="thin"><color rgb="FFD9D9D9"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="7">
+<cellXfs count="8">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
@@ -54,15 +54,19 @@
 <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
 <xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
 <xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="167" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
 </cellXfs></styleSheet>`;
 
   /**
    * sayfalar: [{ ad, satirlar: [[hücre...]], genislik: [n...], baslikSatiri: 0 }]
-   * hücre: sayı | metin | null | { v, s: 'baslik'|'sayi'|'kalinSayi'|'kalin'|'sayi4'|'yuzde' }
+   * hücre: sayı | metin | null | { v, s: 'baslik'|'sayi'|'kalinSayi'|'kalin'|'sayi4'|'yuzde'|'sayi6', f: formül }
+   *   v36: f verilirse hücre formüllüdür (İngilizce işlev adları, virgül ayırıcı, = olmadan: 'F5*H5'); v son hesaplanan değer.
+   *   Formül varsa Excel dosyayı açınca hepsini yeniden hesaplar. sf.filtre === false: başlık satırına süzgeç konmaz.
    */
   function olustur(sayfalar) {
     const dosyalar = [];
     const adlar = [];
+    let formulVar = false;
     sayfalar.forEach((sf, i) => {
       let ad = String(sf.ad || 'Sayfa' + (i + 1)).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31);
       while (adlar.includes(ad)) ad = ad.slice(0, 28) + '_' + i;
@@ -80,7 +84,10 @@
           if (typeof h === 'object' && !(h instanceof Date)) { v = h.v; s = STIL[h.s] || 0; }
           const ref = kolon(c) + (r + 1);
           if (r === bs && s === null) s = STIL.baslik;
-          if (typeof v === 'number' && isFinite(v)) {
+          if (typeof h === 'object' && h && h.f) {
+            formulVar = true;
+            xml += `<c r="${ref}" s="${s === null ? STIL.sayi : s}"><f>${x(String(h.f).replace(/^=/, ''))}</f>${typeof v === 'number' && isFinite(v) ? `<v>${v}</v>` : ''}</c>`;
+          } else if (typeof v === 'number' && isFinite(v)) {
             if (s === null) s = Number.isInteger(v) && Math.abs(v) < 100000 && !sf.ondalikZorla ? 0 : STIL.sayi;
             xml += `<c r="${ref}" s="${s}"><v>${v}</v></c>`;
           } else if (v !== null && v !== undefined && v !== '') {
@@ -90,12 +97,12 @@
         xml += '</row>';
       });
       xml += '</sheetData>';
-      if (bs !== null && bs >= 0 && sf.satirlar.length > bs + 1 && sf.satirlar[bs]) xml += `<autoFilter ref="A${bs + 1}:${kolon(sf.satirlar[bs].length - 1)}${sf.satirlar.length}"/>`;
+      if (bs !== null && bs >= 0 && sf.filtre !== false && sf.satirlar.length > bs + 1 && sf.satirlar[bs]) xml += `<autoFilter ref="A${bs + 1}:${kolon(sf.satirlar[bs].length - 1)}${sf.satirlar.length}"/>`;
       xml += '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
       dosyalar.push({ ad: `xl/worksheets/sheet${i + 1}.xml`, veri: xml });
     });
     const wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
-      adlar.map((a, i) => `<sheet name="${x(a)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>';
+      adlar.map((a, i) => `<sheet name="${x(a)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets>' + (formulVar ? '<calcPr calcId="191029" fullCalcOnLoad="1"/>' : '') + '</workbook>';
     const wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
       adlar.map((a, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') +
       `<Relationship Id="rId${adlar.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
