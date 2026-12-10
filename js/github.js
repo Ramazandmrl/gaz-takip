@@ -120,7 +120,7 @@
       baslik: 'Senkron çakışması',
       icerik: `<p><b>${u.esc(aciklama(path))}</b> verisi bu cihazda değiştirildi, ancak aynı dosya başka bir cihazdan da GitHub'a kaydedilmiş.</p>
         <p>Hangi sürüm geçerli olsun? (Seçilmeyen sürüm GitHub geçmişinde kalır, "Yedekler" bölümünden geri alınabilir.)</p>`,
-      butonlar: [{ yazi: 'Diğer cihazdakini al', deger: 'uzak' }, { yazi: 'Bu cihazdakini kaydet', tip: 'ana', deger: 'yerel' }],
+      butonlar: [{ yazi: 'Diğer cihazdakini al', deger: 'uzak' }, { yazi: '💾 Bu cihazdakini kaydet', tip: 'ana', deger: 'yerel' }],
       kapanabilir: false,
     });
   }
