@@ -13,12 +13,28 @@
   'use strict';
   const GT = window.GT, u = GT.u;
   const P = (GT.paylas = {});
-  /** Paylaşım renkleri: programın kâğıt / mürekkep / kırmızısı; ▲ artış kırmızı, ▼ azalış yeşil */
-  const R = {
-    murekkep: '#1a1714', kirmizi: '#d7262e', vurguYazi: '#b3141c', artis: '#c0262d', azalis: '#2e7d4a',
-    kagit: '#f4f0e7', govde: '#fbf9f4', zebra: '#f2ede2', grup: '#e8e1d1', toplam: '#e2d9c6', vurgu: '#fbe3e2',
-    cizgi: '#e0d8c7', cerceve: '#d3c9b4', soluk: '#6e6556', silik: '#a39a88', altYazi: '#3d362e',
+  /** Paylaşım renkleri: programın kâğıt / mürekkep / kırmızısı; ▲ artış kırmızı, ▼ azalış yeşil.
+      v30 (kullanıcı istedi): Ödemeler sayfasından paylaşılan tablo ve resim sayfanın bordo renkleriyle (tema 'bordo') */
+  const TEMA = {
+    normal: {
+      murekkep: '#1a1714', kirmizi: '#d7262e', vurguYazi: '#b3141c', artis: '#c0262d', azalis: '#2e7d4a',
+      kagit: '#f4f0e7', govde: '#fbf9f4', zebra: '#f2ede2', grup: '#e8e1d1', toplam: '#e2d9c6', vurgu: '#fbe3e2',
+      cizgi: '#e0d8c7', cerceve: '#d3c9b4', soluk: '#6e6556', silik: '#a39a88', altYazi: '#3d362e', altZemin: '#f3ecdd', basCizgi: '#3b342d',
+    },
+    bordo: {
+      murekkep: '#4a0d1a', kirmizi: '#9b2335', vurguYazi: '#7d1a2a', artis: '#8b1e2d', azalis: '#2e7d4a',
+      kagit: '#f8f1ee', govde: '#fdf9f7', zebra: '#f6ece8', grup: '#ecd8d1', toplam: '#e4cbc3', vurgu: '#f3dfda',
+      cizgi: '#e8d6d0', cerceve: '#d6bcb4', soluk: '#7a5a55', silik: '#a8908a', altYazi: '#4a2a26', altZemin: '#f4e4df', basCizgi: '#6e1a2b',
+    },
   };
+  let R = TEMA.normal;
+  /** Modelin teması (m.tema) ya da paylaşımın yapıldığı sayfa: Ödemeler bordo, diğerleri programın renkleri */
+  const temaSec = (m) => {
+    const sayfa = (document.getElementById('icerik') || {}).dataset;
+    R = TEMA[m && m.tema] || (sayfa && sayfa.sayfa === 'odemeler' ? TEMA.bordo : TEMA.normal);
+    return R;
+  };
+  P.tema = temaSec;
 
   const hucre = (c) => (c && typeof c === 'object' ? c : { y: c === null || c === undefined ? '' : String(c) });
   const buyuk = (t) => String(t || '').toLocaleUpperCase('tr');
@@ -36,18 +52,19 @@
   //  grup satırı koyu bej, toplam satırı kalın çizgiyle, seçili ay kırmızı
   // ---------------------------------------------------------------------
   P.html = function (m) {
+    temaSec(m);
     const F = "font-family:'Segoe UI',Calibri,Arial,Helvetica,sans-serif;";
     let h = `<div style="${F}color:${R.murekkep};font-size:13px">`;
     // ay / dönem ve ayrıntı satırları e-postada belirgin olsun (silik değil; kullanıcı istedi)
     if (m.ust) h += `<div style="${F}font-size:12px;font-weight:bold;color:${R.murekkep};letter-spacing:1px">${u.esc(buyuk(m.ust))}</div>`;
     h += `<div style="${F}font-size:18px;font-weight:bold;color:${R.murekkep};margin:2px 0 0;padding-bottom:4px;border-bottom:3px solid ${R.kirmizi};display:inline-block">${u.esc(buyuk(m.baslik))}</div>`;
-    if (m.alt) h += `<div style="${F}font-size:13px;font-weight:bold;color:${R.murekkep};margin:7px 0 10px;padding:4px 8px;background:#f3ecdd;border-left:4px solid ${R.kirmizi};display:inline-block">${u.esc(m.alt)}</div>`;
+    if (m.alt) h += `<div style="${F}font-size:13px;font-weight:bold;color:${R.murekkep};margin:7px 0 10px;padding:4px 8px;background:${R.altZemin};border-left:4px solid ${R.kirmizi};display:inline-block">${u.esc(m.alt)}</div>`;
     for (const b of m.bolumler) {
       const dk = dKolonlari(b);
       if (b.baslik) h += `<div style="${F}font-size:12px;font-weight:bold;color:${R.kirmizi};margin:14px 0 5px;letter-spacing:.5px">${u.esc(buyuk(b.baslik))}</div>`;
       h += `<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;${F}font-size:13px;color:${R.murekkep};border:1px solid ${R.cerceve}"><thead><tr>`;
       b.kolonlar.forEach((k, j) => {
-        h += `<th${dk[j] ? ' colspan="2"' : ''} style="${F}background:${R.murekkep};color:#ffffff;padding:7px 12px;text-align:${sola(k, j) ? 'left' : 'right'};font-weight:bold;font-size:12px;white-space:nowrap;border-bottom:3px solid ${R.kirmizi};border-right:1px solid #3b342d">${u.esc(k.ad)}</th>`;
+        h += `<th${dk[j] ? ' colspan="2"' : ''} style="${F}background:${R.murekkep};color:#ffffff;padding:7px 12px;text-align:${sola(k, j) ? 'left' : 'right'};font-weight:bold;font-size:12px;white-space:nowrap;border-bottom:3px solid ${R.kirmizi};border-right:1px solid ${R.basCizgi}">${u.esc(k.ad)}</th>`;
       });
       h += '</tr></thead><tbody>';
       let z = 0;
@@ -125,6 +142,7 @@
     not: `400 10px ${FD}`, imza: `400 9.5px ${FD}`,
   };
   P.resim = async function (m) {
+    temaSec(m);
     try { await Promise.all([`800 18px Montserrat`, `500 12px Montserrat`, `700 12px Montserrat`, `400 11px "Courier Prime"`, `700 11px "Courier Prime"`].map((f) => document.fonts.load(f))); } catch (e) { /* yedek yazı tipi */ }
     const O = 1.3, PAD = 20, HX = 10, SAT = 24, MIN = 440;
     const c = document.createElement('canvas'), x = c.getContext('2d');
@@ -326,9 +344,12 @@
   document.addEventListener('click', (e) => { if (acikMenu && !acikMenu.contains(e.target)) kapat(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') kapat(); });
 
-  /** Paylaş düğmesi + menüsü. modelFn: tıklanınca o anki tabloyu verir */
-  P.buton = function (modelFn, yazi) {
-    const d = u.el(`<span class="paylas"><button type="button" class="btn kucuk paylas-btn" aria-haspopup="menu" aria-expanded="false" title="Tabloyu renkli kopyala, resim olarak kopyala ya da WhatsApp'a gönder">${u.esc(yazi || 'Paylaş')} ▾</button>
+  /** Paylaş düğmesi + menüsü. modelFn: tıklanınca o anki tabloyu verir. o.ikon (v30, küçük kutular için): yazısız paylaş
+      ikonu; o.ad: ikonun okunan adı ("Denizli: paylaş") */
+  const PAY_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  P.buton = function (modelFn, yazi, o = {}) {
+    const ic = o.ikon ? PAY_SVG : `${u.esc(yazi || 'Paylaş')} ▾`;
+    const d = u.el(`<span class="paylas${o.ikon ? ' ikonlu' : ''}"><button type="button" class="btn kucuk paylas-btn${o.ikon ? ' ikon' : ''}" aria-haspopup="menu" aria-expanded="false"${o.ikon ? ` aria-label="${u.esc((o.ad ? o.ad + ': ' : '') + 'paylaş (tablo, resim, WhatsApp)')}"` : ''} title="Tabloyu renkli kopyala, resim olarak kopyala ya da WhatsApp'a gönder">${ic}</button>
       <span class="paylas-menu gizli" role="menu">
         <button type="button" role="menuitem" data-p="tablo"><b>Tablo kopyala</b><span>renkli tablo · e-posta, Excel, Word</span></button>
         <button type="button" role="menuitem" data-p="resim"><b>Resim kopyala</b><span>renkli resim · Ctrl+V ile yapıştırılır</span></button>
