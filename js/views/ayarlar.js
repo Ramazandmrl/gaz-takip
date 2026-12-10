@@ -25,7 +25,7 @@
         <label>Bu cihazın adı (commit mesajında görünür)<input type="text" name="cihaz" value="${u.esc(localStorage.getItem('gt.cihaz') || GT.gh.cihaz())}"></label>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
-        <button class="btn ana kaydet">Kaydet ve bağlan</button>
+        <button class="btn ana kaydet">💾 Kaydet ve bağlan</button>
         <button class="btn senk" ${GT.gh.ayarli() ? '' : 'disabled'}>⟳ Şimdi senkronize et</button>
         <button class="btn kaldir" ${GT.gh.ayarli() ? '' : 'disabled'}>Bağlantıyı kaldır</button>
         <button class="btn telefon" ${GT.gh.ayarli() ? '' : 'disabled'} title="Bu bağlantıyı telefona QR kodla aktarın: token yazmak gerekmez">📱 Telefona bağla (QR)</button>
@@ -33,7 +33,7 @@
       <details style="margin-top:14px"><summary><b>Kurulum adımları</b></summary><ol class="kucuk" style="line-height:1.7">
         <li>GitHub'da <b>özel (private)</b> bir depo oluşturun (örn. <i>gaz-takip-veri</i>). Veriler yalnızca bu depoda tutulur.</li>
         <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained token</a> oluşturun: <i>Repository access → Only select repositories →</i> veri deposu; <i>Permissions → Contents: Read and write</i>. Süreyi ihtiyacınıza göre seçin.</li>
-        <li>Token'ı bu sayfaya yapıştırıp "Kaydet ve bağlan"a basın. Token yalnızca bu cihazın tarayıcısında saklanır, başka yere gönderilmez (yalnızca api.github.com).</li>
+        <li>Token'ı bu sayfaya yapıştırıp "💾 Kaydet ve bağlan"a basın. Token yalnızca bu cihazın tarayıcısında saklanır, başka yere gönderilmez (yalnızca api.github.com).</li>
         <li>Telefon için: bilgisayarda <b>📱 Telefona bağla (QR)</b> düğmesine basıp kodu telefonun kamerasıyla okutun; program telefonda açılır ve bağlanır, veriler otomatik iner. Her değişiklik birkaç saniye içinde GitHub'a commit olarak kaydedilir; geçmiş sürümler aşağıdan geri alınabilir.</li>
       </ol></details></div>`);
     k.querySelector('.kaydet').onclick = async () => {
@@ -52,7 +52,7 @@
       k.querySelector('[name=repo]').value = b.repo;
       k.querySelector('[name=branch]').value = b.branch;
       e.target.value = b.token;
-      u.toast('Bağlantı bilgileri dolduruldu: "Kaydet ve bağlan"a basın', 'ok');
+      u.toast('Bağlantı bilgileri dolduruldu: "💾 Kaydet ve bağlan"a basın', 'ok');
     });
     k.querySelector('.telefon').onclick = () => GT.baglan.qrGoster();
     k.querySelector('.senk').onclick = async () => { await GT.sync.calistir(); GT.app.ciz(); };
@@ -81,6 +81,7 @@
     };
     k.querySelector('.birlestir').onclick = () => GT.app.yedekYukle('birlestir');
     k.querySelector('.degistir').onclick = () => GT.app.yedekYukle('degistir');
+    if (GT.app.salt) k.querySelectorAll('.birlestir, .degistir, .excel').forEach((b) => b.remove());
     kap.appendChild(k);
   }
 
@@ -218,6 +219,16 @@
       <p>${dosyalar.length} veri dosyası · yaklaşık ${u.fmt0(boyut)} KB · ${GT.store.kirliSayisi()} dosya gönderilmeyi bekliyor.</p>
       <p class="soluk kucuk">Telefona kurmak için: yukarıdaki <b>📱 Telefona bağla (QR)</b> kodunu telefonun kamerasıyla okutun → program açılıp bağlanınca <b>📲 Ana ekrana ekle</b> adımlarını izleyin. Masaüstünde "Gaz Takip Programı" kısayolu ile açılır.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${GT.kurulum.oner() ? '<button class="btn ana anaekran">📲 Ana ekrana ekle</button>' : ''}<button class="btn tehlike sil">Bu cihazdaki verileri sil</button></div></div>`);
+    // v37 (kullanıcı istedi): telefonda yalnız görüntüleme; gerekirse bu cihazda girişe izin verilebilir
+    if (GT.app.telefon) {
+      const tk = u.el(`<div class="tel-ayar"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" ${GT.app.salt ? '' : 'checked'}>
+        <span><b>Telefonda düzenlemeye izin ver</b><br><span class="soluk kucuk">Kapalıyken (önerilen) telefonda yalnız rakamlar görünür; giriş kutuları, ödendi işaretleri ve kilit düğmeleri gizlenir, tutarlar milyon TL yazılır.</span></span></label></div>`);
+      tk.querySelector('input').onchange = (e) => {
+        if (e.target.checked) localStorage.setItem('gt.telDuzen', '1'); else localStorage.removeItem('gt.telDuzen');
+        location.reload();
+      };
+      k.insertBefore(tk, k.querySelector('div[style]'));
+    }
     const ae = k.querySelector('.anaekran');
     if (ae) ae.onclick = () => GT.kurulum.rehber();
     k.querySelector('.sil').onclick = async () => {
@@ -235,7 +246,8 @@
       kap.innerHTML = '';
       GT.app.baslik(kap, 'Ayarlar & Yedek', 'GitHub senkronu, yedekler ve sürüm geçmişi');
       githubKart(kap);
-      if (!GT.store.bosMu()) { kontrolKart(kap); degisiklikKart(kap); yedekKart(kap); gecmisKart(kap); cihazKart(kap); }
+      // v37: telefonda (yalnız görüntüleme) veriyi değiştiren kartlar (geçmiş ay düzeltme, sürüm geri yükleme, yedekten yükleme) yok
+      if (!GT.store.bosMu()) { if (!GT.app.salt) kontrolKart(kap); degisiklikKart(kap); yedekKart(kap); if (!GT.app.salt) gecmisKart(kap); cihazKart(kap); }
       else {
         const b = u.el('<div class="kart"><h3>Başlangıç</h3><p>Bu cihazda veri yok. GitHub bağlantısını kurarsanız veriler otomatik iner; ya da yedek/başlangıç dosyasını yükleyin.</p><button class="btn">⬆ Başlangıç verisi / yedek yükle</button></div>');
         b.querySelector('button').onclick = () => GT.app.yedekYukle('degistir');
