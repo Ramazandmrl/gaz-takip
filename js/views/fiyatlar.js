@@ -110,10 +110,11 @@
       sutunlar: [
         { b: 'Kategori', k: 'ad', tip: 'roText', w: 200 },
         { b: 'Tip', k: 'tip', tip: 'roText' },
-        { b: 'Botaş fiyatı', k: 'f1', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto') },
-        { b: 'ÖTV', k: 'o1', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto') },
-        { b: '2. fiyat', k: 'f2', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto') },
-        { b: '2. ÖTV', k: 'o2', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto') },
+        // v31: devralınan (italik) fiyata aynı değer yazılırsa da bu aya kaydedilir (hatırlatmadaki eksik sayısı azalır)
+        { b: 'Botaş fiyatı', k: 'f1', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto'), yazAyni: (r) => !kayit(r.ad) },
+        { b: 'ÖTV', k: 'o1', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto'), yazAyni: (r) => !kayit(r.ad) },
+        { b: '2. fiyat', k: 'f2', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto'), yazAyni: (r) => !kayit(r.ad) },
+        { b: '2. ÖTV', k: 'o2', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto'), yazAyni: (r) => !kayit(r.ad) },
         { b: 'Fiyat + ÖTV', k: 'top', tip: 'ro', d: 6 },
         { b: `Önceki ay (${u.ayKisa(onceki)})`, k: 'onc', tip: 'ro', d: 6 },
         { b: 'Değişim', k: 'deg', tip: 'roText' },
