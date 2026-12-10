@@ -143,7 +143,7 @@
       d = b.dataset.v;
       u.$$('.tk-dr', f).forEach((x) => x.setAttribute('aria-pressed', x === b));
     });
-    const r = await u.modal({ baslik: `${sirketAd(s)} · ${c}`, icerik: f, butonlar: [{ yazi: 'Vazgeç', deger: null }, { yazi: 'Kaydet', tip: 'ana', deger: (k) => ({ not: k.querySelector('textarea').value, kisi: k.querySelector('.tk-dz-kisi select') ? k.querySelector('.tk-dz-kisi select').value : null }) }] });
+    const r = await u.modal({ baslik: `${sirketAd(s)} · ${c}`, icerik: f, butonlar: [{ yazi: 'Vazgeç', deger: null }, { yazi: '💾 Kaydet', tip: 'ana', deger: (k) => ({ not: k.querySelector('textarea').value, kisi: k.querySelector('.tk-dz-kisi select') ? k.querySelector('.tk-dz-kisi select').value : null }) }] });
     if (!r) return false;
     let degisti = false;
     if (!dk && (d !== durum(ham(ay, s, c)) || r.not.trim() !== notAl(ay, s, c)) && durumYaz(ay, s, c, d, r.not)) { GT.store.donemDegisti(ay); degisti = true; }
