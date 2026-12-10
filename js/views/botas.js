@@ -78,8 +78,8 @@
     const yeni = kap.querySelector('.grid-sar'); if (yeni) yeni.scrollLeft = x;
   }
 
-  // ---------- v36 (kullanıcı istedi): şirket ekranında Kaydet / Geri al · Excel verisine döndür ----------
-  // Şirket ekranında (sayfa ya da pencere) yapılan her değişiklik "✓ Kaydet"e basılana kadar adım adım "↶ Geri al" ile geri alınabilir.
+  // ---------- v36 (kullanıcı istedi): şirket ekranında Kaydet / Geri al (v38: Son kaydedilene dön) ----------
+  // Şirket ekranında (sayfa ya da pencere) yapılan her değişiklik "💾 Kaydet"e basılana kadar adım adım "↶ Geri al" ile geri alınabilir.
   // Değişiklik yine hemen işlenir (toplamlar güncellenir); "Kaydet" geri alma adımlarını kapatır ve değişiklik kaydına not düşer.
   // Adımlar oturum boyunca saklanır (sayfa yeniden çizilse, pencere kapansa da kaybolmaz).
   const DONEM_ALAN = [['s1', '1. Sm3', 'sm3'], ['s2', '2. Sm3', 'sm3'], ['matrah', 'Elle matrah', 'tl'], ['indirim', 'İndirim (matrah)', 'tl'], ['f2', '2. fiyat (satıra özel)', 'fiyat'], ['o2', '2. ÖTV (satıra özel)', 'fiyat'], ['h', 'Ek bedel', 'fiyat']];
@@ -131,6 +131,9 @@
     const k = tAnahtar(ay, sirket), l = taslaklar.get(k) || [];
     l.push({ once, sonra, ad });
     taslaklar.set(k, l);
+    sira.push(k); if (sira.length > 500) sira.shift();
+    // v38: henüz kayıt yoksa değişiklikten önceki hâl son kaydedilen olur ("Son kaydedilene dön" ona döner)
+    if (!kayitliAl(ay, sirket)) { kayitliYaz(ay, sirket, once, 'once'); GT.store.donemDegisti(ay); }
     return true;
   }
   function kayitKoy(ay, sirket, json) {
@@ -152,74 +155,162 @@
     u.toast(hepsi ? `↶ ${sirket}: kaydedilmemiş bütün değişiklikler geri alındı` : `↶ ${sirket}: ${adim.ad} geri alındı`, 'ok');
     return true;
   }
-  function taslakKaydet(ay, sirket) {
-    const n = taslakSayisi(ay, sirket);
-    if (!n) return;
+  // ---------- v38 (kullanıcı istedi): "Son kaydedilene dön" (eskiden "Excel verisine döndür") ----------
+  // Her ay × şirket için son kaydedilen hâl dönem verisinde saklanır: d.botasKayitli[şirket] = { t, k, tur, b }
+  //  · 💾 Kaydet → o anki hâl (tur 'kaydet')
+  //  · kilitli (kapanmış) bir ay düzenlemeye açılınca → açıldığı andaki hâl, yani kapanıştaki hâl (tur 'kapanis')
+  //  · kayıt yokken ilk değişiklik → değişiklikten önceki hâl (tur 'once')
+  // Değişiklik kaydı ve geri alma bu alanı saymaz (fark.js ATLA).
+  const KAYIT_TUR = { kaydet: '💾 Kaydet', kapanis: 'kapanmış ayın hâli', once: 'ilk değişiklikten önceki hâl' };
+  function kayitliYaz(ay, sirket, json, tur) {
+    const d = GT.S.donem[ay]; if (!d) return;
+    if (!d.botasKayitli || typeof d.botasKayitli !== 'object') d.botasKayitli = {};
+    d.botasKayitli[sirket] = { t: new Date().toISOString(), k: (GT.app && GT.app.kullaniciAdi && GT.app.kullaniciAdi()) || '', tur, b: json === 'null' ? null : JSON.parse(json) };
+  }
+  const kayitliAl = (ay, sirket) => { const d = GT.S.donem[ay]; return d && d.botasKayitli ? d.botasKayitli[sirket] || null : null; };
+  function kayitliBilgi(k) {
+    if (!k) return '';
+    const t = new Date(k.t);
+    return `${t.toLocaleDateString('tr-TR')} ${t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}${k.k ? ' · ' + k.k : ''} · ${KAYIT_TUR[k.tur] || ''}`;
+  }
+  /** Son kaydedilen hâlden farklı rakam sayısı */
+  const kayitFarki = (ay, sirket) => { const k = kayitliAl(ay, sirket); return k ? alanFarklari(k.b, JSON.parse(kayitJson(ay, sirket))).length : 0; };
+  /** Kaydedilmemiş değişiklik: bu oturumdaki adımlar, yoksa son kayıttan bu yana farklı rakamlar */
+  const kaydedilmemis = (ay, sirket) => taslakSayisi(ay, sirket) || kayitFarki(ay, sirket);
+  /** Kapanmış ay düzenlemeye açılınca: şirketlerin o anki (kapanıştaki) hâli son kaydedilen olur */
+  function kapanisKaydi(ay) {
+    const d = GT.S.donem[ay]; if (!d || !d.botas) return;
+    let n = 0;
+    for (const s of Object.keys(d.botas)) {
+      const json = JSON.stringify(d.botas[s]), k = kayitliAl(ay, s);
+      if (k && JSON.stringify(k.b) === json) continue;
+      kayitliYaz(ay, s, json, 'kapanis'); n++;
+    }
+    if (n) GT.store.donemDegisti(ay);
+  }
+  GT.on('ayAcildi', kapanisKaydi);
+  /** Adımın kısa adı: ilk değişen alan (önceki → şimdiki) */
+  function adimAdi(once, sonra) {
+    const fl = alanFarklari(JSON.parse(once), JSON.parse(sonra));
+    const f = fl[0];
+    return f ? `${f.yer} › ${f.ad}: ${farkDeger(f.e, f.birim)} → ${farkDeger(f.n, f.birim)}${fl.length > 1 ? ` (+${fl.length - 1} alan)` : ''}` : 'değişiklik';
+  }
+  /** Şirket düğmesindeki ✎ işareti (kaydedilmemiş değişiklik) */
+  function hapYenile(ay, sirket) {
+    const n = kaydedilmemis(ay, sirket);
+    document.querySelectorAll('.sirket-seridi .sirket-hap').forEach((b) => {
+      if (b.dataset.s !== sirket) return;
+      b.classList.toggle('taslakli', n > 0);
+      const im = b.querySelector('.ts-im');
+      if (n && !im) b.insertAdjacentHTML('beforeend', '<span class="ts-im" aria-hidden="true">✎</span>');
+      else if (!n && im) im.remove();
+      b.title = n ? `${sirket}: ${n} değişiklik kaydedilmedi` : '';
+    });
+  }
+  function taslakKaydet(ay, sirket, sessiz) {
+    const n = kaydedilmemis(ay, sirket);
+    if (!n) return 0;
     taslaklar.delete(tAnahtar(ay, sirket));
-    GT.store.kayitNotu(GT.store.donemYolu(ay), `✓ Botaş · ${sirket}: ${n} değişiklik kaydedildi`);
-    u.toast(`✓ ${sirket}: ${n} değişiklik kaydedildi`, 'ok');
+    kayitliYaz(ay, sirket, kayitJson(ay, sirket), 'kaydet');
+    GT.store.kayitNotu(GT.store.donemYolu(ay), `💾 Botaş · ${sirket}: ${n} değişiklik kaydedildi`);
+    if (!sessiz) u.toast(`💾 ${sirket}: ${n} değişiklik kaydedildi`, 'ok');
+    return n;
   }
   /** Kaydet / Geri al şeridi ve kaydedilmemiş değişikliklerin listesi (önceki → şimdiki) */
   function taslakSeridi(ay, sirket, yeniden) {
     const l = taslaklar.get(tAnahtar(ay, sirket)) || [];
     const n = l.length;
-    const fl = n ? alanFarklari(JSON.parse(l[0].once), JSON.parse(kayitJson(ay, sirket))) : [];
-    const el = u.el(`<div class="taslak-serit${n ? ' var' : ''}" role="group" aria-label="Kaydet ve geri al">
-      <div class="ts-ust"><span class="ts-durum" aria-live="polite">${n ? `✎ <b>${n}</b> değişiklik kaydedilmedi` : '✓ Kaydedilmemiş değişiklik yok'}</span>
+    const k = kayitliAl(ay, sirket);
+    const simdi = JSON.parse(kayitJson(ay, sirket));
+    const fk = k ? alanFarklari(k.b, simdi) : [];
+    const fl = n ? alanFarklari(JSON.parse(l[0].once), simdi) : fk;
+    const durum = n ? `✎ <b>${n}</b> değişiklik kaydedilmedi` : fk.length ? `✎ Son kayıttan bu yana <b>${fk.length}</b> rakam değişti` : '✓ Kaydedilmemiş değişiklik yok';
+    const kaydetVar = n || fk.length;
+    const el = u.el(`<div class="taslak-serit${kaydetVar ? ' var' : ''}" role="group" aria-label="Kaydet ve geri al">
+      <div class="ts-ust"><span class="ts-durum" aria-live="polite">${durum}</span>
       <button type="button" class="btn kucuk" data-t="geri" ${n ? '' : 'disabled'} title="${n ? u.esc('Son değişikliği geri alır: ' + l[n - 1].ad) : 'Geri alınacak değişiklik yok'}">↶ Geri al</button>
-      <button type="button" class="btn kucuk ana" data-t="kaydet" ${n ? '' : 'disabled'} title="Değişiklikleri onaylar; bundan sonra bu ekrandan geri alınmaz">✓ Kaydet</button>
+      <button type="button" class="btn kucuk ana" data-t="kaydet" ${kaydetVar ? '' : 'disabled'} title="Değişiklikleri kaydeder; bundan sonra bu ekrandan geri alınmaz, &quot;Son kaydedilene dön&quot; bu hâle döner">💾 Kaydet</button>
       <span class="bosluk"></span>
-      <button type="button" class="btn kucuk" data-t="excel" title="Bu şirketin ${u.esc(u.ayAd(ay))} rakamlarını Excel'den aktarılan veriyle karşılaştırır; farklı olanları Excel'deki hâline döndürür">↺ Excel verisine döndür</button></div>
-      ${fl.length ? `<details class="ts-liste" open><summary>Değişenler · önceki → şimdiki</summary><ul>${fl.slice(0, 40).map((f) => `<li>${u.esc(f.yer)} › ${u.esc(f.ad)}: <span class="ts-eski">${farkDeger(f.e, f.birim)}</span> → <b>${farkDeger(f.n, f.birim)}</b> <small>${BIRIM[f.birim]}</small></li>`).join('')}${fl.length > 40 ? `<li>… ${fl.length - 40} alan daha</li>` : ''}</ul></details>` : n ? '<p class="kucuk soluk ts-ayni">Rakamlar bu ekrandaki ilk hâliyle aynı.</p>' : ''}</div>`);
+      ${k ? `<span class="ts-kayit kucuk soluk" title="Son kaydedilen hâl">💾 Son kayıt: ${u.esc(kayitliBilgi(k))}</span>` : ''}
+      <button type="button" class="btn kucuk" data-t="kayitli" ${fk.length ? '' : 'disabled'} title="${fk.length ? `Bu şirketin ${u.esc(u.ayAd(ay))} rakamlarını son kaydedilen hâliyle (💾 Kaydet ya da kapanmış ayın hâli) karşılaştırır; seçilenleri geri döndürür` : 'Rakamlar son kaydedilen hâliyle aynı'}">↺ Son kaydedilene dön</button></div>
+      ${fl.length ? `<details class="ts-liste" open><summary>${n ? 'Değişenler · önceki → şimdiki' : 'Son kayıttan bu yana değişenler · kaydedilen → şimdiki'}</summary><ul>${fl.slice(0, 40).map((f) => `<li>${u.esc(f.yer)} › ${u.esc(f.ad)}: <span class="ts-eski">${farkDeger(f.e, f.birim)}</span> → <b>${farkDeger(f.n, f.birim)}</b> <small>${BIRIM[f.birim]}</small></li>`).join('')}${fl.length > 40 ? `<li>… ${fl.length - 40} alan daha</li>` : ''}</ul></details>` : n ? '<p class="kucuk soluk ts-ayni">Rakamlar bu ekrandaki ilk hâliyle aynı.</p>' : ''}</div>`);
     el.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-t]'); if (!b || b.disabled) return;
       if (b.dataset.t === 'geri') { if (await taslakGeriAl(ay, sirket)) yeniden(); }
       else if (b.dataset.t === 'kaydet') { taslakKaydet(ay, sirket); yeniden(); }
-      else if (await excelKarsilastir(ay, [sirket])) yeniden();
+      else if (await kayitliKarsilastir(ay, [sirket])) yeniden();
     });
     return el;
   }
-  /** v36 (kullanıcı istedi): şirket(ler)in bu aydaki Botaş rakamlarını Excel'den aktarılan veriyle karşılaştırır; işaretli farkları
-      Excel'deki hâline döndürür (her şirket için bir "↶ Geri al" adımı). Döndürdüyse true. */
-  async function excelKarsilastir(ay, sirketler) {
-    const app = GT.app;
-    const veri = app.excelVerisi ? await app.excelVerisi() : null;
-    if (!veri || !veri.dosyalar) { u.bilgi('Excel\'den aktarılan veri bu cihazda bulunamadı. Bu karşılaştırma masaüstündeki Gaz Takip programında çalışır (veri\\baslangic-verisi.js).\nBu ekranda yaptığınız son değişiklikleri "↶ Geri al" ile geri alabilirsiniz.', 'Excel verisi yok'); return false; }
-    const ex = veri.dosyalar[GT.store.donemYolu(ay)];
-    if (!ex) { u.bilgi(`${u.ayAd(ay)} Excel'den aktarılan veride yok: bu ayın rakamları programda girilmiş.`, 'Excel verisi yok'); return false; }
-    const exB = ex.botas || {};
-    const tum = [];
+  /** v38: toplu sekmelerde (Dönem Fatura Bilg. / Revize Bilg. Tahm.) kısa Kaydet / Geri al şeridi: bütün şirketler */
+  const sira = []; // değişiklik sırası ('ay|şirket'): toplu ekranda son adımı geri almak için
+  function topluSerit(ay, yeniden) {
+    const l = GT.h.sirketler().map((s) => ({ ad: s.ad, n: kaydedilmemis(ay, s.ad) })).filter((x) => x.n);
+    const top = u.sum(l, (x) => x.n);
+    const son = [...sira].reverse().find((k) => k.startsWith(ay + '|') && taslakSayisi(ay, k.slice(ay.length + 1)) > 0);
+    const sonSirket = son ? son.slice(ay.length + 1) : null;
+    const el = u.el(`<div class="taslak-serit kisa${l.length ? ' var' : ''}" role="group" aria-label="Kaydet ve geri al"><div class="ts-ust">
+      <span class="ts-durum" aria-live="polite">${l.length ? `✎ <b>${top}</b> değişiklik kaydedilmedi · ${l.map((x) => u.esc(x.ad)).join(', ')}` : '✓ Kaydedilmemiş değişiklik yok'}</span>
+      <button type="button" class="btn kucuk" data-t="geri" ${sonSirket ? '' : 'disabled'} title="${sonSirket ? u.esc(`Son değişikliği geri alır (${sonSirket})`) : 'Geri alınacak değişiklik yok'}">↶ Geri al</button>
+      <button type="button" class="btn kucuk ana" data-t="kaydet" ${l.length ? '' : 'disabled'} title="Bütün şirketlerdeki değişiklikleri kaydeder">💾 Kaydet</button></div></div>`);
+    el.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-t]'); if (!b || b.disabled) return;
+      if (b.dataset.t === 'geri') { if (await taslakGeriAl(ay, sonSirket)) { sira.splice(sira.lastIndexOf(son), 1); yeniden(); } return; }
+      let n = 0;
+      for (const x of l) n += taslakKaydet(ay, x.ad, true);
+      u.toast(`💾 ${l.length} şirkette ${n} değişiklik kaydedildi`, 'ok');
+      yeniden();
+    });
+    return el;
+  }
+  /** Toplu tabloda biten adımlar: her şirket için bir geri alma adımı */
+  function topluAdimBitti(ay, bek) {
+    for (const [s, once] of bek) { taslakEkle(ay, s, once, adimAdi(once, kayitJson(ay, s))); hapYenile(ay, s); }
+    bek.clear();
+  }
+  /** v38 (kullanıcı istedi): şirket(ler)in bu aydaki Botaş rakamlarını son kaydedilen hâliyle karşılaştırır; işaretli farkları
+      geri döndürür (her şirket için bir "↶ Geri al" adımı). Döndürdüyse true. */
+  async function kayitliKarsilastir(ay, sirketler) {
+    const app = GT.app, d0 = GT.S.donem[ay];
+    const tum = [], bilgi = {};
     for (const s of sirketler) {
-      const simdi = GT.S.donem[ay] && GT.S.donem[ay].botas ? GT.S.donem[ay].botas[s] : undefined;
-      for (const f of alanFarklari(simdi, exB[s])) tum.push(Object.assign(f, { sirket: s, kilit: kilitliMi(ay, f.tur, s) }));
+      const k = kayitliAl(ay, s); if (!k) continue;
+      bilgi[s] = k;
+      const simdi = d0 && d0.botas ? d0.botas[s] : undefined;
+      for (const f of alanFarklari(simdi, k.b)) tum.push(Object.assign(f, { sirket: s, kilit: kilitliMi(ay, f.tur, s) }));
     }
-    const kimler = sirketler.length === 1 ? sirketler[0] : `${sirketler.length} şirket`;
-    if (!tum.length) { u.bilgi(`✔ ${kimler} · ${u.ayAd(ay)}: Botaş rakamları Excel'deki ile aynı.`, 'Excel ile aynı'); return false; }
-    const cok = sirketler.length > 1;
-    const ic = u.el(`<div class="excel-don">
-      <p><b>${u.esc(kimler)} · ${u.esc(u.ayAd(ay))}</b>: Excel'den aktarılan veriden farklı <b>${tum.length}</b> rakam var. İşaretli olanlar Excel'deki hâline döner; döndürdükten sonra şirket ekranındaki "↶ Geri al" ile geri alabilirsiniz.</p>
-      <div class="tablo-kap"><div class="grid-sar"><table class="grid ro excel-don-tablo"><thead><tr><th><input type="checkbox" class="hepsi" checked aria-label="Hepsini seç"></th>${cok ? '<th>Şirket</th>' : ''}<th>Yer</th><th>Alan</th><th class="sag">Şimdiki</th><th class="sag">Excel'deki</th></tr></thead><tbody>
-      ${tum.map((f, i) => `<tr class="${f.kilit ? 'pasif' : ''}"><td><input type="checkbox" data-i="${i}" ${f.kilit ? 'disabled' : 'checked'} aria-label="${u.esc(f.yer + ' › ' + f.ad)}"></td>${cok ? `<td>${u.esc(f.sirket)}</td>` : ''}<td>${u.esc(f.yer)}</td><td>${u.esc(f.ad)} <small class="soluk">${BIRIM[f.birim]}</small>${f.kilit ? ' <span class="rozet">🔒 Kilitli</span>' : ''}</td><td class="sag">${farkDeger(f.e, f.birim)}</td><td class="sag"><b>${farkDeger(f.n, f.birim)}</b></td></tr>`).join('')}
+    const tek = sirketler.length === 1;
+    const kimler = tek ? sirketler[0] : `${sirketler.length} şirket`;
+    const tekBilgi = tek && bilgi[sirketler[0]] ? `<p class="kucuk soluk">💾 Son kayıt: ${u.esc(kayitliBilgi(bilgi[sirketler[0]]))}</p>` : '';
+    if (!tum.length) { u.bilgi(`✔ ${kimler} · ${u.ayAd(ay)}: Botaş rakamları son kaydedilen hâliyle aynı.`, 'Son kaydedilenle aynı'); return false; }
+    const cok = !tek;
+    const ic = u.el(`<div class="excel-don kayitli-don">
+      <p><b>${u.esc(kimler)} · ${u.esc(u.ayAd(ay))}</b>: son kaydedilen hâlden farklı <b>${tum.length}</b> rakam var. İşaretli olanlar son kaydedilen hâline döner; döndürdükten sonra "↶ Geri al" ile geri alabilirsiniz.</p>${tekBilgi}
+      <div class="tablo-kap"><div class="grid-sar"><table class="grid ro excel-don-tablo"><thead><tr><th><input type="checkbox" class="hepsi" checked aria-label="Hepsini seç"></th>${cok ? '<th>Şirket</th>' : ''}<th>Yer</th><th>Alan</th><th class="sag">Şimdiki</th><th class="sag">Son kaydedilen</th></tr></thead><tbody>
+      ${tum.map((f, i) => `<tr class="${f.kilit ? 'pasif' : ''}"><td><input type="checkbox" data-i="${i}" ${f.kilit ? 'disabled' : 'checked'} aria-label="${u.esc(f.yer + ' › ' + f.ad)}"></td>${cok ? `<td title="${u.esc('Son kayıt: ' + kayitliBilgi(bilgi[f.sirket]))}">${u.esc(f.sirket)}</td>` : ''}<td>${u.esc(f.yer)}</td><td>${u.esc(f.ad)} <small class="soluk">${BIRIM[f.birim]}</small>${f.kilit ? ' <span class="rozet">🔒 Kilitli</span>' : ''}</td><td class="sag">${farkDeger(f.e, f.birim)}</td><td class="sag"><b>${farkDeger(f.n, f.birim)}</b></td></tr>`).join('')}
       </tbody></table></div></div>
-      <p class="kucuk soluk">"—" = boş (elle matrah boşsa hesaplanan matrah kullanılır). 🔒 Kilitli satırlar için önce o şirketin sütun kilidini açın.</p></div>`);
+      <p class="kucuk soluk">Son kaydedilen hâl: "💾 Kaydet"e basıldığı an; kapanmış bir ay açıldıysa açıldığı andaki (kapanıştaki) hâl; hiç kaydedilmediyse ilk değişiklikten önceki hâl. "—" = boş (elle matrah boşsa hesaplanan matrah kullanılır). 🔒 Kilitli satırlar için önce o şirketin sütun kilidini açın.</p></div>`);
     const hepsi = ic.querySelector('.hepsi');
     hepsi.onchange = () => ic.querySelectorAll('tbody input:not(:disabled)').forEach((c) => { c.checked = hepsi.checked; });
-    const r = await u.modal({ baslik: `Excel verisine döndür · ${kimler}`, icerik: ic, genis: true, butonlar: [{ yazi: 'Vazgeç', deger: null }, { yazi: '↺ Seçilenleri Excel\'e döndür', tip: 'ana', deger: (k) => [...k.querySelectorAll('tbody input:checked')].map((c) => +c.dataset.i) }] });
+    const r = await u.modal({ baslik: `↺ Son kaydedilene dön · ${kimler}`, icerik: ic, genis: true, butonlar: [{ yazi: 'Vazgeç', deger: null }, { yazi: '↺ Seçilenleri son kaydedilene döndür', tip: 'ana', deger: (k) => [...k.querySelectorAll('tbody input:checked')].map((c) => +c.dataset.i) }] });
     if (!r || !r.length) return false;
     if (!app.kilitKontrol(ay)) return false;
     const d = GT.store.donem(ay, true);
     if (!d.botas) d.botas = {};
-    const onceler = {}, say = {};
-    for (const i of r) {
-      const f = tum[i];
-      if (!(f.sirket in onceler)) { onceler[f.sirket] = kayitJson(ay, f.sirket); say[f.sirket] = 0; }
-      say[f.sirket]++;
-      if (!d.botas[f.sirket]) d.botas[f.sirket] = { donem: [], revize: [] };
-      farkUygula(d.botas[f.sirket], f, f.n);
+    const secili = new Set(r), onceler = {}, say = {}, tam = new Set();
+    for (const s of new Set(r.map((i) => tum[i].sirket))) {
+      onceler[s] = kayitJson(ay, s);
+      const hepsiSecili = tum.every((f, i) => f.sirket !== s || secili.has(i));
+      say[s] = tum.filter((f, i) => f.sirket === s && secili.has(i)).length;
+      // bütün farklar seçildiyse kayıt olduğu gibi konur (taslak adımları da kendiliğinden kapanır)
+      if (hepsiSecili) { const b = bilgi[s].b; if (b === null || b === undefined) delete d.botas[s]; else d.botas[s] = JSON.parse(JSON.stringify(b)); tam.add(s); continue; }
+      if (!d.botas[s]) d.botas[s] = { donem: [], revize: [] };
+      tum.forEach((f, i) => { if (f.sirket === s && secili.has(i)) farkUygula(d.botas[s], f, f.n); });
     }
     GT.store.donemDegisti(ay);
-    for (const [s, once] of Object.entries(onceler)) taslakEkle(ay, s, once, `Excel verisine dönüş (${say[s]} rakam)`);
-    u.toast(`↺ ${r.length} rakam Excel'deki hâline döndü. Kontrol edip "✓ Kaydet"e basın; vazgeçerseniz "↶ Geri al".`, 'ok');
+    // tamamı döndüyse rakamlar son kaydedilenle aynı: kaydedilmemiş adım kalmaz (vazgeçmek için üstteki ↶); bir kısmı döndüyse bir geri alma adımı
+    for (const [s, once] of Object.entries(onceler)) { if (tam.has(s)) taslaklar.delete(tAnahtar(ay, s)); else taslakEkle(ay, s, once, `Son kaydedilene dönüş (${say[s]} rakam)`); hapYenile(ay, s); }
+    u.toast(`↺ ${r.length} rakam son kaydedilen hâline döndü. Vazgeçerseniz üstteki ↶ ile geri alabilirsiniz.`, 'ok');
     return true;
   }
 
@@ -228,7 +319,7 @@
     if (!k) return '';
     const bf = GT.h.botasFiyat(ay, k.kat);
     const onceki = u.ayKaydir(ay, -1);
-    return `Birim fiyatlar: ${bf.yok ? '<span class="rozet kirmizi">girilmemiş</span>' : bf.devralindi ? `<span class="rozet sari">${u.ayAd(bf.kaynak)} fiyatları devralındı</span>` : '<span class="rozet yesil">bu ay girildi</span>'} · Revize fiyatı: ${u.ayAd(onceki)} · <a href="#/fiyatlar">Fiyatları düzenle</a>`;
+    return `Birim fiyatlar: ${bf.yok ? '<span class="rozet kirmizi">girilmemiş</span>' : bf.devralindi ? `<span class="rozet sari">${u.ayAd(bf.kaynak)} fiyatları devralındı</span>` : '<span class="rozet yesil">bu ay girildi</span>'} · Revize fiyatı: ${u.ayAd(onceki)}${GT.app.salt ? '' : ' · <a href="#/fiyatlar">Fiyatları düzenle</a>'}`;
   }
 
   /** Şirket sütunları: şirket rengi + grup değişiminde kalın ayraç (Enerya | Yalova & Çorlu) */
@@ -259,7 +350,7 @@
           : `<span class="grup-ad">${u.esc(grupKisa(g))}</span>`;
       }
       // v36: kaydedilmemiş değişikliği olan şirketin düğmesinde ✎ işareti
-      const tsk = GT.app && GT.app.ay ? taslakSayisi(GT.app.ay, s.ad) : 0;
+      const tsk = GT.app && GT.app.ay ? kaydedilmemis(GT.app.ay, s.ad) : 0;
       h += `<button class="sirket-hap ${s.ad === secili ? 'secili' : ''}${uyeMi(s) ? ' uye' : ''}${tsk ? ' taslakli' : ''}" data-s="${u.esc(s.ad)}" style="--renk:${u.sirketRenk(s.ad)}"${s.ad === secili ? ' aria-pressed="true"' : ''}${tsk ? ` title="${u.esc(s.ad)}: ${tsk} değişiklik kaydedilmedi"` : ''}><i></i>${u.esc(s.ad)}${tsk ? '<span class="ts-im" aria-hidden="true">✎</span>' : ''}</button>`;
     });
     const el = u.el(h + '</div>');
@@ -273,16 +364,17 @@
   GT.ozet.sirketSeridi = sirketSeridi;
 
   // ---------- toplu giriş: satırlar x şirketler ----------
-  function topluDonem(kap, ay, dr) {
+  function topluDonem(kap, ay, dr, sonra) {
+    const bek = new Map(); // v38: değişiklikten önceki şirket kayıtları (her şirket için bir geri alma adımı)
     const sirketler = GT.h.sirketler();
     const tanim = GT.S.ana.botasSatirlari || [];
     const satirlar = tanim.map((t) => ({ t, tur: 'satir' }));
-    satirlar.push({ tur: 'top', ad: 'Toplam Sm3 (taşıma hariç)' }, { tur: 'matrah', ad: 'Matrah TL' }, { tur: 'kdvli', ad: 'KDV dahil TL' });
+    satirlar.push({ tur: 'top', ad: 'Toplam Sm3 (taşıma hariç)' }, { tur: 'matrah', ad: u.tlBaslik('Matrah TL') }, { tur: 'kdvli', ad: u.tlBaslik('KDV dahil TL') });
     const bul = (sirket, t) => GT.app.botasSatirlari(ay, sirket).find((x) => anahtar(x) === anahtar(t));
     // v34: şirket isminin yanındaki ✎ (yeşil) tıklanınca o şirketin sütunu kilitlenir (soluk, 🔒); tekrar tıklanınca açılır
     const kl = kilitler(ay, 'donem');
-    const kapaliTik = (s) => { if (kilitDegis(ay, 'donem', s.sirket)) yerindeCiz(kap, () => topluDonem(kap, ay, dr)); };
-    const sut = [{ b: 'Satır / kademe', k: 'ad', tip: 'roText', w: 240 }].concat(sirketSutunlari(sirketler, {
+    const kapaliTik = (s) => { if (kilitDegis(ay, 'donem', s.sirket)) yerindeCiz(kap, () => topluDonem(kap, ay, dr, sonra)); };
+    const sut = [{ b: 'Kademe', k: 'ad', tip: 'roText', w: 240 }].concat(sirketSutunlari(sirketler, {
       duzen: (r) => r.tur === 'satir',
       sinif: (r) => (r.tur === 'satir' ? '' : 'oto'),
       kapaliTik,
@@ -290,6 +382,7 @@
     GT.grid.ciz(kap, {
       sutunlar: sut, satirlar,
       satirSinif: (r) => (r.tur !== 'satir' ? 'ara-toplam' : r.t.tip === 'Taşıma' ? 'pasif' : ''),
+      satirTl: (r) => r.tur === 'matrah' || r.tur === 'kdvli', // v37: telefonda milyon TL
       al(r, s) {
         if (s.k === 'ad') return r.tur === 'satir' ? `${r.t.satir}${r.t.satir !== r.t.kat ? ' · ' + r.t.kat : ''}` : r.ad;
         const deger = (sirket) => {
@@ -301,30 +394,36 @@
         return deger(s.sirket);
       },
       yaz(r, s, v) {
+        if (!bek.has(s.sirket)) bek.set(s.sirket, kayitJson(ay, s.sirket));
         const x = bul(s.sirket, r.t);
         x[dr.alan] = v === null ? 0 : v;
         GT.app.botasYaz(ay, s.sirket, x, 'donem');
       },
-      degisti: () => GT.store.donemDegisti(ay),
+      degisti: () => { GT.store.donemDegisti(ay); topluAdimBitti(ay, bek); if (sonra) sonra(); },
     });
   }
-  function topluRevize(kap, ay) {
+  const KONUT_SIFIR = 'Konut (otomatik) · üstteki kademeleri sıfırlar';
+  function topluRevize(kap, ay, sonra) {
+    const bek = new Map();
     const sirketler = GT.h.sirketler();
-    const satirlar = (GT.S.ana.revizeKategorileri || []).map((k) => ({ k, tur: k === 'Konut' ? 'konut' : 'kat' }));
-    satirlar.push({ tur: 'sm3', ad: 'Düzeltilen Sm3 (Konut hariç)' }, { tur: 'pos', ad: 'Botaş fiyat farkı (+) TL, KDV dahil' }, { tur: 'neg', ad: 'Enerya fiyat farkı (−) TL, KDV dahil' }, { tur: 'net', ad: 'Net fiyat farkı TL, KDV dahil' });
+    // v38 (kullanıcı istedi): Konut (otomatik) kademelerin en altında, üstteki kademeleri sıfırlayan satır olarak
+    const rk = GT.S.ana.revizeKategorileri || [];
+    const satirlar = rk.filter((k) => k !== 'Konut').map((k) => ({ k, tur: 'kat' })).concat(rk.filter((k) => k === 'Konut').map((k) => ({ k, tur: 'konut' })));
+    satirlar.push({ tur: 'sm3', ad: 'Düzeltilen Sm3 (Konut hariç)' }, { tur: 'pos', ad: u.tlBaslik('Botaş fiyat farkı (+) TL, KDV dahil') }, { tur: 'neg', ad: u.tlBaslik('Enerya fiyat farkı (−) TL, KDV dahil') }, { tur: 'net', ad: u.tlBaslik('Net fiyat farkı TL, KDV dahil') });
     const bul = (sirket, k) => GT.app.botasRevizeSatirlari(ay, sirket).find((x) => x.kat === k);
     const kl = kilitler(ay, 'revize');
-    const kapaliTik = (s) => { if (kilitDegis(ay, 'revize', s.sirket)) yerindeCiz(kap, () => topluRevize(kap, ay)); };
-    const sut = [{ b: 'Kategori', k: 'ad', tip: 'roText', w: 220 }].concat(sirketSutunlari(sirketler, {
+    const kapaliTik = (s) => { if (kilitDegis(ay, 'revize', s.sirket)) yerindeCiz(kap, () => topluRevize(kap, ay, sonra)); };
+    const sut = [{ b: 'Kademe', k: 'ad', tip: 'roText', w: 290 }].concat(sirketSutunlari(sirketler, {
       duzen: (r) => r.tur === 'kat',
       sinif: (r) => (r.tur === 'kat' ? '' : 'oto'),
       kapaliTik,
     }).map((s) => Object.assign(s, { kapali: !!kl[s.sirket] }))).concat([{ b: 'Toplam', k: 'toplam', tip: 'ro', d: 2, ayrac: true, w: RAKAM_W }]);
     GT.grid.ciz(kap, {
       sutunlar: sut, satirlar,
-      satirSinif: (r) => (r.tur === 'kat' ? '' : r.tur === 'konut' ? 'grup-bas' : 'ara-toplam'),
+      satirSinif: (r) => (r.tur === 'kat' ? '' : r.tur === 'konut' ? 'sifirlayan' : 'ara-toplam'),
+      satirTl: (r) => r.tur === 'pos' || r.tur === 'neg' || r.tur === 'net', // v37: telefonda milyon TL
       al(r, s) {
-        if (s.k === 'ad') return r.tur === 'kat' ? r.k : r.tur === 'konut' ? r.k + ' (otomatik: −diğerleri)' : r.ad;
+        if (s.k === 'ad') return r.tur === 'kat' ? r.k : r.tur === 'konut' ? KONUT_SIFIR : r.ad;
         const deger = (sirket) => {
           const rv = GT.h.botasRevize(ay, sirket);
           if (r.tur === 'kat') { const x = bul(sirket, r.k); return x && typeof x.s === 'number' ? x.s : null; }
@@ -335,6 +434,7 @@
         return deger(s.sirket);
       },
       yaz(r, s, v) {
+        if (!bek.has(s.sirket)) bek.set(s.sirket, kayitJson(ay, s.sirket));
         const x = bul(s.sirket, r.k);
         if (v === null) delete x.s; else x.s = v;
         GT.app.botasYaz(ay, s.sirket, x, 'revize');
@@ -342,7 +442,7 @@
         const konut = bul(s.sirket, 'Konut');
         if (konut && konut._yer) GT.app.botasYaz(ay, s.sirket, konut, 'revize');
       },
-      degisti: () => GT.store.donemDegisti(ay),
+      degisti: () => { GT.store.donemDegisti(ay); topluAdimBitti(ay, bek); if (sonra) sonra(); },
     });
   }
 
@@ -406,9 +506,9 @@
   function ozetHtml(b, rv) {
     return `<div class="kartlar">
       <div class="ozet-kart mavi"><div class="et">Dönem Sm3 <small>miktar</small></div><div class="deger oz-sm3">${u.fmt0(b.sm3)}</div><div class="satir"><span>Konut Sm3</span><b class="oz-k">${u.fmt0(b.konutSm3)}</b></div><div class="satir"><span>Serbest Sm3</span><b class="oz-s">${u.fmt0(b.serbestSm3)}</b></div><div class="satir"><span>Taşıma Sm3</span><b class="oz-t">${u.fmt0(b.tasimaSm3)}</b></div></div>
-      <div class="ozet-kart"><div class="et">Dönem faturası TL <small>KDV dahil</small></div><div class="deger oz-kdv">${u.fmt(b.kdvli)}</div><div class="satir"><span>Matrah TL (KDV hariç)</span><b class="oz-m">${u.fmt(b.matrah)}</b></div></div>
-      <div class="ozet-kart yesil"><div class="et">Net fiyat farkı (revize) TL <small>KDV dahil</small></div><div class="deger oz-net">${u.fmt(rv.net)}</div><div class="satir"><span>Botaş (+) TL</span><b class="oz-p">${u.fmt(rv.pos)}</b></div><div class="satir"><span>Enerya (−) TL</span><b class="oz-n">${u.fmt(rv.neg)}</b></div></div>
-      <div class="ozet-kart"><div class="et">Ödenecek toplam TL <small>KDV dahil</small></div><div class="deger oz-j">${u.fmt(b.kdvli + rv.net)}</div><div class="satir"><span>TL: dönem faturası + net fiyat farkı</span></div></div></div>`;
+      <div class="ozet-kart"><div class="et">Dönem faturası ${u.tlEk()} <small>KDV dahil</small></div><div class="deger oz-kdv">${u.tl(b.kdvli)}</div><div class="satir"><span>Matrah ${u.tlEk()} (KDV hariç)</span><b class="oz-m">${u.tl(b.matrah)}</b></div></div>
+      <div class="ozet-kart yesil"><div class="et">Net fiyat farkı (revize) ${u.tlEk()} <small>KDV dahil</small></div><div class="deger oz-net">${u.tl(rv.net)}</div><div class="satir"><span>Botaş (+) ${u.tlEk()}</span><b class="oz-p">${u.tl(rv.pos)}</b></div><div class="satir"><span>Enerya (−) ${u.tlEk()}</span><b class="oz-n">${u.tl(rv.neg)}</b></div></div>
+      <div class="ozet-kart"><div class="et">Ödenecek toplam ${u.tlEk()} <small>KDV dahil</small></div><div class="deger oz-j">${u.tl(b.kdvli + rv.net)}</div><div class="satir"><span>${u.tlEk()}: dönem faturası + net fiyat farkı</span></div></div></div>`;
   }
   // v35 (kullanıcı istedi): "Ayrıntılı hesap" bölümü açık mı (oturum boyunca hatırlanır)
   let ayrintiAcik = false;
@@ -423,35 +523,50 @@
       const b2 = h.botasDonem(ay, sirket), r2 = h.botasRevize(ay, sirket);
       const yaz = (c, v, d) => { ozet.querySelector(c).textContent = u.fmt(v, d); };
       yaz('.oz-sm3', b2.sm3, 0); yaz('.oz-k', b2.konutSm3, 0); yaz('.oz-s', b2.serbestSm3, 0); yaz('.oz-t', b2.tasimaSm3, 0);
-      yaz('.oz-kdv', b2.kdvli); yaz('.oz-m', b2.matrah); yaz('.oz-net', r2.net); yaz('.oz-p', r2.pos); yaz('.oz-n', r2.neg); yaz('.oz-j', b2.kdvli + r2.net);
+      const yazTl = (c, v) => { ozet.querySelector(c).textContent = u.tl(v); };
+      yazTl('.oz-kdv', b2.kdvli); yazTl('.oz-m', b2.matrah); yazTl('.oz-net', r2.net); yazTl('.oz-p', r2.pos); yazTl('.oz-n', r2.neg); yazTl('.oz-j', b2.kdvli + r2.net);
     };
     // ---- v36 (kullanıcı istedi): Kaydet / Geri al şeridi. Her tablo değişikliği bir geri alma adımıdır (yapıştırma dahil tek adım). ----
+    // v38 (kullanıcı istedi): ayrıntı tablolarında elle bir şey girilince tablonun Kopyala düğmesinin yanında ↶ Geri al ve 💾 Kaydet
+    const aracDugmeleri = [];
+    const aracYenile = () => {
+      const n = taslakSayisi(ay, sirket), l = taslaklar.get(tAnahtar(ay, sirket)) || [], f = n ? n : kayitFarki(ay, sirket);
+      aracDugmeleri.forEach((el) => {
+        el.hidden = !f;
+        el.querySelector('.ayr-durum').textContent = f ? `✎ ${f} değişiklik` : '';
+        const g = el.querySelector('[data-t="geri"]');
+        g.disabled = !n; g.title = n ? 'Son değişikliği geri alır: ' + l[n - 1].ad : 'Geri alınacak değişiklik yok';
+      });
+    };
+    const aracYap = () => {
+      const el = u.el('<span class="ayr-arac" role="group" aria-label="Geri al ve kaydet"><span class="ayr-durum"></span><button type="button" class="btn kucuk" data-t="geri">↶ Geri al</button><button type="button" class="btn kucuk ana" data-t="kaydet" title="Değişiklikleri kaydeder; bundan sonra bu ekrandan geri alınmaz">💾 Kaydet</button></span>');
+      el.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-t]'); if (!b || b.disabled) return;
+        if (b.dataset.t === 'geri') { if (await taslakGeriAl(ay, sirket)) yeniden(); } else { taslakKaydet(ay, sirket); yeniden(); }
+      });
+      aracDugmeleri.push(el);
+      return el;
+    };
     let serit = taslakSeridi(ay, sirket, yeniden);
     kap.appendChild(serit);
     const seritYenile = () => {
       const y = taslakSeridi(ay, sirket, yeniden); serit.replaceWith(y); serit = y;
-      const n = taslakSayisi(ay, sirket);
-      document.querySelectorAll('.sirket-seridi .sirket-hap').forEach((b) => {
-        if (b.dataset.s !== sirket) return;
-        b.classList.toggle('taslakli', n > 0);
-        if (n && !b.querySelector('.ts-im')) b.insertAdjacentHTML('beforeend', '<span class="ts-im" aria-hidden="true">✎</span>');
-        b.title = n ? `${sirket}: ${n} değişiklik kaydedilmedi` : '';
-      });
+      aracYenile();
+      hapYenile(ay, sirket);
     };
     let bekleyen = null;
     const onceAl = () => { if (bekleyen === null) bekleyen = kayitJson(ay, sirket); };
     const adimBitti = () => {
       if (bekleyen === null) return;
       const once = bekleyen; bekleyen = null;
-      const fl = alanFarklari(JSON.parse(once), JSON.parse(kayitJson(ay, sirket)));
-      const f = fl[0];
-      const ad = f ? `${f.yer} › ${f.ad}: ${farkDeger(f.e, f.birim)} → ${farkDeger(f.n, f.birim)}${fl.length > 1 ? ` (+${fl.length - 1} alan)` : ''}` : 'değişiklik';
-      if (taslakEkle(ay, sirket, once, ad)) seritYenile();
+      if (taslakEkle(ay, sirket, once, adimAdi(once, kayitJson(ay, sirket)))) seritYenile();
     };
     // Aynı satır nesneleri bütün tablolarda kullanılır (yer tutucu satır iki kez eklenmesin)
     const dsat = GT.app.botasSatirlari(ay, sirket);
     const rsat = GT.app.botasRevizeSatirlari(ay, sirket);
     const revBul = (k) => rsat.find((x) => x.kat === k);
+    // v38 (kullanıcı istedi): Konut (otomatik) kademelerin en altında: üstteki kademeleri sıfırlayan satır
+    const rsatG = rsat.filter((x) => x.kat !== 'Konut').concat(rsat.filter((x) => x.kat === 'Konut'));
     const revHesap = (k) => h.botasRevize(ay, sirket).satirlar.find((y) => y.kat === k);
     const gridler = [];
     const hepsiniYenile = (haric) => { ozetYenile(); gridler.forEach((g) => { if (g !== haric) g.yenile(); }); elleIsaret(); };
@@ -485,17 +600,17 @@
     const TL_ACIK = 'Matrah TL (KDV hariç): miktar × birim fiyat; elle matrah girilmişse o (✎ işaretli). KDV dahil tutar en alt satırda.';
     const elleDonem = (r) => r.tur === 'satir' && typeof r.x.matrah === 'number';
     const elleRevize = (r) => { const x = r.rk && revBul(r.rk); return !!x && typeof x.matrah === 'number'; };
-    const k0 = u.el(`<div class="kart veri-kart"><h3>Dönem Ft ve Revize Ft · ${u.esc(sirket)} <span class="soluk kucuk">${u.esc(u.ayAd(ay))} · miktar Sm3 · tutar TL (matrah, KDV hariç)</span></h3><div class="g"></div><p class="kucuk soluk">Dönem Ft: bu ayın fatura miktarı (1. Sm3). Revize Ft (tahmin): ${u.esc(u.ayAd(pm))} miktar düzeltmesinin tahmini, satırın kategorisine yazılır; Konut otomatik hesaplanır (−diğerleri). Gerçekleşen revize rakamları <a href="#/revize">Revize sayfasında</a>. TL sütunları matrahtır (KDV hariç); ✎ işaretli tutar elle girilmiştir. Sütun başlığındaki "🔓 Açık" / "🔒 Kilitli" düğmesiyle o sütun kilitlenir ya da açılır.</p></div>`);
+    const k0 = u.el(`<div class="kart veri-kart"><h3>Dönem Ft ve Revize Ft · ${u.esc(sirket)} <span class="soluk kucuk">${u.esc(u.ayAd(ay))} · miktar Sm3 · tutar TL (matrah, KDV hariç)</span></h3><div class="g"></div><p class="kucuk soluk">Dönem Ft: bu ayın fatura miktarı (1. Sm3). Revize Ft (tahmin): ${u.esc(u.ayAd(pm))} miktar düzeltmesinin tahmini, satırın kademesine yazılır; Konut otomatik hesaplanır (−diğerleri). Gerçekleşen revize rakamları <a href="#/revize">Revize sayfasında</a>. TL sütunları matrahtır (KDV hariç); ✎ işaretli tutar elle girilmiştir. Sütun başlığındaki "🔓 Açık" / "🔒 Kilitli" düğmesiyle o sütun kilitlenir ya da açılır.</p></div>`);
     kap.appendChild(k0);
     const gV = GT.grid.ciz(k0.querySelector('.g'), {
       sinif: 'iki-sutun',
       sutunlar: [
-        { b: 'Satır / kademe', k: 'ad', tip: 'roText', w: 300, ipucu: (r) => (r.tur === 'top' ? 'Sm3: Dönem Ft taşıma hariç, Revize Ft Konut hariç · TL: matrah (KDV hariç)' : r.tur === 'kdvli' ? 'KDV dahil = (matrah − indirim) × 1,2 · Revize: net fiyat farkı (Botaş + / Enerya −)' : r.rk ? `Revize kategorisi: ${r.rk}` : '') },
+        { b: 'Kademe', k: 'ad', tip: 'roText', w: 300, ipucu: (r) => (r.tur === 'top' ? 'Sm3: Dönem Ft taşıma hariç, Revize Ft Konut hariç · TL: matrah (KDV hariç)' : r.tur === 'kdvli' ? 'KDV dahil = (matrah − indirim) × 1,2 · Revize: net fiyat farkı (Botaş + / Enerya −)' : r.rk ? `Revize kademesi: ${r.rk}` : '') },
         { b: 'Dönem Ft · Sm3', k: 'd', tip: 'num', w: 160, renk, kapali: kapD, kapaliTik: () => kilitTik('donem'), aciklama: 'Dönem faturası miktarı (1. Sm3). 2. Sm3, birim fiyat ve elle matrah aşağıdaki "Ayrıntılı hesap" bölümünde.', duzen: (r) => r.tur === 'satir', sinif: (r) => (r.tur === 'satir' ? '' : 'oto') },
         { b: 'Revize Ft (tahmin) · Sm3', k: 'r', tip: 'num', w: 160, renk, ayrac: true, kapali: kapR, kapaliTik: () => kilitTik('revize'), aciklama: REVIZE_TAHMIN, duzen: (r) => !!r.rk && r.rk !== 'Konut', sinif: (r) => (r.rk && r.rk !== 'Konut' ? '' : 'oto') },
         { b: '', k: 'bos', tip: 'roText', w: 14, sinif: 'ara-bosluk', thSinif: 'ara-bosluk' },
-        { b: 'Dönem Ft · TL', k: 'dTL', tip: 'ro', d: 2, w: 150, renk, aciklama: 'Dönem faturası tutarı. ' + TL_ACIK, sinif: (r) => (elleDonem(r) ? 'elle-tl' : ''), ipucu: (r) => (elleDonem(r) ? `Elle matrah girilmiş. Hesaplanan matrah: ${u.fmt(h.botasSatir(ay, r.x).hesap)} TL` : '') },
-        { b: 'Revize Ft (tahmin) · TL', k: 'rTL', tip: 'ro', d: 2, w: 150, renk, aciklama: 'Revize Ft (tahmin) tutarı, ' + u.ayAd(pm) + ' fiyatıyla. ' + TL_ACIK, sinif: (r) => (elleRevize(r) ? 'elle-tl' : ''), ipucu: (r) => { if (!elleRevize(r)) return ''; const c = revHesap(r.rk); return `Elle matrah girilmiş. Hesaplanan matrah: ${u.fmt(c ? c.hesap : 0)} TL`; } },
+        { tl: true, b: 'Dönem Ft · TL', k: 'dTL', tip: 'ro', d: 2, w: 150, renk, aciklama: 'Dönem faturası tutarı. ' + TL_ACIK, sinif: (r) => (elleDonem(r) ? 'elle-tl' : ''), ipucu: (r) => (elleDonem(r) ? `Elle matrah girilmiş. Hesaplanan matrah: ${u.fmt(h.botasSatir(ay, r.x).hesap)} TL` : '') },
+        { tl: true, b: 'Revize Ft (tahmin) · TL', k: 'rTL', tip: 'ro', d: 2, w: 150, renk, aciklama: 'Revize Ft (tahmin) tutarı, ' + u.ayAd(pm) + ' fiyatıyla. ' + TL_ACIK, sinif: (r) => (elleRevize(r) ? 'elle-tl' : ''), ipucu: (r) => { if (!elleRevize(r)) return ''; const c = revHesap(r.rk); return `Elle matrah girilmiş. Hesaplanan matrah: ${u.fmt(c ? c.hesap : 0)} TL`; } },
       ],
       satirlar: vsat,
       satirSinif: (r) => (r.tur === 'top' || r.tur === 'kdvli' ? 'ara-toplam' : r.tur === 'rev' ? 'yalniz-rev' : r.x.tip === 'Taşıma' ? 'pasif' : ''),
@@ -541,23 +656,24 @@
     const k1 = u.el('<div class="kart"><h3>Dönem faturası (Dönem Ft)</h3><div class="g"></div><p class="kucuk soluk">Matrah TL = 1. Sm3 × (Botaş fiyatı + ÖTV) + 2. Sm3 × (2. fiyat + 2. ÖTV). Taşıma satırı yalnızca miktar takibidir. "Elle matrah TL" doluysa hesaplanan yerine o kullanılır; boşaltınca hesaplanana döner. Yaptığınız değişiklikleri üstteki "↶ Geri al" ile geri alabilirsiniz.</p></div>');
     ayr.appendChild(k1);
     const sut1 = [
-      { b: 'Satır', k: 'satir', tip: 'roText', w: 220 },
-      { b: 'Kategori', k: 'kat', tip: 'roText' },
+      { b: 'Kademe', k: 'satir', tip: 'roText', w: 220 },
+      { b: 'Fiyat kademesi', k: 'kat', tip: 'roText' },
       { b: 'Tip', k: 'tip', tip: 'roText' },
       { b: '1. Sm3', k: 's1', tip: 'num', top: true, w: RAKAM_W, kapali: kapD },
       { b: '2. Sm3', k: 's2', tip: 'num', top: true, w: RAKAM_W, kapali: kapD },
       Object.assign({ b: '1. birim fiyat TL/Sm3', k: 'p1', tip: 'ro', d: 6 }, FIYAT_SUTUN),
       Object.assign({ b: '2. birim fiyat TL/Sm3', k: 'p2', tip: 'ro', d: 6 }, FIYAT_SUTUN),
-      { b: 'Matrah TL', k: 'matrah_', tip: 'ro', top: true, w: RAKAM_W, sinif: (r) => (r.matrah !== undefined && typeof r.matrah === 'number' ? 'isaretli' : '') },
-      { b: 'KDV dahil TL', k: 'kdvli', tip: 'ro', top: true, w: RAKAM_W },
-      { b: 'Elle matrah TL', k: 'matrah', tip: 'num', w: RAKAM_W, kapali: kapD, aciklama: 'Boş bırakılırsa hesaplanan matrah kullanılır' },
-      { b: 'İndirim TL (matrah)', k: 'indirim', tip: 'num', w: RAKAM_W, kapali: kapD, aciklama: 'KDV dahil tutardan düşülecek matrah tutarı (KDV dahil = (matrah − indirim) × 1,2)' },
+      { tl: true, b: 'Matrah TL', k: 'matrah_', tip: 'ro', top: true, w: RAKAM_W, sinif: (r) => (r.matrah !== undefined && typeof r.matrah === 'number' ? 'isaretli' : '') },
+      { tl: true, b: 'KDV dahil TL', k: 'kdvli', tip: 'ro', top: true, w: RAKAM_W },
+      { tl: true, b: 'Elle matrah TL', k: 'matrah', tip: 'num', w: RAKAM_W, kapali: kapD, aciklama: 'Boş bırakılırsa hesaplanan matrah kullanılır' },
+      { tl: true, b: 'İndirim TL (matrah)', k: 'indirim', tip: 'num', w: RAKAM_W, kapali: kapD, aciklama: 'KDV dahil tutardan düşülecek matrah tutarı (KDV dahil = (matrah − indirim) × 1,2)' },
     ];
     fiyatTiklama(k1, sut1, (ri) => (dsat[ri] ? { c: h.botasSatir(ay, dsat[ri]), ozel2: typeof dsat[ri].f2 === 'number' } : null), { kim: sirket });
     const g1 = GT.grid.ciz(k1.querySelector('.g'), {
       sutunlar: sut1,
       satirlar: dsat,
       altToplam: true,
+      arac: aracYap(),
       satirSinif: (r) => (r.tip === 'Taşıma' ? 'pasif' : ''),
       al(r, s) {
         if (['satir', 'kat', 'tip', 's1', 's2', 'matrah', 'indirim'].includes(s.k)) return r[s.k] === undefined ? null : r[s.k];
@@ -573,22 +689,24 @@
     });
     gridler.push(g1);
 
-    const k2 = u.el(`<div class="kart"><h3 title="${u.esc(REVIZE_TAHMIN)}">Revize Ft (tahmin) · önceki ay miktar düzeltmesi <span class="soluk kucuk">${u.ayAd(pm)} fiyatıyla</span></h3><div class="g"></div><p class="kucuk soluk">Konut satırı otomatik hesaplanır: diğer kategorilerin toplam Sm3'ünün eksisi (Konut'tan serbest kategorilere aktarılan miktar). Pozitif tutarlar Botaş, negatif tutarlar Enerya lehine fiyat farkıdır. Gerçekleşen revize rakamları Revize sayfasındadır.</p></div>`);
+    const k2 = u.el(`<div class="kart"><h3 title="${u.esc(REVIZE_TAHMIN)}">Revize Ft (tahmin) · önceki ay miktar düzeltmesi <span class="soluk kucuk">${u.ayAd(pm)} fiyatıyla</span></h3><div class="g"></div><p class="kucuk soluk">Konut satırı otomatik hesaplanır: diğer kademelerin toplam Sm3'ünün eksisi (Konut'tan serbest kademelere aktarılan miktar). Pozitif tutarlar Botaş, negatif tutarlar Enerya lehine fiyat farkıdır. Gerçekleşen revize rakamları Revize sayfasındadır.</p></div>`);
     ayr.appendChild(k2);
     const g2 = GT.grid.ciz(k2.querySelector('.g'), {
       sutunlar: [
-        { b: 'Kategori', k: 'kat', tip: 'roText', w: 220 },
+        { b: 'Kademe', k: 'kat', tip: 'roText', w: 290 },
         { b: 'Düzeltilen Sm3', k: 's', tip: 'num', w: RAKAM_W, kapali: kapR, duzen: (r) => r.kat !== 'Konut', sinif: (r) => (r.kat === 'Konut' ? 'oto' : '') },
         { b: 'Birim fiyat TL/Sm3', k: 'fiyat', tip: 'ro', d: 6 },
-        { b: 'Matrah TL', k: 'matrah_', tip: 'ro', top: true, w: RAKAM_W },
-        { b: 'KDV dahil TL', k: 'kdvli', tip: 'ro', top: true, w: RAKAM_W },
-        { b: 'Elle matrah TL', k: 'matrah', tip: 'num', w: RAKAM_W, kapali: kapR, aciklama: 'Boş bırakılırsa hesaplanan matrah kullanılır' },
+        { tl: true, b: 'Matrah TL', k: 'matrah_', tip: 'ro', top: true, w: RAKAM_W },
+        { tl: true, b: 'KDV dahil TL', k: 'kdvli', tip: 'ro', top: true, w: RAKAM_W },
+        { tl: true, b: 'Elle matrah TL', k: 'matrah', tip: 'num', w: RAKAM_W, kapali: kapR, aciklama: 'Boş bırakılırsa hesaplanan matrah kullanılır' },
       ],
-      satirlar: rsat,
+      satirlar: rsatG,
       altToplam: true,
+      arac: aracYap(),
+      satirSinif: (r) => (r.kat === 'Konut' ? 'sifirlayan' : ''),
       al(r, s) {
         const c = revHesap(r.kat);
-        if (s.k === 'kat') return r.kat;
+        if (s.k === 'kat') return r.kat === 'Konut' ? KONUT_SIFIR : r.kat;
         if (s.k === 'matrah') return typeof r.matrah === 'number' ? r.matrah : null;
         if (s.k === 's') return r.kat === 'Konut' ? (c ? c.s : null) : typeof r.s === 'number' ? r.s : null;
         if (!c) return r.kat === 'Konut' || r._yer ? null : 0;
@@ -604,6 +722,7 @@
       degisti: () => degisti(g2),
     });
     gridler.push(g2);
+    aracYenile();
   }
 
   // ---------- grup toplamı (v33, kullanıcı istedi): ENERYA = bütün illerin toplamı, BÜYÜK MAR. = Yalova + Çorlu ----------
@@ -635,8 +754,8 @@
     if (n) {
       const k = await u.modal({
         baslik: `${ad} · kaydedilmemiş değişiklik`,
-        icerik: `<p><b>${u.esc(ad)}</b> için ${n} değişiklik kaydedilmedi.</p><p class="kucuk soluk">"Sonra" derseniz değişiklikler durur; şirket ekranındaki "↶ Geri al" ya da "✓ Kaydet" ile sonra karar verebilirsiniz.</p>`,
-        butonlar: [{ yazi: 'Sonra', deger: null }, { yazi: '↶ Hepsini geri al', deger: 'geri' }, { yazi: '✓ Kaydet', tip: 'ana', deger: 'kaydet' }],
+        icerik: `<p><b>${u.esc(ad)}</b> için ${n} değişiklik kaydedilmedi.</p><p class="kucuk soluk">"Sonra" derseniz değişiklikler durur; şirket ekranındaki "↶ Geri al" ya da "💾 Kaydet" ile sonra karar verebilirsiniz.</p>`,
+        butonlar: [{ yazi: 'Sonra', deger: null }, { yazi: '↶ Hepsini geri al', deger: 'geri' }, { yazi: '💾 Kaydet', tip: 'ana', deger: 'kaydet' }],
       });
       if (k === 'kaydet') taslakKaydet(ay, ad);
       else if (k === 'geri') await taslakGeriAl(ay, ad, true);
@@ -656,6 +775,8 @@
     const katlar = [];
     for (const k of GT.S.ana.revizeKategorileri || []) katlar.push(k);
     for (const x of l) for (const s of x.r.satirlar) if (!katlar.includes(s.kat)) katlar.push(s.kat);
+    // v38: Konut (otomatik, üstteki kademeleri sıfırlar) en altta
+    if (katlar.includes('Konut')) { katlar.splice(katlar.indexOf('Konut'), 1); katlar.push('Konut'); }
     const rsat = katlar.map((kat) => {
       const ss = l.map((x) => x.r.satirlar.find((y) => y.kat === kat)).filter(Boolean);
       return { kat, s: ss.length ? u.sum(ss, (y) => y.s) : null, fiyat: h.botasFiyat(pm, kat).f1, matrah: u.sum(ss, (y) => y.matrah), kdvli: u.sum(ss, (y) => y.kdvli), var: ss.length > 0 };
@@ -665,14 +786,14 @@
     GT.grid.ciz(k2.querySelector('.g'), {
       altToplam: true, satirlar: rsat,
       sutunlar: [
-        { b: 'Kategori', k: 'kat', tip: 'roText', w: 220 },
+        { b: 'Kademe', k: 'kat', tip: 'roText', w: 220 },
         { b: 'Düzeltilen Sm3', k: 's', tip: 'ro', d: 2, top: true, w: RAKAM_W },
         { b: 'Birim fiyat TL/Sm3', k: 'fiyat', tip: 'ro', d: 6 },
-        { b: 'Matrah TL', k: 'matrah', tip: 'ro', top: true, w: RAKAM_W },
-        { b: 'KDV dahil TL', k: 'kdvli', tip: 'ro', top: true, w: RAKAM_W },
+        { tl: true, b: 'Matrah TL', k: 'matrah', tip: 'ro', top: true, w: RAKAM_W },
+        { tl: true, b: 'KDV dahil TL', k: 'kdvli', tip: 'ro', top: true, w: RAKAM_W },
       ],
-      satirSinif: (r) => (r.var ? '' : 'pasif'),
-      al: (r, s) => (s.k === 'kat' ? r.kat : !r.var && s.k !== 'fiyat' ? null : r[s.k]),
+      satirSinif: (r) => (r.kat === 'Konut' ? 'sifirlayan' : '') + (r.var ? '' : ' pasif'),
+      al: (r, s) => (s.k === 'kat' ? (r.kat === 'Konut' ? KONUT_SIFIR : r.kat) : !r.var && s.k !== 'fiyat' ? null : r[s.k]),
     });
     // iller (şirketler): her birinin toplamı
     const k3 = u.el(`<div class="kart iller-kart"><h3>İller · toplam <span class="soluk kucuk">ile tıklayınca o şirketin Dönem Ft ve Revize Ft bilgisi pencerede açılır</span></h3><div class="g"></div></div>`);
@@ -686,10 +807,10 @@
         { b: 'Konut Sm3', k: 'konutSm3', tip: 'ro', d: 2, top: true, w: RAKAM_W },
         { b: 'Serbest Sm3', k: 'serbestSm3', tip: 'ro', d: 2, top: true, w: RAKAM_W },
         { b: 'Taşıma Sm3', k: 'tasimaSm3', tip: 'ro', d: 2, top: true, w: RAKAM_W },
-        { b: 'Matrah TL', k: 'matrah', tip: 'ro', top: true, w: RAKAM_W },
-        { b: 'Dönem faturası TL (KDV dahil)', k: 'kdvli', tip: 'ro', top: true, w: RAKAM_W },
-        { b: 'Net fiyat farkı TL', k: 'net', tip: 'ro', top: true, w: RAKAM_W },
-        { b: 'Ödenecek TL', k: 'odenecek', tip: 'ro', top: true, w: RAKAM_W },
+        { tl: true, b: 'Matrah TL', k: 'matrah', tip: 'ro', top: true, w: RAKAM_W },
+        { tl: true, b: 'Dönem faturası TL (KDV dahil)', k: 'kdvli', tip: 'ro', top: true, w: RAKAM_W },
+        { tl: true, b: 'Net fiyat farkı TL', k: 'net', tip: 'ro', top: true, w: RAKAM_W },
+        { tl: true, b: 'Ödenecek TL', k: 'odenecek', tip: 'ro', top: true, w: RAKAM_W },
       ],
       al: (x, s) => (s.k === 'ad' ? x.s.ad : s.k === 'net' ? x.r.net : s.k === 'odenecek' ? x.b.kdvli + x.r.net : x.b[s.k]),
     });
@@ -709,15 +830,15 @@
     const k1 = u.el(`<div class="kart"><h3>Dönem faturası (Dönem Ft) · toplam <span class="soluk kucuk">${uy.length} şirket</span></h3><div class="g"></div><p class="kucuk soluk">Kademe başına bütün şirketlerin toplamı. Birim fiyata tıklayınca Botaş fiyatı + ÖTV ayrıntısı açılır.</p></div>`);
     kap.appendChild(k1);
     const sut1 = [
-      { b: 'Satır', k: 'satir', tip: 'roText', w: 220 },
-      { b: 'Kategori', k: 'kat', tip: 'roText' },
+      { b: 'Kademe', k: 'satir', tip: 'roText', w: 220 },
+      { b: 'Fiyat kademesi', k: 'kat', tip: 'roText' },
       { b: 'Tip', k: 'tip', tip: 'roText' },
       { b: '1. Sm3', k: 's1', tip: 'ro', d: 2, top: true, w: RAKAM_W },
       { b: '2. Sm3', k: 's2', tip: 'ro', d: 2, top: true, w: RAKAM_W },
       Object.assign({ b: '1. birim fiyat TL/Sm3', k: 'p1', tip: 'ro', d: 6 }, FIYAT_SUTUN),
       Object.assign({ b: '2. birim fiyat TL/Sm3', k: 'p2', tip: 'ro', d: 6 }, FIYAT_SUTUN),
-      { b: 'Matrah TL', k: 'matrah', tip: 'ro', top: true, w: RAKAM_W },
-      { b: 'KDV dahil TL', k: 'kdvli', tip: 'ro', top: true, w: RAKAM_W },
+      { tl: true, b: 'Matrah TL', k: 'matrah', tip: 'ro', top: true, w: RAKAM_W },
+      { tl: true, b: 'KDV dahil TL', k: 'kdvli', tip: 'ro', top: true, w: RAKAM_W },
     ];
     fiyatTiklama(k1, sut1, (ri) => dsat[ri] || null, { kim: grupUzun(g) + ' toplamı' });
     GT.grid.ciz(k1.querySelector('.g'), {
@@ -743,7 +864,7 @@
       for (const x of h.botasRevize(ay, s.ad).satirlar) satirlar.push({ sirket: s.ad, tur: 'Revize', satir: x.kat, kat: x.kat, s1: x.s, p1: x.fiyat, matrah: x.matrah, kdvli: x.kdvli });
     }
     sayfalar.push(GT.xlsx.tablo('Detay', [
-      { b: 'Şirket', k: 'sirket' }, { b: 'Konu', k: 'tur' }, { b: 'Satır', k: 'satir', w: 36 }, { b: 'Kategori', k: 'kat', w: 24 }, { b: 'Tip', k: 'tip' },
+      { b: 'Şirket', k: 'sirket' }, { b: 'Konu', k: 'tur' }, { b: 'Kademe', k: 'satir', w: 36 }, { b: 'Fiyat kademesi', k: 'kat', w: 24 }, { b: 'Tip', k: 'tip' },
       { b: '1. Sm3', k: 's1', tip: 'num' }, { b: '2. Sm3', k: 's2', tip: 'num' }, { b: '1. Fiyat', k: 'p1', tip: 'num4' }, { b: '2. Fiyat', k: 'p2', tip: 'num4' }, { b: 'Matrah', k: 'matrah', tip: 'num' }, { b: 'KDV dahil', k: 'kdvli', tip: 'num' },
     ], satirlar));
     GT.xlsx.indir(`Botas_${ay}`, sayfalar);
@@ -752,9 +873,57 @@
   // ---------- v36 (kullanıcı istedi): All data · bütün şirketlerin Dönem Ft + Revize Ft (tahmin) rakamları alt alta, formüllü ----------
   // Her ay ayrı sayfa: şirket sırasıyla Dönem Ft satırları + toplam, Revize Ft satırları + toplam, Ödenecek; en altta genel toplam.
   // Matrah = 1. Sm3 × 1. birim fiyat + 2. Sm3 × 2. birim fiyat (elle matrah doluysa o), KDV dahil = (matrah − indirim) × (1 + KDV);
-  // Revize Konut Sm3 = −(diğer kategoriler). "Özet" sayfası her ayın toplam hücrelerine formülle bağlıdır.
-  const ALL_BAS = ['Şirket', 'Konu', 'Satır / kademe', 'Kategori', 'Tip', '1. Sm3', '2. Sm3', '1. birim fiyat TL/Sm3', '2. birim fiyat TL/Sm3', 'Hesaplanan matrah TL', 'Elle matrah TL', 'Matrah TL', 'İndirim TL', 'KDV dahil TL'];
-  function allDataSayfa(ay) {
+  // Revize Konut Sm3 = −(diğer kademeler). "Özet" sayfası her ayın toplam hücrelerine formülle bağlıdır.
+  // v38 (kullanıcı istedi): birim fiyatlar "Fiyatlar" sayfasından formülle gelir; TÜFE ayrı sayfada formüllü
+  const ALL_BAS = ['Şirket', 'Konu', 'Kademe', 'Fiyat kademesi', 'Tip', '1. Sm3', '2. Sm3', '1. birim fiyat TL/Sm3', '2. birim fiyat TL/Sm3', 'Hesaplanan matrah TL', 'Elle matrah TL', 'Matrah TL', 'İndirim TL', 'KDV dahil TL'];
+  /** Fiyatlar sayfası: her ay × fiyat kademesi bir satır. Devralınan fiyat, kaynak ayın satırına formülle bağlıdır;
+      1. / 2. birim fiyat = Botaş fiyatı + ÖTV (formül). satir(ay, kademe) → Excel satır numarası (ay sayfaları buraya bağlanır). */
+  function allDataFiyat(aylar) {
+    const h = GT.h, R = [], yer = new Map();
+    const ayL = [...new Set(aylar.flatMap((a) => [u.ayKaydir(a, -1), a]))].sort();
+    const katlar = (GT.S.ana.kategoriler || []).map((k) => k.ad);
+    const katEkle = (k) => { if (k && !katlar.includes(k)) katlar.push(k); };
+    for (const a of aylar) { const d = GT.S.donem[a]; for (const b of Object.values((d && d.botas) || {})) { (b.donem || []).forEach((x) => katEkle(x.kat)); (b.revize || []).forEach((x) => katEkle(x.kat)); } }
+    R.push([{ v: 'Botaş birim fiyatları · All data', s: 'kalin' }]);
+    R.push(['Her ay × fiyat kademesi bir satır. 1. / 2. birim fiyat = Botaş fiyatı + ÖTV (formül). Bir ay için fiyat girilmemişse önceki aydan devralınır: o hücreler kaynak ayın satırına bağlıdır. Ay sayfalarındaki birim fiyatlar bu sayfaya bağlıdır; burada bir fiyatı değiştirince matrah ve toplamlar yeniden hesaplanır.']);
+    R.push([]);
+    const bs = R.length;
+    R.push(['Ay', 'Ay kodu', 'Fiyat kademesi', 'Tip', 'Botaş fiyatı TL/Sm3', 'ÖTV TL/Sm3', '1. birim fiyat TL/Sm3', '2. Botaş fiyatı TL/Sm3', '2. ÖTV TL/Sm3', '2. birim fiyat TL/Sm3', 'Kaynak']);
+    for (const a of ayL) for (const k of katlar) {
+      const r = R.length + 1, bf = h.botasFiyat(a, k);
+      const src = bf.devralindi ? yer.get(bf.kaynak + '|' + k) : null;
+      const dd = GT.S.donem[a];
+      const ham = !bf.yok && !bf.devralindi && dd && dd.botasFiyat ? dd.botasFiyat[k] : null;
+      const c = (col, v) => (src ? { f: `${col}${src}`, v, s: 'sayi6' } : { v, s: 'sayi6' });
+      const ikinci = (col, ilkCol, v, alan) => (src ? { f: `${col}${src}`, v, s: 'sayi6' } : ham && (ham[alan] === null || ham[alan] === undefined) ? { f: `${ilkCol}${r}`, v, s: 'sayi6' } : { v, s: 'sayi6' });
+      R.push([u.ayAd(a), a, k, h.katTip(k), c('E', bf.f1), c('F', bf.o1), { f: `E${r}+F${r}`, v: bf.f1 + bf.o1, s: 'sayi6' },
+        ikinci('H', 'E', bf.f2, 'f2'), ikinci('I', 'F', bf.o2, 'o2'), { f: `H${r}+I${r}`, v: bf.f2 + bf.o2, s: 'sayi6' },
+        bf.yok ? 'girilmemiş' : bf.devralindi ? `${u.ayAd(bf.kaynak)} fiyatı devralındı` : 'bu ay girildi']);
+      yer.set(a + '|' + k, r);
+    }
+    return { sayfa: { ad: 'Fiyatlar', satirlar: R, baslikSatiri: bs, genislik: [14, 10, 30, 10, 16, 14, 18, 18, 14, 18, 26] }, satir: (a, k) => yer.get(a + '|' + k) || null };
+  }
+  /** TÜFE sayfası: endeks, aylık değişim (= endeks / önceki ay endeksi − 1) ve n+gecikme ayına uygulanan (yuvarlanmış) oran, formüllü */
+  function allDataTufe() {
+    const h = GT.h, ay0 = GT.S.ana.ayarlar || {};
+    const g = ay0.tufeGecikme === undefined ? 2 : ay0.tufeGecikme, y = ay0.tufeYuvarlama === undefined ? 4 : ay0.tufeYuvarlama;
+    const l = (GT.S.ana.tufe || []).filter((t) => t && t.ay).slice().sort((p, q) => (p.ay < q.ay ? -1 : p.ay > q.ay ? 1 : 0));
+    const R = [[{ v: 'TÜFE · aylık değişim ve uygulanan oran', s: 'kalin' }],
+      ['Gecikme (ay)', g, null, `Bir ayın TÜFE değişimi ${g} ay sonraki ayın hizmet bedeline uygulanır (örn. Eylül değişimi Kasım birim fiyatında).`],
+      ['Yuvarlama (ondalık)', y, null, y >= 0 ? `Uygulanan oran ${y} ondalığa yuvarlanır (formül: ROUND(aylık değişim; B3)).` : 'Uygulanan oran yuvarlanmaz.'], []];
+    const bs = R.length;
+    R.push(['Ay', 'Ay kodu', 'TÜFE endeksi', 'Aylık değişim', 'Uygulandığı ay', 'Uygulanan oran']);
+    l.forEach((t, i) => {
+      const r = R.length + 1, onceki = l[i - 1];
+      const ardisik = onceki && onceki.ay === u.ayKaydir(t.ay, -1) && typeof onceki.endeks === 'number' && typeof t.endeks === 'number' && onceki.endeks;
+      const dv = h.tufeDegisim(t.ay);
+      const D = typeof t.degisim === 'number' ? { v: t.degisim, s: 'yuzde' } : ardisik ? { f: `C${r}/C${r - 1}-1`, v: dv, s: 'yuzde' } : null;
+      const F = D ? { f: y >= 0 ? `ROUND(D${r},$B$3)` : `D${r}`, v: dv === null ? undefined : y >= 0 ? u.yuvarla(dv, y) : dv, s: 'yuzde' } : null;
+      R.push([u.ayAd(t.ay), t.ay, typeof t.endeks === 'number' ? { v: t.endeks, s: 'sayi' } : null, D, u.ayAd(u.ayKaydir(t.ay, g)), F]);
+    });
+    return { ad: 'TÜFE', satirlar: R, baslikSatiri: bs, genislik: [16, 10, 16, 16, 18, 18] };
+  }
+  function allDataSayfa(ay, fy) {
     const h = GT.h, pm = u.ayKaydir(ay, -1), ad = u.ayAd(ay);
     const R = [];
     const no = () => R.length + 1; // eklenecek satırın Excel satır numarası
@@ -762,7 +931,7 @@
     const ks = (f, v) => ({ f, v, s: 'kalinSayi' });
     const kt = (v) => ({ v, s: 'kalin' });
     R.push([kt(`Botaş alışları · All data · ${ad}`)]);
-    R.push(['KDV oranı', { v: h.kdv(), s: 'yuzde' }, null, `Dönem Ft: ${ad} faturası · Revize Ft (tahmin): ${u.ayAd(pm)} miktar düzeltmesi, ${u.ayAd(pm)} fiyatıyla (gerçekleşen revize Revize sayfasında) · Matrah ve KDV dahil formüllüdür`]);
+    R.push(['KDV oranı', { v: h.kdv(), s: 'yuzde' }, null, `Dönem Ft: ${ad} faturası · Revize Ft (tahmin): ${u.ayAd(pm)} miktar düzeltmesi, ${u.ayAd(pm)} fiyatıyla (gerçekleşen revize Revize sayfasında) · Birim fiyatlar "Fiyatlar" sayfasına bağlıdır · Matrah ve KDV dahil formüllüdür`]);
     R.push([]);
     const bs = R.length;
     R.push(ALL_BAS.slice());
@@ -773,24 +942,32 @@
       if (!b.satirlar.length && !rv.satirlar.length) continue;
       // Dönem Ft
       const d1 = no();
-      for (const x of b.satirlar) {
-        const r = no();
-        R.push([s.ad, 'Dönem Ft', x.satir, x.kat, x.tip, sy(x.s1), sy(x.s2), { v: x.p1, s: 'sayi6' }, { v: x.p2, s: 'sayi6' },
+      const ham = (GT.S.donem[ay] && GT.S.donem[ay].botas[s.ad] && GT.S.donem[ay].botas[s.ad].donem) || [];
+      b.satirlar.forEach((x, i) => {
+        const r = no(), ln = ham[i] || {}, fr = fy ? fy.satir(ay, x.kat) : null;
+        // birim fiyat: Fiyatlar sayfasındaki 1. / 2. birim fiyat (+ satırın ek bedeli); taşıma 0; satıra özel 2. fiyat sabit kalır
+        const ek = typeof ln.h === 'number' && ln.h ? `+${ln.h}` : '';
+        const ozel2 = typeof ln.f2 === 'number' || typeof ln.o2 === 'number';
+        const H = x.tip !== 'Taşıma' && fr ? { f: `Fiyatlar!G${fr}${ek}`, v: x.p1, s: 'sayi6' } : { v: x.p1, s: 'sayi6' };
+        const I = x.tip !== 'Taşıma' && fr && !ozel2 ? { f: `Fiyatlar!J${fr}${ek}`, v: x.p2, s: 'sayi6' } : { v: x.p2, s: 'sayi6' };
+        R.push([s.ad, 'Dönem Ft', x.satir, x.kat, x.tip, sy(x.s1), sy(x.s2), H, I,
           { f: `F${r}*H${r}+G${r}*I${r}`, v: x.hesap, s: 'sayi' }, x.elle ? sy(x.matrah) : null, { f: `IF(K${r}="",J${r},K${r})`, v: x.matrah, s: 'sayi' },
           x.indirim ? sy(x.indirim) : null, { f: `(L${r}-M${r})*(1+${KDV})`, v: x.kdvli, s: 'sayi' }]);
-      }
+      });
       const d2 = no() - 1, dt = no(), var1 = d2 >= d1;
       const top = (c) => (var1 ? `SUM(${c}${d1}:${c}${d2})` : '0');
       const topT = (c) => (var1 ? `SUMIFS(${c}${d1}:${c}${d2},E${d1}:E${d2},"<>Taşıma")` : '0');
       R.push([kt(s.ad), kt('Dönem Ft toplam'), kt('Sm3: taşıma hariç'), null, null, ks(topT('F'), u.sum(b.satirlar.filter((x) => x.tip !== 'Taşıma'), (x) => x.s1)), ks(topT('G'), u.sum(b.satirlar.filter((x) => x.tip !== 'Taşıma'), (x) => x.s2)), null, null,
         ks(top('J'), u.sum(b.satirlar, (x) => x.hesap)), null, ks(top('L'), b.matrah), ks(top('M'), u.sum(b.satirlar, (x) => x.indirim)), ks(top('N'), b.kdvli)]);
       // Revize Ft (tahmin)
+      // v38: Konut (otomatik, üstteki kademeleri sıfırlar) en altta
+      const rvs = rv.satirlar.filter((x) => !x.konut).concat(rv.satirlar.filter((x) => x.konut));
       const r1 = no(), digerler = [];
-      rv.satirlar.forEach((x, i) => { if (!x.konut) digerler.push(r1 + i); });
-      for (const x of rv.satirlar) {
-        const r = no();
+      rvs.forEach((x, i) => { if (!x.konut) digerler.push(r1 + i); });
+      for (const x of rvs) {
+        const r = no(), fr = fy ? fy.satir(pm, x.kat) : null;
         R.push([s.ad, 'Revize Ft (tahmin)', x.kat, x.kat, x.konut ? 'Konut' : h.katTip(x.kat), x.konut ? { f: digerler.length ? `-(${digerler.map((n) => 'F' + n).join('+')})` : '0', v: x.s, s: 'sayi' } : sy(x.s), null,
-          { v: x.fiyat, s: 'sayi6' }, null, { f: `F${r}*H${r}`, v: x.hesap, s: 'sayi' }, x.elle ? sy(x.matrah) : null, { f: `IF(K${r}="",J${r},K${r})`, v: x.matrah, s: 'sayi' },
+          fr ? { f: `Fiyatlar!E${fr}`, v: x.fiyat, s: 'sayi6' } : { v: x.fiyat, s: 'sayi6' }, null, { f: `F${r}*H${r}`, v: x.hesap, s: 'sayi' }, x.elle ? sy(x.matrah) : null, { f: `IF(K${r}="",J${r},K${r})`, v: x.matrah, s: 'sayi' },
           null, { f: `L${r}*(1+${KDV})`, v: x.kdvli, s: 'sayi' }]);
       }
       const r2 = no() - 1, rt = no(), var2 = r2 >= r1;
@@ -827,22 +1004,21 @@
     }
     return { ad: 'Özet', satirlar: R, baslikSatiri: bs, genislik: [14, 18, 18, 18, 20, 18, 18, 18] };
   }
-  async function allData(ay) {
+  // v38 (kullanıcı istedi): All data her zaman bütün ayları (programda sonradan eklenen aylar dahil, en son aya kadar) doğrudan indirir;
+  // sayfalar: Özet · Fiyatlar · TÜFE · her ay
+  function allData() {
     const aylar = GT.store.aylar().filter((a) => { const d = GT.S.donem[a]; return d && d.botas && Object.keys(d.botas).length; });
-    const r = await u.modal({
-      baslik: 'All data · Botaş Dönem Ft + Revize Ft',
-      icerik: `<p>Bütün şirketlerin Botaş <b>Dönem Ft</b> ve <b>Revize Ft (tahmin)</b> rakamları şirket sırasıyla alt alta, son hâliyle Excel'e alınır.</p><p class="kucuk soluk">Matrah, KDV dahil, Konut revizesi ve bütün toplamlar formüllüdür: Excel'de bir miktarı değiştirince yeniden hesaplanır. Her ay ayrı sayfadır; "Özet" sayfası ayların toplamlarına bağlıdır.</p>`,
-      butonlar: [{ yazi: 'Vazgeç', deger: null }, { yazi: `Bütün aylar (${aylar.length} ay)`, deger: 'hepsi' }, { yazi: `Bu ay · ${u.ayAd(ay)}`, tip: 'ana', deger: 'bu' }],
-    });
-    if (!r) return;
-    const liste = r === 'hepsi' ? aylar : [ay];
-    const parcalar = liste.map(allDataSayfa);
-    GT.xlsx.indir(r === 'hepsi' ? `Botas_All_data_${liste[0] || ay}_${liste[liste.length - 1] || ay}` : `Botas_All_data_${ay}`, [allDataOzet(parcalar)].concat(parcalar.map((p) => p.sayfa)));
-    u.toast(`⬇ All data indirildi: ${liste.length === 1 ? u.ayAd(ay) : liste.length + ' ay'}, formüllü`, 'ok');
+    if (!aylar.length) { u.bilgi('Botaş rakamı girilmiş ay yok.', 'All data'); return; }
+    const fy = allDataFiyat(aylar);
+    const parcalar = aylar.map((a) => allDataSayfa(a, fy));
+    const ilk = aylar[0], son = aylar[aylar.length - 1];
+    GT.xlsx.indir(`Botas_All_data_${ilk}_${son}`, [allDataOzet(parcalar), fy.sayfa, allDataTufe()].concat(parcalar.map((p) => p.sayfa)));
+    u.toast(`⬇ All data indirildi: ${aylar.length} ay (${u.ayAd(ilk)} – ${u.ayAd(son)}) · Fiyatlar ve TÜFE sayfalarıyla, formüllü`, 'ok');
   }
   // test ve tanılama için: kaydedilmemiş adım sayısı / temizleme
   GT.botasTaslak = { sayi: taslakSayisi, temizle: () => taslaklar.clear() };
-  const allDataDugme = (ay) => { const b = u.el('<button type="button" class="btn all-data-btn" title="Botaş Dönem Ft + Revize Ft: bütün şirketler alt alta, son hâli, formüllü Excel">⬇ All data</button>'); b.onclick = () => allData(ay); return b; };
+  const ALL_IPUCU = 'Bütün aylar, en son aya kadar: Botaş Dönem Ft + Revize Ft bütün şirketler alt alta; Fiyatlar ve TÜFE ayrı sayfalarda; formüllü Excel';
+  const allDataDugme = () => { const b = u.el('<button type="button" class="btn all-data-btn" title="' + ALL_IPUCU + '">⬇ All data</button>'); b.onclick = () => allData(); return b; };
 
   GT.sayfalar.botas = {
     ayBagli: true,
@@ -850,9 +1026,9 @@
     kilitSeridiEk: (ay) => [allDataDugme(ay)],
     ciz(kap, ay) {
       const app = GT.app, dr = durum();
-      // v36 (kullanıcı istedi): "All data" (formüllü, bütün şirketler alt alta) ve "Excel ile karşılaştır" (Excel'den aktarılan veriye döndür)
-      app.baslik(kap, 'Botaş alışları', `${u.ayAd(ay)} · ${fiyatNotu(ay)}`, [GT.kontrol.dugme(ay), { yazi: '⬇ Excel', tik: () => excel(ay) }, { yazi: '⬇ All data', ipucu: 'Botaş Dönem Ft + Revize Ft: bütün şirketler alt alta, son hâli, formüllü Excel', tik: () => allData(ay) },
-        { yazi: '↺ Excel ile karşılaştır', ipucu: 'Bu ayın Botaş rakamlarını Excel\'den aktarılan veriyle karşılaştırır; farklı olanları Excel\'deki hâline döndürür', tik: async () => { if (await excelKarsilastir(ay, GT.h.sirketler().map((s) => s.ad))) app.ciz(); } }]);
+      // v36 (kullanıcı istedi): "All data" (formüllü); v38: "Son kaydedilenle karşılaştır" (eskiden Excel ile karşılaştır)
+      app.baslik(kap, 'Botaş alışları', `${u.ayAd(ay)} · ${fiyatNotu(ay)}`, [GT.kontrol.dugme(ay), { yazi: '⬇ Excel', tik: () => excel(ay) }, { yazi: '⬇ All data', ipucu: ALL_IPUCU, tik: () => allData() },
+        { duzen: true, yazi: '↺ Son kaydedilenle karşılaştır', ipucu: 'Bu ayın Botaş rakamlarını son kaydedilen hâliyle (💾 Kaydet ya da kapanmış ayın hâli) karşılaştırır; seçilenleri geri döndürür', tik: async () => { if (await kayitliKarsilastir(ay, GT.h.sirketler().map((s) => s.ad))) app.ciz(); } }]);
       // v33 (kullanıcı istedi): ENERYA ve BÜYÜK MAR. başlıkları tıklanınca grubun toplamı (Şirket Toplam Detay sekmesinde)
       const sirketSekme = dr.sekme === 'sirket';
       kap.appendChild(sirketSeridi(sirketSekme && !grupVar(dr) ? dr.sirket : null, (ad) => { dr.sirket = ad; dr.grup = null; dr.sekme = 'sirket'; app.ciz(); },
@@ -870,21 +1046,25 @@
       kap.appendChild(ara);
       const alan = u.el('<div></div>');
       kap.appendChild(alan);
+      // v38: toplu sekmelerde kısa Kaydet / Geri al şeridi (bütün şirketler)
+      let tSerit = null;
+      const tSeritYenile = () => { const y = topluSerit(ay, () => app.ciz()); if (tSerit) tSerit.replaceWith(y); else kap.insertBefore(y, alan); tSerit = y; };
+      if (dr.sekme === 'toplu' || dr.sekme === 'topluRev') tSeritYenile();
       if (dr.sekme === 'toplu') {
         ara.innerHTML = `<label>Miktar alanı <select><option value="s1">1. Sm3 (ana kademe)</option><option value="s2">2. Sm3 (fiyat değişimi sonrası)</option></select></label>
-          <span class="kucuk soluk">İpucu: Excel'den bir şirketin miktar sütununu kopyalayıp ilgili hücreye yapıştırın (Ctrl+V) – tüm satırlar tek seferde dolar. Birden çok sütun da yapıştırılabilir.</span>`;
+          <span class="kucuk soluk giris-ipucu">İpucu: Excel'den bir şirketin miktar sütununu kopyalayıp ilgili hücreye yapıştırın (Ctrl+V) – tüm satırlar tek seferde dolar. Birden çok sütun da yapıştırılabilir.</span>`;
         const sel = ara.querySelector('select'); sel.value = dr.alan; sel.onchange = () => { dr.alan = sel.value; app.ciz(); };
-        topluDonem(alan, ay, dr);
+        topluDonem(alan, ay, dr, tSeritYenile);
       } else if (dr.sekme === 'topluRev') {
-        ara.innerHTML = `<span class="kucuk soluk">Önceki ay (${u.ayAd(u.ayKaydir(ay, -1))}) için Konut'tan serbest kategorilere düzeltilen Sm3 miktarlarını girin. Konut satırı otomatik hesaplanır. Buradaki rakamlar tahmindir; gerçekleşen revize <a href="#/revize">Revize sayfasında</a>.</span>`;
-        topluRevize(alan, ay);
+        ara.innerHTML = `<span class="kucuk soluk">Önceki ay (${u.ayAd(u.ayKaydir(ay, -1))}) için Konut'tan serbest kademelere düzeltilen Sm3 miktarlarını girin. Konut satırı otomatik hesaplanır. Buradaki rakamlar tahmindir; gerçekleşen revize <a href="#/revize">Revize sayfasında</a>.</span>`;
+        topluRevize(alan, ay, tSeritYenile);
       } else if (grupVar(dr)) {
         const uy = grupUyeleri(dr.grup);
         // v34: kısa tek satır (sayfa yukarıdan başlasın); şirket adları başlığın üzerine gelince görünür
         ara.innerHTML = `<span class="sirket-baslik grup-baslik" title="${u.esc(uy.map((s) => s.ad).join(', '))}"><i></i>${u.esc(grupUzun(dr.grup))} · ${u.esc(grupAciklama(dr.grup, uy))} toplamı</span><span class="kucuk soluk">${uy.length} şirket · bir ile tıklayınca Dönem Ft ve Revize Ft bilgisi pencerede açılır</span>`;
         grupDetay(alan, ay, uy, dr.grup);
       } else {
-        ara.innerHTML = dr.sirket ? `<span class="sirket-baslik" style="--renk:${u.sirketRenk(dr.sirket)}"><i></i>${u.esc(dr.sirket)}</span><span class="kucuk soluk">Üstte toplamlar, altta Dönem Ft ve Revize Ft girişi. Renkli şirket düğmeleriyle hızlı geçiş; ALL, ENERYA ya da BÜYÜK MAR. toplamı gösterir.</span>` : '';
+        ara.innerHTML = dr.sirket ? `<span class="sirket-baslik" style="--renk:${u.sirketRenk(dr.sirket)}"><i></i>${u.esc(dr.sirket)}</span><span class="kucuk soluk">Üstte toplamlar, altta Dönem Ft ve Revize Ft ${GT.app.salt ? 'rakamları' : 'girişi'}. Renkli şirket düğmeleriyle hızlı geçiş; ALL, ENERYA ya da BÜYÜK MAR. toplamı gösterir.</span>` : '';
         if (dr.sirket) sirketDetay(alan, ay, dr); else alan.innerHTML = '<div class="uyari-kutu">Önce "Tanımlar" sayfasından şirket ekleyin.</div>';
       }
     },
