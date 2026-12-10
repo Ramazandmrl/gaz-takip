@@ -11,7 +11,8 @@
 
   /**
    * opts.sutunlar: [{ k, b, tip:'num'|'text'|'sel'|'renk'|'ro'|'roText'|'btn', d, w, duzen(row)->bool, sec:[...], top:bool, sinif, ipucu(row), renk,
-   *   yazAyni(row)->bool: true ise kullanıcı hücreye yazdığında değer aynı olsa da kaydedilir (örn. devralınan fiyatı bu aya onaylamak) }]
+   *   yazAyni(row)->bool: true ise kullanıcı hücreye yazdığında değer aynı olsa da kaydedilir (örn. devralınan fiyatı bu aya onaylamak),
+   *   kapali: true ise sütun kilitli (giriş yok, soluk), kapaliTik(sutun): verilirse başlıktaki ✎ / 🔒 düğmedir (sütunu kilitler / açar) }]
    * opts.satirlar: dizi
    * opts.al(row, sutun) -> değer ; opts.yaz(row, sutun, değer)
    * opts.degisti(degisenler) -> toplu değişiklikten sonra (bir kez)
@@ -25,14 +26,20 @@
     const al = opts.al || ((r, s) => r[s.k]);
     const girisTip = (s) => s.tip === 'num' || s.tip === 'text' || s.tip === 'sel' || s.tip === 'renk';
     const giris = (r, s) => girisTip(s) && (!s.duzen || s.duzen(r));
-    const duzenlenir = (r, s) => !kilit && giris(r, s);
+    // v34: sütun kilidi (s.kapali) — örn. Botaş'ta verisi girilen şirketin sütunu değişmesin diye kilitlenir
+    const duzenlenir = (r, s) => !kilit && !s.kapali && giris(r, s);
     const tablo = document.createElement('table');
     tablo.className = 'grid' + (opts.sinif ? ' ' + opts.sinif : '') + (kilit ? ' kilitli-tablo' : '');
     let h = '<thead><tr>';
     sut.forEach((s, ci) => {
       const renk = s.renk ? ` renkli" style="--renk:${s.renk};${s.w ? 'min-width:' + s.w + 'px' : ''}` : `" style="${s.w ? 'min-width:' + s.w + 'px' : ''}`;
-      const isaret = girisTip(s) ? (kilit ? '<span class="sut-ik" title="Kilitli">🔒</span>' : '<span class="sut-ik" title="Giriş yapılabilir">✎</span>') : '';
-      h += `<th class="${ci === 0 && opts.sabitSol !== false ? 'sabit' : ''} ${s.tip === 'num' || s.tip === 'ro' ? 'sag' : ''} ${s.ayrac ? 'ayrac' : ''}${renk}" title="${u.esc(s.aciklama || '')}">${u.esc(s.b)}${isaret}</th>`;
+      let isaret = '';
+      if (girisTip(s)) {
+        if (kilit) isaret = '<span class="sut-ik" title="Kilitli">🔒</span>';
+        else if (s.kapaliTik) isaret = `<button type="button" class="sut-kilit${s.kapali ? ' kapali' : ''}" data-ci="${ci}" aria-pressed="${!!s.kapali}" title="${s.kapali ? `${u.esc(s.b)}: kilitli, giriş yapılamaz. Açmak için tıklayın` : `${u.esc(s.b)}: giriş yapılabilir. Değişmesin diye kilitlemek için tıklayın`}" aria-label="${u.esc(s.b)} ${s.kapali ? 'kilidini aç' : 'kilitle'}">${s.kapali ? '🔒' : '✎'}</button>`;
+        else isaret = s.kapali ? '<span class="sut-ik" title="Kilitli">🔒</span>' : '<span class="sut-ik" title="Giriş yapılabilir">✎</span>';
+      }
+      h += `<th class="${ci === 0 && opts.sabitSol !== false ? 'sabit' : ''} ${s.tip === 'num' || s.tip === 'ro' ? 'sag' : ''} ${s.ayrac ? 'ayrac' : ''}${s.kapali && !kilit ? ' sut-kapali' : ''}${renk}" title="${u.esc(s.aciklama || '')}">${u.esc(s.b)}${isaret}</th>`;
     });
     h += '</tr></thead><tbody></tbody>';
     if (opts.altToplam) h += '<tfoot><tr></tr></tfoot>';
@@ -76,7 +83,7 @@
           td.appendChild(b);
         } else {
           if (s.tip === 'num' || s.tip === 'ro') td.classList.add('sag');
-          if (kilit && giris(r, s)) td.classList.add('kilitli');
+          if ((kilit || s.kapali) && giris(r, s)) td.classList.add('kilitli');
           else if (girisTip(s) || s.tip === 'ro' || s.tip === 'roText') td.classList.add('hes');
         }
         tr.appendChild(td);
@@ -215,25 +222,36 @@
       e.preventDefault();
       const ri = +inp.dataset.r, ci = +inp.dataset.c;
       const blok = u.tsv(metin);
-      let yazilan = 0, hatali = 0;
-      // hedef sütunlar: seçili sütundan itibaren düzenlenebilir sütunlar (salt-okunur sütunlar atlanır)
+      let yazilan = 0, hatali = 0, kapali = 0;
+      // hedef sütunlar: seçili sütundan itibaren düzenlenebilir sütunlar (salt-okunur sütunlar atlanır).
+      // v34: kilitli (kapalı) sütun atlanmaz, yerini korur: o sütuna düşen değer yazılmaz (veri yan sütuna kaymaz)
       blok.forEach((satir, i) => {
         const r = ri + i;
         if (r >= satirlar.length) return;
         let c = ci;
         satir.forEach((hucre) => {
-          while (c < sut.length && !duzenlenir(satirlar[r], sut[c])) c++;
+          while (c < sut.length && !duzenlenir(satirlar[r], sut[c]) && !(sut[c].kapali && giris(satirlar[r], sut[c]))) c++;
           if (c >= sut.length) return;
+          if (sut[c].kapali) { if (String(hucre).trim()) kapali++; c++; return; }
           if (yazHucre(r, c, hucre)) yazilan++; else if (String(hucre).trim()) hatali++;
           c++;
         });
       });
       yoksay = true; inp.blur(); yoksay = false;
       bitti(yazilan);
-      u.toast(`${yazilan} hücre yapıştırıldı` + (hatali ? `, ${hatali} hücre atlandı` : ''), hatali ? 'uyari' : 'ok');
+      u.toast(`${yazilan} hücre yapıştırıldı` + (hatali ? `, ${hatali} hücre atlandı` : '') + (kapali ? `, ${kapali} hücre kilitli sütunda olduğu için yazılmadı` : ''), hatali || kapali ? 'uyari' : 'ok');
     });
     // kilitli hücreye tıklanınca açıklama
     if (kilit) tablo.addEventListener('dblclick', (e) => { if (e.target.closest('td.kilitli')) u.toast('🔒 Bu ay kilitli. Değiştirmek için üstteki "Düzenlemeye aç" düğmesini kullanın.', 'uyari'); });
+    else if (sut.some((s) => s.kapali)) tablo.addEventListener('dblclick', (e) => {
+      const td = e.target.closest('td.kilitli'); const s = td && sut[td.cellIndex];
+      if (s && s.kapali) u.toast(`🔒 ${s.b} kilitli. Açmak için sütun başlığındaki 🔒 işaretine tıklayın.`, 'uyari');
+    });
+    // v34: başlıktaki ✎ / 🔒 düğmesi sütunu kilitler / açar
+    tablo.addEventListener('click', (e) => {
+      const b = e.target.closest('.sut-kilit'); if (!b) return;
+      const s = sut[+b.dataset.ci]; if (s && s.kapaliTik) s.kapaliTik(s);
+    });
 
     yenile();
     kap.innerHTML = '';
