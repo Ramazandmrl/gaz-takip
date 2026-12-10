@@ -52,6 +52,7 @@
   }
   function ciz() {
     if (!GT.S || !GT.S.donem || !GT.S.ana || GT.store.bosMu()) { gizle(); return; }
+    if (GT.app && GT.app.salt) { gizle(); return; } // v37: telefonda yalnız görüntüleme, giriş hatırlatması yok
     const H = durumAl();
     if (!H || H.kapali) { gizle(); return; }
     const l = kalemler(H.ay), n = l.filter((x) => !x.tamam).length, top = l.length;
