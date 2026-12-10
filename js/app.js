@@ -6,7 +6,7 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 35;
+  GT.SURUM = 36;
 
   const MENU = [
     { ad: 'panel', yazi: 'Ana Sayfa', ik: '🏠', mobil: true },
@@ -127,14 +127,14 @@
   app.durumKilitli = (ay) => !!ay && ay < u.ayKaydir(app.sonAy(), -1) && !app.acik.has(ay);
   app.kilitKontrol = function (ay, durum) {
     const k = durum ? app.durumKilitli(ay) : app.kilitli(ay);
-    if (k) u.toast(`🔒 ${u.ayAd(ay)} kilitli. Değiştirmek için üstteki "Düzenlemeye aç" düğmesini kullanın.`, 'uyari');
+    if (k) u.toast(`🔒 ${u.ayAd(ay)} kilitli. Değiştirmek için üstteki "🔒 Kilitli" düğmesine tıklayıp ayı açın.`, 'uyari');
     return !k;
   };
   app.kilitAc = async function (ay) {
     if (!(await app.yetkiIste(`${u.ayAd(ay)} düzenlemeye açılsın mı`))) return false;
     app.acik.add(ay);
     GT.store.kayitNotu(GT.store.donemYolu(ay), `🔓 Düzenlemeye açıldı`);
-    u.toast(`${u.ayAd(ay)} düzenlemeye açıldı. İşiniz bitince "Tekrar kilitle"ye basın.`, 'ok');
+    u.toast(`${u.ayAd(ay)} düzenlemeye açıldı (🔓 Açık). İşiniz bitince "🔓 Açık" düğmesine tıklayıp tekrar kilitleyin.`, 'ok');
     app.ciz();
     return true;
   };
@@ -165,19 +165,24 @@
     }
     return null;
   };
+  /** v36: sayfa kilit şeridine kendi düğmelerini ekleyebilir (örn. Botaş "All data"): s.kilitSeridiEk(ay) → [düğme] */
+  function seritEk(d, s, ay) { if (s && s.kilitSeridiEk) for (const b of s.kilitSeridiEk(ay) || []) d.querySelector('.kilit-dugmeler').appendChild(b); }
+  // v36 (kullanıcı istedi): kilit düğmesi durumu gösterir — kapalıyken "🔒 Kilitli", tıklanınca açılır ve "🔓 Açık" olur
   function kilitSeridi(kap) {
     const ay = app.ay;
     const s = GT.sayfalar[app.sayfa];
     if (!s || !s.ayBagli || !ay || ay >= app.sonAy()) return;
     if (app.acik.has(ay)) {
-      const d = u.el(`<div class="kilit-serit acik"><span class="ik">🔓</span><div><b>${u.ayAd(ay)} düzenlemeye açık</b><span>Cari ay ${u.ayAd(app.sonAy())}. Yaptığınız değişiklikler kim/ne zaman bilgisiyle kaydedilir; geri almak için ↶ düğmesi.</span></div><button class="btn">🔒 Tekrar kilitle</button></div>`);
-      d.querySelector('button').onclick = () => app.kilitle(ay);
+      const d = u.el(`<div class="kilit-serit acik"><span class="ik">🔓</span><div><b>${u.ayAd(ay)} düzenlemeye açık</b><span>Cari ay ${u.ayAd(app.sonAy())}. Yaptığınız değişiklikler kim/ne zaman bilgisiyle kaydedilir; geri almak için ↶ düğmesi.</span></div><div class="kilit-dugmeler"><button class="btn kilit-dugme acik" aria-pressed="false" title="Ay düzenlemeye açık. Tekrar kilitlemek için tıklayın"><span aria-hidden="true">🔓</span> Açık</button></div></div>`);
+      d.querySelector('.kilit-dugme').onclick = () => app.kilitle(ay);
+      seritEk(d, s, ay);
       kap.appendChild(d);
       return;
     }
     const durumAcik = !app.durumKilitli(ay);
-    const d = u.el(`<div class="kilit-serit"><span class="ik">🔒</span><div><b>${u.ayAd(ay)} kilitli · yalnızca görüntüleme</b><span>Cari ay ${u.ayAd(app.sonAy())}. Geçmiş aylar yanlışlıkla değişmesin diye kapalıdır${durumAcik ? '; ödeme ve kapanış işaretleri açıktır' : ''}.</span></div><button class="btn">🔓 Düzenlemeye aç</button></div>`);
-    d.querySelector('button').onclick = () => app.kilitAc(ay);
+    const d = u.el(`<div class="kilit-serit"><span class="ik">🔒</span><div><b>${u.ayAd(ay)} kilitli · yalnızca görüntüleme</b><span>Cari ay ${u.ayAd(app.sonAy())}. Geçmiş aylar yanlışlıkla değişmesin diye kapalıdır${durumAcik ? '; ödeme ve kapanış işaretleri açıktır' : ''}.</span></div><div class="kilit-dugmeler"><button class="btn kilit-dugme" aria-pressed="true" title="Ay kilitli. Düzenlemeye açmak için tıklayın"><span aria-hidden="true">🔒</span> Kilitli</button></div></div>`);
+    d.querySelector('.kilit-dugme').onclick = () => app.kilitAc(ay);
+    seritEk(d, s, ay);
     kap.appendChild(d);
   }
 
@@ -343,7 +348,7 @@
       btn.className = 'btn ' + (b.tip || '');
       btn.innerHTML = b.html || u.esc(b.yazi);
       if (b.ipucu) btn.title = b.ipucu;
-      if (b.kilit && app.kilit) { btn.disabled = true; btn.title = 'Kilitli ay: önce "Düzenlemeye aç"'; }
+      if (b.kilit && app.kilit) { btn.disabled = true; btn.title = 'Kilitli ay: önce üstteki "🔒 Kilitli" düğmesine tıklayıp ayı açın'; }
       btn.onclick = b.tik;
       a.appendChild(btn);
     });
@@ -588,13 +593,16 @@
       document.head.appendChild(s);
     });
   }
+  /** v36: Excel'den aktarılan veri (karşılaştırma için; yalnız masaüstü programında / yerel sunucuda bulunur, yoksa null) */
+  app.excelVerisi = baslangicGetir;
   /** Depo boşsa Excel'den aktarılmış veriyi yükler. Yüklediyse true. */
   app.baslangicYukle = async function (sor) {
     const veri = await baslangicGetir();
     if (!veri || !veri.dosyalar) return false;
     const say = Object.keys(veri.dosyalar).length;
     if (sor && !(await u.onay(`Excel'den aktarılmış ${say} dosya (tanımlar ve ${say - 1} ay) yüklenecek.${veriYok() ? '' : '\nBu cihazdaki mevcut veriler bunlarla DEĞİŞTİRİLECEK.'}`, { baslik: 'Excel verisini yükle', evet: 'Yükle', tehlike: !veriYok() }))) return false;
-    await GT.store.iceAktar(veri, 'degistir');
+    // v36: kopyası yüklenir; Excel verisi (karşılaştırma için) programdaki değişikliklerden etkilenmez
+    await GT.store.iceAktar(JSON.parse(JSON.stringify(veri)), 'degistir');
     app.ay = varsayilanAy();
     app.ayDoldur();
     u.toast(`Excel verisi yüklendi: tanımlar + ${say - 1} ay`, 'ok');
