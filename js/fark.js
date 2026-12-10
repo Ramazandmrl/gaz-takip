@@ -6,7 +6,7 @@
   'use strict';
   const GT = (window.GT = window.GT || {});
   const u = GT.u;
-  const ATLA = new Set(['_degisim', 'kayitlar', 'girisler']);
+  const ATLA = new Set(['_degisim', 'kayitlar', 'girisler', 'botasKayitli']); // v38: botasKayitli = Botaş son kaydedilen hâli (değişiklik sayılmaz)
 
   function anahtar(x) {
     if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
@@ -93,9 +93,9 @@
   const BOLUM = {
     botas: 'Botaş', cng: 'LNG/CNG', revize: 'Revize', odeme: 'Ödeme', takip: 'Kapanış', botasFiyat: 'Botaş fiyatı', hizmet: 'Hizmet bedeli',
     fiyatOzel: 'Özel fiyat', notlar: 'Ay notu', tufe: 'TÜFE', sirketler: 'Şirket', tedarikciler: 'Tedarikçi', lokasyonlar: 'Lokasyon',
-    kategoriler: 'Kategori', botasSatirlari: 'Botaş satırı', listeler: 'Liste', ayarlar: 'Ayar', takipSutunlari: 'Kapanış konusu',
+    kategoriler: 'Kademe', botasSatirlari: 'Botaş fatura kademesi', listeler: 'Liste', ayarlar: 'Ayar', takipSutunlari: 'Kapanış konusu',
     takipNot: 'Kapanış notu', takipKonu: 'Kapanış konu ayarı', takipKisiler: 'Kapanış kişisi', takipAtama: 'Kapanış sorumlusu', sunumlar: 'Kayıtlı sunum',
-    kullanicilar: 'Kullanıcı', revizeKategorileri: 'Revize kategorisi', cngKategorileri: 'LNG/CNG kategorisi', donem: 'Dönem Ft',
+    kullanicilar: 'Kullanıcı', revizeKategorileri: 'Revize kademesi', cngKategorileri: 'LNG/CNG kademesi', donem: 'Dönem Ft',
     botasKilit: 'Botaş şirket kilidi',
   };
   const ALAN = {
