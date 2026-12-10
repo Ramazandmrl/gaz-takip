@@ -2968,3 +2968,58 @@ table.grid.iki-sutun td.elle-tl::after { content: ' ✎'; color: var(--turuncu);
   table.grid.iki-sutun th:not(.sabit):not(.ara-bosluk), table.grid.iki-sutun td:not(.sabit):not(.ara-bosluk) { min-width: 96px !important; }
   .taslak-serit .bosluk { flex-basis: 100%; height: 0; }
 }
+
+/* ===== v37 (kullanıcı istedi): telefon uygulaması — okunaklı ve sade, yalnız görüntüleme =====
+   html.tel     : telefon (dokunmatik, kısa kenarı ≤ 600 px). Daktilo yazısı yerine düz yazı, biraz daha büyük harf.
+   html.tel-salt: telefonda yalnız görüntüleme — giriş, işaretleme, kilit ve düzen düğmeleri gösterilmez.
+   Kutular ve sıraları masaüstüyle aynı; tablolar aynı, ilk sütun solda sabit kalır, diğerleri yana kayar. */
+html.tel { --f-daktilo: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 15px; }
+html.tel body { line-height: 1.45; }
+html.tel :is(h1, h2, h3, h4) { letter-spacing: 0; }
+/* yalnız görüntüleme: veri değiştiren her şey gizli */
+html.tel-salt :is(#geriAl, #ileriAl, .taslak-serit, .giris-ipucu, .hepsi-et, .kilit-serit, .kilit-dugmeler, .hatirlat, .sut-kilit) { display: none !important; }
+html.tel-salt .odeme-isaret input[type="checkbox"] { display: none; }
+/* Kapanış Takip: yeni kutucuk oluşturma kartları yok; tablodaki ✔ işaretleri yalnız gösterilir (dokununca değişmez) */
+html.tel-salt :is(.ks-sirketler, .ks-yeni) { display: none !important; }
+html.tel-salt .ks-matris label { pointer-events: none; }
+html.tel-salt .ks-matris input[type="checkbox"] { accent-color: #2e7d4a; }
+html.tel-salt table.grid td.duzenlenir, html.tel-salt table.grid td.kilitli { background-image: none; }
+/* ekran düzeni (taşı, boyutlandır, kilit, hızlı bilgiye ekle / çıkar) telefonda yok */
+html.tel :is(.duzen-kilit, .ekran-kilit, .hb-kilit-btn, .hb-ekle-btn, .tasi-btn, .boyut-btn, .hb-cikar, .oc-ipucu) { display: none !important; }
+html.tel :is(.oc-sira, .kutular) > [data-sk] { outline: none !important; }
+/* fazla etiketler: rakamın yanında zaten "mn TL" yazıyor */
+html.tel :is(.oc-bas .birim-rozet, .kutu .ku-birim, .kutu .ku-ipucu) { display: none !important; }
+html.tel .kutu .ku-bas h3 { font-size: 17px; letter-spacing: 0; }
+html.tel .kutu .ku-alt { font-size: 13.5px; }
+/* başlık ve etiketler: büyük harf aralığı yok, okunur boy */
+html.tel .ust-et, html.tel .os-tarih, html.tel .os-alt, html.tel .hero-not { letter-spacing: 0; }
+html.tel .ust-et { font-size: 15px; font-weight: 700; }
+html.tel .hero-not { font-size: 14px; }
+html.tel .os-tarih { font-size: 14px; font-weight: 700; }
+html.tel .os-alt, html.tel .os-tk { font-size: 13px; }
+html.tel .bolum-bas + * .kucuk, html.tel .bolum-bas .alt { font-size: 13px; }
+/* tablolar: rakamlar okunur boy, satırlar biraz daha ferah */
+html.tel table.grid :is(th, td) { font-size: 13.5px; }
+html.tel table.grid thead th { white-space: normal; line-height: 1.25; }
+html.tel table.oz-tablo :is(th, td) { font-size: 13.5px; }
+/* ilk sütun (ad) telefonda dar ve iki satıra kırılır: yanında en az bir rakam sütunu tam görünür */
+html.tel table.grid:not(.iki-sutun) :is(th, td).sabit { min-width: 118px !important; width: 140px; max-width: 150px; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+html.tel .mn-et { font-weight: 400; font-size: 11.5px; color: var(--soluk); white-space: nowrap; }
+html.tel .ozet-kart .deger { font-size: 22px; }
+html.tel .ozet-kart .et { font-size: 13.5px; text-transform: none; letter-spacing: 0; }
+html.tel :is(.oz-kose, .oz-orta) .et { letter-spacing: 0; }
+
+/* ---------- v38: ayrıntı tablolarında Kopyala yanında ↶ Geri al / 💾 Kaydet; Konut (otomatik) sıfırlayan satır ---------- */
+.tablo-arac { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin: 0 0 4px; flex-wrap: wrap; }
+.tablo-arac .kopya-btn { margin: 0; }
+.ayr-arac { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 8px; border: 1px solid #e0a23a; border-left: 4px solid var(--turuncu); border-radius: 8px; background: #fff6e2; }
+.ayr-arac[hidden] { display: none; }
+.ayr-arac .ayr-durum { font-size: 12.5px; color: #5e3a00; }
+.ayr-arac .btn.kucuk { padding: 2px 10px; font-size: 12.5px; }
+table.grid tbody tr.sifirlayan td { border-top: 2px solid #8c8270; font-style: italic; }
+table.grid tbody tr.sifirlayan td.sabit { font-weight: 600; }
+html.tel-salt .ayr-arac { display: none !important; }
+/* v38: toplu sekmelerde kısa şerit; son kayıt bilgisi */
+.taslak-serit.kisa { padding: 5px 10px; margin: 0 0 8px; }
+.taslak-serit.kisa .ts-durum { font-size: 12.5px; }
+.taslak-serit .ts-kayit { font-size: 12px; margin-right: 4px; }
