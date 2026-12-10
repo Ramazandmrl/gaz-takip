@@ -105,10 +105,13 @@
     const g = u.el('<div></div>');
     kap.appendChild(g);
     const kayit = (kat) => d && d.botasFiyat[kat];
+    // v33 (kullanıcı istedi): "Kategori 2" = bu kategorinin Botaş faturasındaki satır adı (Botaş Alışları'ndaki "Satır")
+    const kat2 = (kat) => Array.from(new Set((a.botasSatirlari || []).filter((t) => t.kat === kat).map((t) => t.satir))).join(' · ');
     GT.grid.ciz(g, {
       satirlar: a.kategoriler,
       sutunlar: [
         { b: 'Kategori', k: 'ad', tip: 'roText', w: 200 },
+        { b: 'Kategori 2', k: 'kat2', tip: 'roText', w: 220, aciklama: 'Botaş faturasındaki satır adı (Botaş Alışları › Satır)' },
         { b: 'Tip', k: 'tip', tip: 'roText' },
         // v31: devralınan (italik) fiyata aynı değer yazılırsa da bu aya kaydedilir (hatırlatmadaki eksik sayısı azalır)
         { b: 'Botaş fiyatı', k: 'f1', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto'), yazAyni: (r) => !kayit(r.ad) },
@@ -122,6 +125,7 @@
       ],
       al(r, s) {
         if (s.k === 'ad' || s.k === 'tip') return r[s.k];
+        if (s.k === 'kat2') return kat2(r.ad);
         const f = h.botasFiyat(ay, r.ad);
         if (['f1', 'o1', 'f2', 'o2'].includes(s.k)) return f.yok ? null : f[s.k];
         if (s.k === 'top') return f.f1 + f.o1;
