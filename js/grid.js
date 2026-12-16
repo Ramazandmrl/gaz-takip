@@ -119,7 +119,11 @@
         if (document.activeElement !== inp) {
           if (inp.tagName === 'SELECT') inp.value = v || ''; else inp.value = metin;
         }
-      } else td.textContent = metin;
+      } else {
+        td.textContent = metin;
+        const ek = s.altAd ? s.altAd(r) : ''; // v43: aynı satırda küçük ek ad (örn. Botaş faturasındaki satır adı)
+        if (ek) td.append(' ', u.el(`<small class="gr-alt">· ${u.esc(ek)}</small>`));
+      }
       if (s.tip === 'num' || s.tip === 'ro') { td.classList.toggle('neg', typeof v === 'number' && v < -0.0049); }
       if (typeof v === 'number') td.dataset.v = v; else delete td.dataset.v;
       if (s.ipucu) td.title = s.ipucu(r) || '';
