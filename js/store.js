@@ -5,10 +5,12 @@
   const u = GT.u;
   const DB_AD = 'gaz-takip', DB_SURUM = 1, TABLO = 'dosyalar';
   const ANA = 'veri/ana.json';
+  /** v40: fiyat geçmişi (2005'ten bugüne) ve sistem kullanım bedelleri; tarife.js üretir/okur, elle değiştirilmez */
+  const TARIFE = 'veri/tarife.json';
   const donemYolu = (ay) => 'veri/donem/' + ay + '.json';
 
   /** S: tüm veri bellekte. meta[path] = { sha, dirty, ts } */
-  const S = (GT.S = { ana: null, donem: {}, meta: {} });
+  const S = (GT.S = { ana: null, donem: {}, tarife: null, meta: {} });
   let db = null;
   // Geri alma: her dosyanın son kaydedilen hâli (JSON) ve işlem yığınları
   const anlik = {};
@@ -41,20 +43,22 @@
 
   function veriAl(path) {
     if (path === ANA) return S.ana;
+    if (path === TARIFE) return S.tarife || undefined;
     const m = path.match(/^veri\/donem\/(.+)\.json$/);
     return m ? S.donem[m[1]] : undefined;
   }
   function veriKoy(path, data) {
     if (path === ANA) { S.ana = data; return; }
+    if (path === TARIFE) { S.tarife = data || null; return; }
     const m = path.match(/^veri\/donem\/(.+)\.json$/);
     if (m) { if (data) donemTamamla(data); S.donem[m[1]] = data; }
   }
 
   const store = (GT.store = {
-    ANA, donemYolu,
+    ANA, TARIFE, donemYolu,
     async yukle() {
       const kayitlar = await tx('readonly', (st) => istek(st.getAll()));
-      S.ana = null; S.donem = {}; S.meta = {};
+      S.ana = null; S.donem = {}; S.tarife = null; S.meta = {};
       for (const k of kayitlar || []) {
         veriKoy(k.path, k.data);
         S.meta[k.path] = { sha: k.sha || null, dirty: !!k.dirty, ts: k.ts || 0 };
@@ -169,6 +173,7 @@
     yedekNesnesi() {
       const dosyalar = {};
       if (S.ana) dosyalar[ANA] = S.ana;
+      if (S.tarife) dosyalar[TARIFE] = S.tarife;
       for (const ay of Object.keys(S.donem)) if (S.donem[ay]) dosyalar[donemYolu(ay)] = S.donem[ay];
       return { tur: 'gaz-takip-yedek', surum: 1, tarih: new Date().toISOString(), dosyalar };
     },
@@ -178,7 +183,7 @@
       if (!yedek.dosyalar[ANA] && !S.ana) throw new Error('Yedekte tanım dosyası (veri/ana.json) yok.');
       if (mod === 'degistir') {
         const mevcut = Object.keys(S.meta);
-        for (const p of mevcut) if (!yedek.dosyalar[p]) { const sha = S.meta[p].sha; await store.dosyaSil(p); if (sha) store.uzaktanSil(p, sha); }
+        for (const p of mevcut) if (!yedek.dosyalar[p] && p !== TARIFE) { const sha = S.meta[p].sha; await store.dosyaSil(p); if (sha) store.uzaktanSil(p, sha); }
       }
       for (const [p, data] of Object.entries(yedek.dosyalar)) {
         const sha = S.meta[p] ? S.meta[p].sha : null;
@@ -190,7 +195,7 @@
     },
     async hepsiniSil() {
       await tx('readwrite', (st) => st.clear());
-      S.ana = null; S.donem = {}; S.meta = {};
+      S.ana = null; S.donem = {}; S.tarife = null; S.meta = {};
       for (const k of Object.keys(anlik)) delete anlik[k];
       geriYigin = []; ileriYigin = [];
     },
