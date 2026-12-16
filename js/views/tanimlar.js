@@ -282,20 +282,20 @@
       },
     },
     kategoriler: {
-      ad: 'Fiyat kademeleri',
+      ad: 'Kullanım amaçları',
       ciz(kap) {
         liste(kap, {
           veri: A().kategoriler,
-          bilgi: 'Botaş birim fiyatlarının girildiği tarife kademeleri. Tip: Konut / Serbest (icmalde ayrıştırma) / Taşıma (yalnız miktar).',
-          sutunlar: [{ b: 'Kademe', k: 'ad', tip: 'roText', w: 220 }, { b: 'Tip', k: 'tip', tip: 'sel', sec: ['Konut', 'Serbest', 'Taşıma'] }],
+          bilgi: 'Botaş birim fiyatlarının girildiği kullanım amaçları ve kademeleri. "Verideki ad" kayıtlarda kullanılır, ekranlarda "Kullanım amacı" yazar. Tip: Konut / Serbest (icmalde ayrıştırma) / Taşıma (yalnız miktar).',
+          sutunlar: [{ b: 'Kullanım amacı', k: 'amac', tip: 'roText', w: 220, al: (r) => u.amac(r.ad).ad }, { b: 'Verideki ad', k: 'ad', tip: 'roText', w: 200 }, { b: 'Tip', k: 'tip', tip: 'sel', sec: ['Konut', 'Serbest', 'Taşıma'] }],
           ekle: async () => {
-            const r = await form('Yeni kademe', [{ b: 'Kademe adı', k: 'ad', zorunlu: true }, { b: 'Tip', k: 'tip', sec: ['Konut', 'Serbest', 'Taşıma'] }]);
+            const r = await form('Yeni kullanım amacı', [{ b: 'Adı (örn. "Konut 3", "Ekmek Üreticileri")', k: 'ad', zorunlu: true }, { b: 'Tip', k: 'tip', sec: ['Konut', 'Serbest', 'Taşıma'] }]);
             if (!r) return;
-            if (A().kategoriler.some((k) => k.ad === r.ad)) { u.bilgi('Bu kademe zaten var.'); return; }
+            if (A().kategoriler.some((k) => k.ad === r.ad)) { u.bilgi('Bu ad zaten var.'); return; }
             A().kategoriler.push(r); GT.store.anaDegisti(); GT.app.ciz();
           },
           sil: async (k) => {
-            if (A().botasSatirlari.some((x) => x.kat === k.ad) || A().cngKategorileri.includes(k.ad)) { u.bilgi('Bu kademe Botaş fatura kademelerinde veya LNG/CNG kademelerinde kullanılıyor.'); return; }
+            if (A().botasSatirlari.some((x) => x.kat === k.ad) || A().cngKategorileri.includes(k.ad)) { u.bilgi('Bu ad Botaş fatura satırlarında veya LNG/CNG satırlarında kullanılıyor.'); return; }
             if (!(await u.onay(`"${k.ad}" silinsin mi?`, { evet: 'Sil', tehlike: true }))) return;
             A().kategoriler.splice(A().kategoriler.indexOf(k), 1); GT.store.anaDegisti(); GT.app.ciz();
           },
@@ -303,24 +303,24 @@
       },
     },
     botasSatirlari: {
-      ad: 'Botaş fatura kademeleri',
+      ad: 'Botaş fatura satırları',
       ciz(kap) {
         liste(kap, {
           veri: A().botasSatirlari,
-          bilgi: 'Botaş faturasındaki kademeler ve hangi fiyat kademesiyle hesaplanacağı. Yeni aylarda bu kademeler için miktar girilir.',
+          bilgi: 'Botaş faturasındaki satırlar ve hangi kullanım amacının fiyatıyla hesaplanacağı. Yeni aylarda bu satırlar için miktar girilir.',
           sutunlar: [
-            { b: 'Fatura kademesi', k: 'satir', tip: 'roText', w: 260 },
-            { b: 'Fiyat kademesi', k: 'kat', tip: 'roText', w: 200 },
+            { b: 'Fatura satırı', k: 'satir', tip: 'roText', w: 260 },
+            { b: 'Kullanım amacı (fiyatı)', k: 'kat', tip: 'roText', w: 200, al: (r) => u.amac(r.kat).ad },
             { b: 'Tip', k: 'tip', tip: 'sel', sec: ['Konut', 'Serbest', 'Taşıma'] },
           ],
           ekle: async () => {
-            const r = await form('Yeni Botaş kademesi', [{ b: 'Fatura kademesi', k: 'satir', zorunlu: true }, { b: 'Fiyat kademesi', k: 'kat', sec: A().kategoriler.map((k) => k.ad), zorunlu: true }]);
+            const r = await form('Yeni Botaş fatura satırı', [{ b: 'Fatura satırı', k: 'satir', zorunlu: true }, { b: 'Kullanım amacı (fiyatı)', k: 'kat', sec: A().kategoriler.map((k) => ({ v: k.ad, y: u.amac(k.ad).ad })), zorunlu: true }]);
             if (!r) return;
             r.tip = GT.h.katTip(r.kat) || 'Serbest';
             A().botasSatirlari.push(r); GT.store.anaDegisti(); GT.app.ciz();
           },
           sil: async (x) => {
-            if (!(await u.onay(`"${x.satir}" kademesi yeni aylardan kaldırılsın mı? (Geçmiş aylardaki veriler korunur.)`, { evet: 'Kaldır', tehlike: true }))) return;
+            if (!(await u.onay(`"${x.satir}" satırı yeni aylardan kaldırılsın mı? (Geçmiş aylardaki veriler korunur.)`, { evet: 'Kaldır', tehlike: true }))) return;
             A().botasSatirlari.splice(A().botasSatirlari.indexOf(x), 1); GT.store.anaDegisti(); GT.app.ciz();
           },
         });
@@ -336,8 +336,8 @@
           { k: 'odemeDurumu', b: 'Ödeme durumu seçenekleri', yer: L },
           { k: 'gazTuru', b: 'Gaz türleri', yer: L },
           { k: 'takipSutunlari', b: 'Kapanış takip adımları (Kapanış penceresinden de düzenlenir; yapı kilitliyse değişmez)', yer: A() },
-          { k: 'cngKategorileri', b: 'LNG/CNG miktar kademeleri (dikkat: adı değişen kademenin geçmiş miktarları görünmez)', yer: A() },
-          { k: 'revizeKategorileri', b: 'Botaş revize kademeleri', yer: A() },
+          { k: 'cngKategorileri', b: 'LNG/CNG miktar satırları (kullanım amacı, verideki adıyla; adı değişenin geçmiş miktarları görünmez)', yer: A() },
+          { k: 'revizeKategorileri', b: 'Botaş revize satırları (kullanım amacı, verideki adıyla)', yer: A() },
         ];
         const k = u.el(`<div class="kart"><p class="soluk">Her satıra bir seçenek yazın.</p><div class="izgara2">${alanlar.map((a) => `<label style="display:flex;flex-direction:column;gap:4px"><b>${u.esc(a.b)}</b><textarea name="${a.k}" style="min-height:130px;font-family:inherit">${u.esc((a.yer[a.k] || []).join('\n'))}</textarea></label>`).join('')}</div></div>`);
         k.addEventListener('change', (e) => {
