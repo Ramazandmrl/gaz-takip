@@ -850,19 +850,19 @@
             model: () => ({ ust, baslik: `${T.baslik} · ${donem}`, alt: alt(yil ? `${aylar.length} ay` : `ödemesi ${u.ayAd(u.ayKaydir(ay, 1))}`), bolumler: [{ kolonlar: kolon, satirlar: satirlar.map((s) => ({ tip: modelTip(s.tip), h: satir(s) })) }], dosya: `${tur}-odemeleri-${yil || ay}` }),
           };
         }
-        // geçen yılın aynı ayı (yıl görünümünde önceki yıl) ile: iki sütun ve değişim; fark sütunu yok (kullanıcı istedi)
+        // geçen yılın aynı ayı (yıl görünümünde önceki yıl) ile: iki sütun (yeni dönem solda, v43) ve değişim; fark sütunu yok (kullanıcı istedi)
         function karsGorunum(A) {
           const an = donemAdi(A), bn = yil ? `${yil}` : u.ayAd(ay);
           const g = satirlar.find((s) => s.tip === 'genel'), ga = g.v(A), gb = g.v(aylar);
-          const govde = satirlar.map((s) => { const a = s.v(A), b = s.v(aylar); return `<tr class="${satirCls(s)}"><th>${satirAd(s)}</th><td${tamT(a)}>${B.f(a)}</td><td class="top"${tamT(b)}>${B.f(b)}</td>${oranTd(a, b)}</tr>`; }).join('');
+          const govde = satirlar.map((s) => { const a = s.v(A), b = s.v(aylar); return `<tr class="${satirCls(s)}"><th>${satirAd(s)}</th><td class="top"${tamT(b)}>${B.f(b)}</td><td${tamT(a)}>${B.f(a)}</td>${oranTd(a, b)}</tr>`; }).join('');
           return {
             aciklama: `<b>${u.esc(an)}</b> ile <b>${u.esc(bn)}</b> · ${B.b} · KDV dahil`,
             icerik: `<div class="pn-manset">${u.esc(T.baslik)}: <b>${u.esc(an)}</b> ${B.f(ga)} → <b>${u.esc(bn)}</b> ${B.f(gb)} ${B.b} · ${degisim(gb, ga) || '–'}</div>`
-              + tabloHtml(`<th>${T.ilk}</th><th>${u.esc(an)}<small>${B.b}</small></th><th>${u.esc(bn)}<small>${B.b}</small></th><th>Değişim</th>`, govde, 'pn-kars'),
+              + tabloHtml(`<th>${T.ilk}</th><th>${u.esc(bn)}<small>${B.b}</small></th><th>${u.esc(an)}<small>${B.b}</small></th><th>Değişim</th>`, govde, 'pn-kars'),
             model: () => ({
               ust, baslik: `${T.baslik} · ${an} ile ${bn}`, alt: alt('karşılaştırma'),
-              bolumler: [{ kolonlar: [{ ad: T.ilk }, { ad: `${an} (${B.b})` }, { ad: `${bn} (${B.b})` }, { ad: 'Değişim' }],
-                satirlar: satirlar.map((s) => { const a = s.v(A), b = s.v(aylar); return { tip: modelTip(s.tip), h: [modelAdT(s), B.f(a), B.f(b), oranM(a, b)] }; }) }],
+              bolumler: [{ kolonlar: [{ ad: T.ilk }, { ad: `${bn} (${B.b})` }, { ad: `${an} (${B.b})` }, { ad: 'Değişim' }],
+                satirlar: satirlar.map((s) => { const a = s.v(A), b = s.v(aylar); return { tip: modelTip(s.tip), h: [modelAdT(s), B.f(b), B.f(a), oranM(a, b)] }; }) }],
               dosya: `${tur}-karsilastirma-${yil || ay}`,
             }),
           };
@@ -912,7 +912,7 @@
   //  simgesiyle açılan pencereden konu seçilir; seçilen konu en alta eklenir, alan aşağı doğru uzar. Her konu ayrı kart:
   //  ⠿ ile yeri değişir, ✕ ile çıkar. Seçim bu cihazda saklanır (gt.hbKonular). Varsayılan: gaz birim fiyatı (altında ÖTV,
   //  v25'teki gibi) ve TÜFE. Dar ekranda hızlı bilgi ödeme çerçevelerinin altına iner.
-  //  v23-v25 kararları korunur: serbest tüketicinin altında "Kademe 1" yazmaz; ÖTV Konut gibi bir satır (altında kademeler);
+  //  v23-v25 kararları korunur: ana satırlar yalnız "Konut" ve "Serbest tüketici"; ÖTV Konut gibi bir satır (altında hangisi olduğu);
   //  "Fiyatları ÖTV dahil göster" üstte sağda; TÜFE: güncel TÜFE ve altında cari aya etki eden TÜFE (n-2).
   // =====================================================================
   const OTV_DAHIL = 'gt.hbOtv', HB_KONU = 'gt.hbKonular', HB_VARSAYILAN = ['fiyat', 'tufe'];
@@ -926,7 +926,7 @@
   /** Birim yazısının türü (renk için): TL/Sm3 fiyat, Sm3 miktar, TL tutar */
   const birimSinif = (b) => (!b ? '' : b.includes('/') ? 'bk-fiyat' : /Sm3/.test(b) ? 'bk-sm3' : /TL/.test(b) ? 'bk-tl' : 'bk-diger');
   /** Bir bilgi satırı: ad (altında küçük açıklama), değer ve birimi (TL / Sm3 / TL/Sm3 değerin hemen yanında), not */
-  const hbOge = ({ hb, kad = '', ad, alt = '', deger, birim = '', not = '', notSinif = '', sinif = '', ipucu = '', etiket = '' }) => `<button type="button" class="hb-oge ${sinif}" data-hb="${hb}"${kad ? ` data-hb-kad="${u.esc(kad)}"` : ''}${ipucu ? ` title="${u.esc(ipucu)}"` : ''}${etiket ? ` aria-label="${u.esc(etiket)}"` : ''}><span class="hb-ad">${ad}${alt ? `<small>${alt}</small>` : ''}</span><span class="hb-deger">${deger}</span><span class="hb-b ${birimSinif(birim)}">${birim}</span>${not ? `<span class="hb-not${notSinif ? ' ' + notSinif : ''}">${not}</span>` : ''}<span class="hb-ok" aria-hidden="true">›</span></button>`;
+  const hbOge = ({ hb, kad = '', ad, alt = '', deger, ikinci = null, birim = '', not = '', notSinif = '', sinif = '', ipucu = '', etiket = '' }) => `<button type="button" class="hb-oge ${sinif}" data-hb="${hb}"${kad ? ` data-hb-kad="${u.esc(kad)}"` : ''}${ipucu ? ` title="${u.esc(ipucu)}"` : ''}${etiket ? ` aria-label="${u.esc(etiket)}"` : ''}><span class="hb-ad">${ad}${alt ? `<small>${alt}</small>` : ''}</span><span class="hb-deger">${deger}</span><span class="hb-b ${birimSinif(birim)}">${birim}</span>${ikinci ? `<span class="hb-deger hb-iki">${ikinci.y}</span><span class="hb-b hb-iki bk-kwh">${ikinci.b}</span>` : ''}${not ? `<span class="hb-not${notSinif ? ' ' + notSinif : ''}">${not}</span>` : ''}<span class="hb-ok" aria-hidden="true">›</span></button>`;
   const hbBos = (m) => `<div class="hb-bos">${u.esc(m)}</div>`;
   /** Konuların ortak bağlamı: seçili dönem, son ay, ÖTV dahil mi, milyon birim, fiyat notu */
   function hbBaglam(ay, yil, aylar) {
@@ -949,29 +949,31 @@
   const fiyat4 = (v) => (ok(v) ? u.fmt(v, 4) : '–');
   /** Botaş fiyatı, seçili birimde (v42, kullanıcı istedi: Sm3 | kWh): Sm3'te 4, kWh'te 6 hane */
   const fiyatB = (v) => (ok(v) ? u.fmt(GT.birim.al(v), GT.birim.bas(4)) : '–');
+  /** "Sm3 + kWh" seçiliyken (v43) hızlı bilgi satırının ikinci rakamı: altta kWh fiyatı */
+  const fiyatK = (v) => (GT.birim.iki() && ok(v) ? { y: GT.birim.altYazi(v), b: 'TL/kWh' } : null);
   const HB_GRUP = [
     { ad: 'Fiyatlar ve vergi', r: 'fiyat' }, { ad: 'TÜFE', r: 'tufe' }, { ad: 'Ödemeler', r: 'odeme' }, { ad: 'Alışlar', r: 'alis' }, { ad: 'Takip', r: 'takip' },
   ];
   /** Hızlı bilgiye eklenebilen konular: { grup, ad, aciklama, birim(c), ciz(c) → satırlar, ac(c) → ayrıntı penceresi } */
   const HB = {
     fiyat: {
-      grup: 0, ad: 'Gaz birim fiyatı', aciklama: 'Konut ve serbest tüketici, altında ÖTV; son değişim', kwh: true, birim: (c) => GT.birim.rozet(c.dahil ? 'ÖTV dahil' : 'ÖTV hariç'),
+      grup: 0, ad: 'Gaz birim fiyatı', aciklama: 'Konut ve serbest tüketici, altında ÖTV; son değişim', kwh: true, birim: (c) => GT.birim.rozetKisa(c.dahil ? 'ÖTV dahil' : 'ÖTV hariç'),
       ciz(c) {
         const G = GT.grafik, ak = G.anaKademeler();
-        const fiyatlar = ak.map((k) => { const f = G.fiyatOzet(k.id, c.son, c.dahil ? 'top' : 'f1'); return hbOge({ hb: 'fiyat', kad: k.id, ad: u.esc(k.ad), deger: fiyatB(f.v), birim: GT.birim.ad(), not: c.notYaz(f, k.id, c.dahil ? 'top' : 'f1'), ipucu: `${k.ad}: yalnız bu kademenin fiyat değişimleri${c.dahil ? ' (ÖTV dahil)' : ''}` }); }).join('');
-        // ÖTV (v25): "ÖTV" Konut gibi satır adı, altında hangi kademeler olduğu; bütün kademelerde aynıysa tek satır
+        const fiyatlar = ak.map((k) => { const f = G.fiyatOzet(k.id, c.son, c.dahil ? 'top' : 'f1'); return hbOge({ hb: 'fiyat', kad: k.id, ad: u.esc(k.ad), deger: fiyatB(f.v), ikinci: fiyatK(f.v), birim: GT.birim.tek(), not: c.notYaz(f, k.id, c.dahil ? 'top' : 'f1'), ipucu: `${k.ad}: yalnız bu kullanım amacının fiyat değişimleri${c.dahil ? ' (ÖTV dahil)' : ''}` }); }).join('');
+        // ÖTV (v25): "ÖTV" Konut gibi satır adı, altında hangi kullanım amacı olduğu; hepsinde aynıysa tek satır
         const kadTum = G.kademeSirasi().filter((id) => G.fiyatAl(id, c.son) !== null);
         const tek = kadTum.length && kadTum.every((id) => G.ayniFiyat(G.fiyatAl(id, c.son, 'o1'), G.fiyatAl(kadTum[0], c.son, 'o1')));
-        const otv = (tek ? [{ id: kadTum[0], ad: 'tüm kademeler' }] : ak).map((k) => { const f = G.fiyatOzet(k.id, c.son, 'o1'); return hbOge({ hb: 'otv', kad: tek ? '' : k.id, ad: 'ÖTV', alt: u.esc(k.ad), deger: fiyatB(f.v), birim: GT.birim.ad(), not: c.notYaz(f, k.id, 'o1'), sinif: 'otv', ipucu: 'ÖTV\'nin aylara göre değişimi' }); }).join('');
+        const otv = (tek ? [{ id: kadTum[0], ad: 'bütün kullanım amaçları' }] : ak).map((k) => { const f = G.fiyatOzet(k.id, c.son, 'o1'); return hbOge({ hb: 'otv', kad: tek ? '' : k.id, ad: 'ÖTV', alt: u.esc(k.ad), deger: fiyatB(f.v), ikinci: fiyatK(f.v), birim: GT.birim.tek(), not: c.notYaz(f, k.id, 'o1'), sinif: 'otv', ipucu: 'ÖTV\'nin aylara göre değişimi' }); }).join('');
         return fiyatlar + otv;
       },
       ac: (c, kad) => GT.grafik.fiyatDetay(c.son, c.dahil ? 'dahil' : 'haric', kad),
     },
     kfiyat: {
-      grup: 0, ad: 'Bütün kademe fiyatları', aciklama: 'Her kademenin güncel birim fiyatı', kwh: true, birim: (c) => GT.birim.rozet(c.dahil ? 'ÖTV dahil' : 'ÖTV hariç'),
+      grup: 0, ad: 'Bütün gaz fiyatları', aciklama: 'Her kullanım amacının ve kademenin güncel birim fiyatı', kwh: true, birim: (c) => GT.birim.rozetKisa(c.dahil ? 'ÖTV dahil' : 'ÖTV hariç'),
       ciz(c) {
         const G = GT.grafik, l = G.kademeSirasi().filter((id) => G.fiyatAl(id, c.son) !== null);
-        return l.length ? l.map((id) => { const f = G.fiyatOzet(id, c.son, c.dahil ? 'top' : 'f1'); return hbOge({ hb: 'kfiyat', kad: id, ad: u.esc(G.kademeAd(id)), deger: fiyatB(f.v), birim: GT.birim.ad(), sinif: 'sik', ipucu: `${G.kademeAd(id)}: yalnız bu kademenin fiyat değişimleri` }); }).join('') : hbBos('Bu ay için fiyat girilmemiş');
+        return l.length ? l.map((id) => { const f = G.fiyatOzet(id, c.son, c.dahil ? 'top' : 'f1'); return hbOge({ hb: 'kfiyat', kad: id, ad: u.esc(u.amac(id).amac), alt: u.esc(u.amac(id).alt), deger: fiyatB(f.v), ikinci: fiyatK(f.v), birim: GT.birim.tek(), sinif: 'sik', ipucu: `${G.kademeAd(id)}: yalnız bunun fiyat değişimleri` }); }).join('') : hbBos('Bu ay için fiyat girilmemiş');
       },
       ac: (c, kad) => GT.grafik.fiyatDetay(c.son, c.dahil ? 'dahil' : 'haric', kad),
     },
@@ -1084,7 +1086,7 @@
       ac: (c) => { const D = pnOku('trend2'); D.olcu = 'tl'; pnYaz('trend2', D); return trendPencere(c.ay, c.yil, c.aylar, false); },
     },
     kalis: {
-      grup: 3, ad: 'Kademelere göre alış', aciklama: 'En çok alınan kademeler ve payları', birim: () => u.birimRozet('sm3', 'alış'),
+      grup: 3, ad: 'Kullanım amacına göre alış', aciklama: 'En çok alınan kullanım amaçları ve payları', birim: () => u.birimRozet('sm3', 'alış'),
       ciz(c) { const v = kademeVerisi(c.aylar, null); return v.l.length ? v.l.slice(0, KUTU_SATIR).map((x) => hbOge({ hb: 'kalis', ad: u.esc(kAd(x.kat)), deger: c.M.m(x.sm3), birim: 'mn Sm3', sinif: 'sik', not: `pay ${yuzde(x.pay)}` })).join('') : hbBos('Bu dönemde Botaş alışı yok'); },
       ac: (c) => kademePencere(c.ay, c.yil, c.aylar, false),
     },
@@ -1548,12 +1550,12 @@
     const B = IKI, v = kademeVerisi(aylar, null), deg = (x) => (tlMi ? x.kdvli : x.sm3), top = tlMi ? v.kdvli : v.sm3, f = tlMi ? B.f : B.m;
     const pay = (x) => (top ? x / top : 0);
     const l = v.l.slice().sort((a, b) => deg(b) - deg(a)), ilk = l.slice(0, KUTU_SATIR), kalan = l.slice(KUTU_SATIR);
-    let govde = ilk.map((x) => `<tr><th>${u.esc(kAd(x.kat))}</th><td>${f(deg(x))}</td><td class="ku-pay">${yuzde(pay(deg(x)))}${payBar(pay(deg(x)))}</td></tr>`).join('');
-    if (kalan.length) { const s = u.sum(kalan, deg); govde += `<tr class="diger"><th>Diğer ${kalan.length} kademe</th><td>${f(s)}</td><td class="ku-pay">${yuzde(pay(s))}${payBar(pay(s))}</td></tr>`; }
-    govde = l.length ? `<table class="ku-tablo"><thead><tr><th>Kademe</th><th>${tlMi ? 'Tutar' : 'Alış'}<small>${tlMi ? B.b : B.mb}</small></th><th>Pay</th></tr></thead><tbody>${govde}<tr class="genel"><th>Toplam</th><td>${f(top)}</td><td class="ku-pay">%100</td></tr></tbody></table>` : '<div class="ku-bos">Bu dönemde Botaş alışı yok</div>';
+    let govde = ilk.map((x) => `<tr><th>${u.amacHtml(x.kat)}</th><td>${f(deg(x))}</td><td class="ku-pay">${yuzde(pay(deg(x)))}${payBar(pay(deg(x)))}</td></tr>`).join('');
+    if (kalan.length) { const s = u.sum(kalan, deg); govde += `<tr class="diger"><th>Diğer ${kalan.length} satır</th><td>${f(s)}</td><td class="ku-pay">${yuzde(pay(s))}${payBar(pay(s))}</td></tr>`; }
+    govde = l.length ? `<table class="ku-tablo"><thead><tr><th>Kullanım amacı</th><th>${tlMi ? 'Tutar' : 'Alış'}<small>${tlMi ? B.b : B.mb}</small></th><th>Pay</th></tr></thead><tbody>${govde}<tr class="genel"><th>Toplam</th><td>${f(top)}</td><td class="ku-pay">%100</td></tr></tbody></table>` : '<div class="ku-bos">Bu dönemde Botaş alışı yok</div>';
     const k = kutu({
       sinif: 'k-kademe', sk: 'kademe', birim: tlMi ? rz('tl', 'KDV dahil · taşıma hariç') : rz('sm3', 'alış'), arac: olcuSecici(olcu),
-      baslik: 'Kademelere göre alış', alt: `Botaş · ${h12(aylar)} şirket · ${donemYazi(ay, yil)}${tlMi ? ' · dönem faturası' : ''}`, govde, tam: true,
+      baslik: 'Kullanım amacına göre alış', alt: `Botaş · ${h12(aylar)} şirket · ${donemYazi(ay, yil)}${tlMi ? ' · dönem faturası' : ''}`, govde, tam: true,
       ac: (t) => kademePencere(ay, yil, aylar, t).then((D) => { if (D && kademeOlcu(D) !== olcu) kutuYenile(k, () => kademeKutu(ay, yil, aylar)); }),
     });
     k.querySelector('.ku-olcu').addEventListener('click', (e) => {
@@ -1574,7 +1576,7 @@
     const son = aylar[aylar.length - 1], yapi = sirketYapi(son), gecen = aylar.map(oncekiYil);
     const oncesi = veriAylari().filter((a) => a <= son);
     return pencere({
-      id: 'kademe', baslik: 'Kademelere göre Botaş alışı', vars: { g: 'kademe', sec: 'T', kars: 'yok', olcu: 'sm3' }, tamAcik,
+      id: 'kademe', baslik: 'Kullanım amacına göre Botaş alışı', vars: { g: 'kademe', sec: 'T', kars: 'yok', olcu: 'sm3' }, tamAcik,
       birim: (D, B) => (kademeOlcu(D) === 'tl' ? rz('tl', 'KDV dahil · taşıma hariç', B) : rz('sm3', 'taşıma hariç', B)),
       git: { yazi: 'Botaş Alışları →', f: () => GT.app.git('botas') },
       ciz(D, B) {
@@ -1602,7 +1604,7 @@
         const ustSecim = D.g === 'bolge' ? '' : sirketSecimi(D.sec, yapi);
         const olculer = [{ v: 'sm3', y: 'Alış (Sm3)', ipucu: 'Alış miktarı (Sm3)' }, { v: 'tl', y: 'Tutar (TL)', ipucu: 'Dönem faturası tutarı (TL, KDV dahil, taşıma hariç)' }];
         const gruplar = [{ ad: 'Ölçü', anahtar: 'olcu', l: olculer }, { ad: 'Görünüm', anahtar: 'g', l: gorunumler }, D.g === 'aylar' ? null : { ad: 'Karşılaştır', anahtar: 'kars', l: karslar }];
-        const katAlt = () => ''; // v24: "Kademe 1 · serbest tüketici" ifadesi yazılmaz (kullanıcı istedi)
+        const katAlt = () => '';
         if (D.g === 'aylar') {
           // önceki aylar: kademeler × aylar (Sm3 ya da TL); sıra bütün dönemde en çok alınan (en yüksek tutar) üstte
           const kv = new Map();
@@ -1610,29 +1612,29 @@
           const katDeg = (al, kat) => u.sum(al, (a) => { const x = kAy(a).l.find((y) => y.kat === kat); return x ? deg(x) : 0; });
           const satirlar = kademeVerisi(oncesi, sl).l.slice().sort((a, b) => deg(b) - deg(a)).map((x) => ({ ad: kAd(x.kat), alt: katAlt(x.kat), v: (al) => katDeg(al, x.kat) }))
             .concat([{ ad: 'Toplam', tip: 'genel', v: (al) => u.sum(al, (a) => deg(kAy(a))) }]);
-          const r = matrisGorunum({ ay, yil, son, D, ilk: 'Kademe', satirlar, f: fm, tutarMi: tlMi, birim: `${ub} · ${olcuNot}`,
-            baslik: `Kademelere göre Botaş ${tlMi ? 'tutarı' : 'alışı'} · ${secAd(D.sec)} · aylar`, alt: `${secAd(D.sec)} · ${nS} şirket · ${ub}, ${olcuNot}`, dosya: `kademe-aylar-${yil || ay}` });
-          return Object.assign({ ustSecim, gruplar, not: `Botaş dönem faturasındaki kademeler (taşıma ayrı), ${tlMi ? 'en yüksek tutar' : 'en çok alınan'} üstte.` }, r, { icerik: kapsam + r.icerik });
+          const r = matrisGorunum({ ay, yil, son, D, ilk: 'Kullanım amacı', satirlar, f: fm, tutarMi: tlMi, birim: `${ub} · ${olcuNot}`,
+            baslik: `Kullanım amacına göre Botaş ${tlMi ? 'tutarı' : 'alışı'} · ${secAd(D.sec)} · aylar`, alt: `${secAd(D.sec)} · ${nS} şirket · ${ub}, ${olcuNot}`, dosya: `kademe-aylar-${yil || ay}` });
+          return Object.assign({ ustSecim, gruplar, not: `Botaş dönem faturasındaki kullanım amaçları ve kademeleri (taşıma ayrı), ${tlMi ? 'en yüksek tutar' : 'en çok alınan'} üstte.` }, r, { icerik: kapsam + r.icerik });
         }
         if (D.g === 'kademe') {
           const v = kademeVerisi(aylar, sl), o = A ? kademeVerisi(A, sl) : null;
           const oDeg = (kat) => { if (!o) return null; const x = o.l.find((y) => y.kat === kat); return x ? deg(x) : 0; };
-          const satir = (x, sinif, ad, tip, oS) => `<tr class="${sinif}"><th>${ad}</th><td class="sol">${tip}</td>${o ? `<td${tlMi ? tamT(oS) : ''}>${fm(oS)}</td>` : ''}<td class="top"${tlMi ? tamT(deg(x)) : ''}>${fm(deg(x))}</td>${o ? oranTd(oS, deg(x)) : ''}<td class="ku-pay">${yuzde(payX(x))}${payBar(payX(x))}</td></tr>`;
+          const satir = (x, sinif, ad, tip, oS) => `<tr class="${sinif}"><th>${ad}</th><td class="sol">${tip}</td><td class="top"${tlMi ? tamT(deg(x)) : ''}>${fm(deg(x))}</td>${o ? `<td${tlMi ? tamT(oS) : ''}>${fm(oS)}</td>` : ''}${o ? oranTd(oS, deg(x)) : ''}<td class="ku-pay">${yuzde(payX(x))}${payBar(payX(x))}</td></tr>`;
           const l = v.l.slice().sort((a, b) => deg(b) - deg(a));
-          const govde = l.map((x) => satir(x, '', `${u.esc(kAd(x.kat))}${katAlt(x.kat) ? `<small>${katAlt(x.kat)}</small>` : ''}`, u.esc(x.tip || ''), oDeg(x.kat))).join('') + satir(Object.assign({}, v, { pay: 1, payTL: 1 }), 'genel', 'Toplam', '', o ? deg(o) : null);
+          const govde = l.map((x) => satir(x, '', `${u.amacHtml(x.kat)}`, u.esc(x.tip || ''), oDeg(x.kat))).join('') + satir(Object.assign({}, v, { pay: 1, payTL: 1 }), 'genel', 'Toplam', '', o ? deg(o) : null);
           const an = A ? donemAdi(A) : '';
           // TL seçiliyken: taşıma bedeli ayrı yazılır; ödenecek tutar ayrıca önceki ayın fiyat farkını içerir
           const tlNot = tlMi ? ` Tutar dönem faturasıdır (KDV dahil); taşıma bedeli ${B.f(v.tasima)} ${B.b} ayrıca faturalanır. Ödenecek tutar önceki ayın fiyat farkını da içerir.` : '';
           return {
             ustSecim, gruplar,
             aciklama: `<b>${u.esc(donem)}</b> · ${u.esc(secAd(D.sec))} · ${ub} · ${olcuNot}`,
-            icerik: kapsam + (v.l.length ? tabloHtml(`<th>Kademe</th><th class="sol">Tip</th>${o ? `<th>${u.esc(an)}<small>${ub}</small></th>` : ''}<th>${olcuAd}<small>${ub}</small></th>${o ? '<th>Değişim</th>' : ''}<th>Pay</th>`, govde, 'pn-kademe dar') : '<div class="ku-bos">Bu seçimde Botaş alışı yok</div>'),
-            not: `Botaş dönem faturasındaki kademeler, ${tlMi ? 'en yüksek tutar' : 'en çok alınan'} üstte (taşıma ayrı).${tlNot}`,
+            icerik: kapsam + (v.l.length ? tabloHtml(`<th>Kullanım amacı</th><th class="sol">Tip</th><th>${olcuAd}<small>${ub}</small></th>${o ? `<th>${u.esc(an)}<small>${ub}</small></th><th>Değişim</th>` : ''}<th>Pay</th>`, govde, 'pn-kademe dar') : '<div class="ku-bos">Bu seçimde Botaş alışı yok</div>'),
+            not: `Botaş dönem faturasındaki kullanım amaçları ve kademeleri, ${tlMi ? 'en yüksek tutar' : 'en çok alınan'} üstte (taşıma ayrı).${tlNot}`,
             model: () => ({
-              ust, baslik: `Kademelere göre Botaş ${tlMi ? 'tutarı' : 'alışı'} · ${donem}`, alt: `${secAd(D.sec)} · ${nS} şirket · ${ub}, ${olcuNot}`,
-              bolumler: [{ kolonlar: [{ ad: 'Kademe' }, { ad: 'Tip', sol: true }].concat(o ? [{ ad: `${an} (${ub})` }] : []).concat([{ ad: `${olcuAd} (${ub})` }]).concat(o ? [{ ad: 'Değişim' }] : []).concat([{ ad: 'Pay' }]),
-                satirlar: l.map((x) => ({ h: [kAd(x.kat), x.tip || ''].concat(o ? [fm(oDeg(x.kat))] : []).concat([fm(deg(x))]).concat(o ? [oranM(oDeg(x.kat), deg(x))] : []).concat([yuzde(payX(x))]) }))
-                  .concat([{ tip: 'toplam', h: ['Toplam', ''].concat(o ? [fm(deg(o))] : []).concat([fm(deg(v))]).concat(o ? [oranM(deg(o), deg(v))] : []).concat(['%100']) }]) }],
+              ust, baslik: `Kullanım amacına göre Botaş ${tlMi ? 'tutarı' : 'alışı'} · ${donem}`, alt: `${secAd(D.sec)} · ${nS} şirket · ${ub}, ${olcuNot}`,
+              bolumler: [{ kolonlar: [{ ad: 'Kullanım amacı' }, { ad: 'Tip', sol: true }, { ad: `${olcuAd} (${ub})` }].concat(o ? [{ ad: `${an} (${ub})` }, { ad: 'Değişim' }] : []).concat([{ ad: 'Pay' }]),
+                satirlar: l.map((x) => ({ h: [kAd(x.kat), x.tip || '', fm(deg(x))].concat(o ? [fm(oDeg(x.kat)), oranM(oDeg(x.kat), deg(x))] : []).concat([yuzde(payX(x))]) }))
+                  .concat([{ tip: 'toplam', h: ['Toplam', '', fm(deg(v))].concat(o ? [fm(deg(o)), oranM(deg(o), deg(v))] : []).concat(['%100']) }]) }],
               not: `Kapsam: ${kapsamGr.map((g) => `${g.ad} (${g.l.join(', ')})`).join('; ')}.${tlNot}`,
               dosya: `kademe-${tlMi ? 'tutar' : 'alis'}-${yil || ay}`,
             }),
@@ -1664,7 +1666,7 @@
           gruplar,
           aciklama: `<b>${u.esc(donem)}</b> · bütün bölgeler · ${ub}${tlMi ? ' · KDV dahil' : ''}${A ? ` · ▲▼ ${u.esc(donemAdi(A))} ile` : ''}`,
           icerik: kapsam + tabloHtml(`<th>Şirket</th><th>Konut<small>${ub}</small></th><th>Serbest<small>${ub}</small></th><th>${topAd}<small>${ub}</small></th><th>Pay</th>`, govde, 'pn-kademe'),
-          not: `Bölge = dağıtım şirketi (il). Konut ve serbest tüketici kademeleri ayrı; taşıma ${tlMi ? 'tutara' : 'Sm3\'e'} katılmaz.`,
+          not: `Bölge = dağıtım şirketi (il). Konut ve serbest tüketici (konut dışındaki bütün kullanım amaçları) ayrı; taşıma ${tlMi ? 'tutara' : 'Sm3\'e'} katılmaz.`,
           model: () => ({
             ust, baslik: `Botaş ${tlMi ? 'tutarı' : 'alışı'} · bölgeler · ${donem}`, alt: `${olcuNot} ${tlMi ? 'TL' : 'Sm3'}${A ? ` · ▲▼ ${donemAdi(A)} ile` : ''}`,
             bolumler: [{ kolonlar: [{ ad: 'Şirket' }, { ad: `Konut (${ub})` }, { ad: `Serbest (${ub})` }, { ad: `${topAd} (${ub})` }, { ad: 'Pay' }],
@@ -1758,7 +1760,7 @@
         const tp = (o, al) => trendDeger(V, D.kaynak, o, null, al);
         const p = u.ayKaydir(son, -1), pv = !yil && veri.includes(p);
         const manset = `<div class="pn-manset"><b>${u.esc(donemYazi(ay, yil))}</b> · ${u.esc(K.ad)}: alış <b>${B.m(tp('sm3', aylar))}</b> ${B.mb} ${pv ? degisim(tp('sm3', aylar), tp('sm3', [p])) : ''} · tutar <b>${B.f(tp('tl', aylar))}</b> ${B.b} <span class="soluk">KDV dahil</span> ${pv ? degisim(tp('tl', aylar), tp('tl', [p])) : ''}${pv ? ` <span class="soluk">(${u.esc(u.AYLAR[+p.slice(5) - 1])} ayına göre)</span>` : ''}</div>`;
-        const not = 'Alış: Botaş (taşıma hariç) ve LNG/CNG dönem Sm3\'ü. Tutar: dönem faturası, KDV dahil (Botaş taşıma hariç; LNG/CNG hizmet bedeli dahil; fiyat farkı / revize hariç). İl = dağıtım şirketi; LNG/CNG lokasyonları bağlı oldukları ilde. Kademelerin liste fiyatları Hızlı bilgi\'de.';
+        const not = 'Alış: Botaş (taşıma hariç) ve LNG/CNG dönem Sm3\'ü. Tutar: dönem faturası, KDV dahil (Botaş taşıma hariç; LNG/CNG hizmet bedeli dahil; fiyat farkı / revize hariç). İl = dağıtım şirketi; LNG/CNG lokasyonları bağlı oldukları ilde. Birim fiyatlar Hızlı bilgi\'de.';
         const altY = `${K.ad} · ${olcuAd.toLocaleLowerCase('tr')} · ${birim}`;
         if (D.g === 'aylar') {
           const r = matrisGorunum({ ay, yil, son, D, ilk: 'İl', satirlar, f, tutarMi: tlMi, birim: `${K.ad} · ${birim}`,
@@ -2043,7 +2045,7 @@
   function hizmetKutu(ay, yil, aylar) {
     const son = aylar[aylar.length - 1], ref = hizmetRef(son), l = hizmetOzet(son, ref), uyg = GT.h.tufeUygulanan(son);
     const dgH = (f) => { const yon = f === null || Math.abs(f) < 5e-5 ? '' : f > 0 ? 'artis' : 'azalis'; return `<td class="ku-dg ${yon}">${oranMetin(f)}</td>`; };
-    const govde = l.length ? `<table class="ku-tablo"><thead><tr><th>Tedarikçi</th>${ref ? `<th title="${u.esc(u.ayAd(ref))}">${u.esc(ayKisa(ref))}</th>` : ''}<th title="${u.esc(u.ayAd(son))}">${u.esc(ayKisa(son))}</th>${ref ? `<th title="${u.esc(`${u.ayAd(ref)} → ${u.ayAd(son)}`)}">Değişim</th>` : ''}</tr></thead><tbody>${l.map((x) => `<tr class="ted"><th title="${u.esc(`${x.ted} · ${x.n} lokasyon`)}">${u.esc(x.ted)}<small>${x.n} lok.</small></th>${ref ? `<td>${f4(x.ortR)}</td>` : ''}<td class="top">${f4(x.ort)}</td>${ref ? dgH(x.deg) : ''}</tr>`).join('')}</tbody></table>`
+    const govde = l.length ? `<table class="ku-tablo"><thead><tr><th>Tedarikçi</th><th title="${u.esc(u.ayAd(son))}">${u.esc(ayKisa(son))}</th>${ref ? `<th title="${u.esc(u.ayAd(ref))}">${u.esc(ayKisa(ref))}</th><th title="${u.esc(`${u.ayAd(ref)} → ${u.ayAd(son)}`)}">Değişim</th>` : ''}</tr></thead><tbody>${l.map((x) => `<tr class="ted"><th title="${u.esc(`${x.ted} · ${x.n} lokasyon`)}">${u.esc(x.ted)}<small>${x.n} lok.</small></th><td class="top">${f4(x.ort)}</td>${ref ? `<td>${f4(x.ortR)}</td>${dgH(x.deg)}` : ''}</tr>`).join('')}</tbody></table>`
       : '<div class="ku-bos">Bu ay için hizmet bedeli yok</div>';
     return kutu({ sinif: 'k-hizmet', sk: 'hizmet', birim: u.birimRozet('fiyat', 'KDV hariç'), baslik: 'LNG / CNG hizmet bedelleri', alt: `ortalama bedel · TL/Sm3 · KDV hariç · uygulanan TÜFE ${uyg === null ? '–' : u.fmtYuzde(uyg, 2)}`, govde, ipucu: 'il ve lokasyon · yıllar ›', ac: () => hizmetPencere(ay, yil) });
   }
