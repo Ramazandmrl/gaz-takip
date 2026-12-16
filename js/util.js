@@ -343,7 +343,7 @@
     return '';
   };
   u.birimVurgula = function (kok) {
-    (kok || document).querySelectorAll('th small:not([data-bk])').forEach((s) => {
+    (kok || document).querySelectorAll('th small:not([data-bk]):not(.duz)').forEach((s) => {
       s.dataset.bk = '';
       const t = birimTuru((s.querySelector('.p-mn') || s).textContent); // ikili birimde ("mn TL" / "TL") milyon yazısına bakılır
       if (t) s.classList.add('bk', 'bk-' + t);
