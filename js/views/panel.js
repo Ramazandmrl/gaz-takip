@@ -2053,7 +2053,7 @@
     const ic = u.el('<div class="pn pn-hizmet"></div>');
     ic.appendChild(GT.grafik.hizmetKart(ay, yil));
     return u.modal({ baslik: 'LNG / CNG hizmet bedelleri', birim: u.birimRozet('fiyat', 'hizmet bedeli · KDV hariç'), icerik: ic, genis: true, sigdir: true, butonlar: [{ yazi: 'Hizmet bedeli girişi →', deger: 'git' }, { yazi: 'Kapat', tip: 'ana', deger: null }] })
-      .then((v) => { if (v === 'git') { GT.app.durum.fiyatlar = Object.assign(GT.app.durum.fiyatlar || {}, { sekme: 'hizmet' }); GT.app.git('fiyatlar'); } });
+      .then((v) => { if (v === 'git') { GT.app.durum.fiyatlar = Object.assign(GT.app.durum.fiyatlar || {}, { sekme: 'hizmet', kwh: false }); GT.app.git('fiyatlar'); } });
   }
 
   function uyariKutusu(ay) {
