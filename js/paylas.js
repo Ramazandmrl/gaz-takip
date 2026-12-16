@@ -10,7 +10,8 @@
             vurgu: 'neye bakıldığı' (kırmızı, başlığın altında), ozellik: [[ad, değer]] (sayfa paylaşımı: ekrandaki seçimler),
             oranAltta: küçük oranlar rakamın altında (yoksa solunda) }  (v42)
    grafikli bölüm (v42): { baslik, svg: () => ekrandaki grafik, lejant: [{ ad, renk }], yedek: bölüm (tablo ve yazı için) }
-   hücre: metin ya da { y: 'gösterilen metin', d: '▲ %2,50' (küçük değişim), dTip: 'artis'|'azalis', vurgu, kalin, soluk, nokta: '#renk',
+   birimler (v43): ['TL/Sm3', 'TL/kWh'] → hücrelerde ikinci rakam (y2) var, başlıkta hangi rakamın hangi birim olduğu yazar
+   hücre: metin ya da { y: 'gösterilen metin', y2: 'altındaki ikinci rakam (kWh)', d: '▲ %2,50' (küçük değişim), dTip: 'artis'|'azalis', vurgu, kalin, soluk, nokta: '#renk',
           oran: 'artis'|'azalis'|'ayni' (hücrenin kendisi orandır) }
    satır tipi: '' | 'grup' (koyu zemin) | 'alt' (girintili) | 'toplam' (üstte kalın çizgi) | 'vurgu' (kırmızı) | 'oran' (ortak değişim satırı); ust: üstüne koyu çizgi */
 (function () {
@@ -23,13 +24,13 @@
     normal: {
       murekkep: '#1a1714', kirmizi: '#d7262e', vurguYazi: '#b3141c', artis: '#c0262d', azalis: '#2e7d4a',
       kagit: '#f4f0e7', govde: '#fbf9f4', zebra: '#f2ede2', grup: '#e8e1d1', toplam: '#e2d9c6', vurgu: '#fbe3e2',
-      cizgi: '#e0d8c7', cerceve: '#d3c9b4', soluk: '#6e6556', silik: '#a39a88', pasif: '#8a806e', altYazi: '#3d362e', altZemin: '#f3ecdd', basCizgi: '#3b342d',
+      cizgi: '#e0d8c7', cerceve: '#d3c9b4', soluk: '#6e6556', silik: '#a39a88', pasif: '#8a806e', altYazi: '#3d362e', altZemin: '#f3ecdd', basCizgi: '#3b342d', kwh: '#2d5c86',
     },
     bordo: {
       // v33 (kullanıcı istedi): Ödemeler paylaşımı da koyu mavi (anahtar adı eski kayıtlar için 'bordo' kaldı)
       murekkep: '#0f2a4a', kirmizi: '#1f5fa6', vurguYazi: '#1f5fa6', artis: '#15467e', azalis: '#2e7d4a',
       kagit: '#f1f5fa', govde: '#f9fbfd', zebra: '#eef3f9', grup: '#dbe6f2', toplam: '#cddcee', vurgu: '#e2ecf7',
-      cizgi: '#d6e1ee', cerceve: '#b9cbe0', soluk: '#5a6b80', silik: '#8d9bb0', pasif: '#75849a', altYazi: '#24384f', altZemin: '#e7eef7', basCizgi: '#1a3d66',
+      cizgi: '#d6e1ee', cerceve: '#b9cbe0', soluk: '#5a6b80', silik: '#8d9bb0', pasif: '#75849a', altYazi: '#24384f', altZemin: '#e7eef7', basCizgi: '#1a3d66', kwh: '#4a6a8c',
     },
   };
   let R = TEMA.normal;
@@ -58,65 +59,154 @@
   const oranRengi = (t) => (t === 'artis' ? R.artis : t === 'azalis' ? R.azalis : R.silik);
 
   // ---------------------------------------------------------------------
-  //  HTML: e-posta / Excel / Word. Satır satır zemin (zebra), ince ızgara, koyu başlık + kırmızı alt çizgi,
-  //  grup satırı koyu bej, toplam satırı kalın çizgiyle, seçili ay kırmızı.
-  //  v42 (kullanıcı istedi: kopyalanan tablo da resme benzesin): koyu dış çerçeve; oran resimdeki yerinde: rakamın solunda ya da
-  //  (oranAltta) altında, ayrı küçük hücrede. Rakam kendi hücresinde tek başınadır: Excel'de sayı olarak kalır
+  //  HTML: e-posta / Word / Excel.
+  //  v43 (kullanıcı istedi: "şekil olarak çok düzgün, renk ve formatta, resme yakın olsun"): kopyalanan şey baştan sona tek biçimli
+  //  tablodur; başlık, seçim, sütun başlığı, satırlar ve not aynı genişlikte, aynı koyu çerçevededir. Sütun genişlikleri yazıya göre
+  //  ölçülüp yazılır, uzun yazılar satırlara burada bölünür (Word ve Excel kendisi bölünce şekil bozuluyordu). Rakamlar kendi
+  //  hücresinde ve sayı biçimiyledir (10,6250 Excel'de de 10,6250 kalır); kWh ve oran, rakamın altındaki küçük satırdadır
   // ---------------------------------------------------------------------
+  const olcCtx = document.createElement('canvas').getContext('2d');
+  const FS = "font-family:'Segoe UI',Calibri,Arial,sans-serif;", FC = "font-family:'Courier New',Courier,monospace;";
+  const olcS = (t, px, kalin) => { olcCtx.font = `${kalin ? 700 : 400} ${px}px "Segoe UI", Calibri, Arial, sans-serif`; return olcCtx.measureText(String(t === undefined || t === null ? '' : t)).width; };
+  const olcC = (t, px) => { olcCtx.font = `700 ${px}px "Courier New", Courier, monospace`; return olcCtx.measureText(String(t)).width; };
+  function bolSatir(metin, gen, olc) {
+    const l = []; let s = '';
+    for (const k of String(metin).split(' ')) { const d = s ? s + ' ' + k : k; if (s && olc(d) > gen) { l.push(s); s = k; } else s = d; }
+    if (s) l.push(s);
+    return l;
+  }
+  /** Excel hücre biçimi: rakam aynı basamakla sayı, başka her şey metin (tarih ve "1. Kademe" çevrilmesin) */
+  const excelBicim = (y) => {
+    const m = String(y).match(/^([+-]?)(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?$/);
+    if (!m) return "mso-number-format:'\\@';";
+    const t = (m[2].includes('.') ? '\\#\\,\\#\\#0' : '0') + (m[3] ? '\\.' + '0'.repeat(m[3].length) : '');
+    return `mso-number-format:'${m[1] === '+' ? '\\+' + t : t}';`;
+  };
   P.html = function (m) {
     temaSec(m);
-    const F = "font-family:'Segoe UI',Calibri,Arial,Helvetica,sans-serif;", altta = !!m.oranAltta;
-    let h = `<div style="${F}color:${R.murekkep};font-size:13px">`;
-    // ay / dönem ve ayrıntı satırları e-postada belirgin olsun (silik değil; kullanıcı istedi)
-    if (m.ust) h += `<div style="${F}font-size:12px;font-weight:bold;color:${R.murekkep};letter-spacing:1px">${u.esc(buyuk(m.ust))}</div>`;
-    h += `<div style="${F}font-size:18px;font-weight:bold;color:${R.murekkep};margin:2px 0 0;padding-bottom:4px;border-bottom:3px solid ${R.kirmizi};display:inline-block">${u.esc(buyuk(m.baslik))}</div>`;
-    if (m.vurgu) h += `<div style="${F}font-size:16px;font-weight:bold;color:${R.vurguYazi};margin:7px 0 0">${u.esc(m.vurgu)}</div>`;
-    if (m.alt) h += `<div style="${F}font-size:13px;font-weight:bold;color:${R.murekkep};margin:7px 0 10px;padding:4px 8px;background:${R.altZemin};border-left:4px solid ${R.kirmizi};display:inline-block">${u.esc(m.alt)}</div>`;
-    if (m.ozellik) h += `<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin:0 0 6px;${F}font-size:12px;background:${R.altZemin}">${m.ozellik.map(([a, d]) => `<tr><td style="${F}padding:3px 12px 3px 8px;border-left:4px solid ${R.kirmizi};font-weight:bold;color:${R.murekkep};white-space:nowrap;vertical-align:top">${u.esc(a)}</td><td style="${F}padding:3px 12px 3px 0;color:${R.altYazi}">${u.esc(d)}</td></tr>`).join('')}</table>`;
-    for (const b of tablolar(m)) {
-      const dk = altta ? b.kolonlar.map(() => false) : dKolonlari(b), solda = (j) => sola(b.kolonlar[j], j);
-      if (b.baslik) h += `<div style="${F}font-size:12px;font-weight:bold;color:${R.kirmizi};margin:14px 0 5px;letter-spacing:.5px">${u.esc(b.duzBaslik ? b.baslik : buyuk(b.baslik))}</div>`;
-      h += `<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;${F}font-size:13px;color:${R.murekkep};border:2px solid ${R.murekkep}"><thead><tr>`;
+    const altta = !!m.oranAltta, PY = 10, sinir = `2px solid ${R.murekkep}`;
+    // 1) sütunlar ve genişlikleri
+    const T = tablolar(m).map((b0) => {
+      // yalnız oran taşıyan sütun ("Değişim"): oran hücrenin kendisidir, ayrı küçük sütun açılmaz
+      const yalnizD = b0.kolonlar.map((k, j) => b0.satirlar.some((s) => hucre(s.h[j]).d) && b0.satirlar.every((s) => !hucre(s.h[j]).y));
+      const b = yalnizD.some(Boolean) ? Object.assign({}, b0, { satirlar: b0.satirlar.map((s) => Object.assign({}, s, { h: s.h.map((x, j) => { const c = hucre(x); return yalnizD[j] && c.d ? Object.assign({}, c, { y: c.d, d: '', oran: c.dTip }) : x; }) })) }) : b0;
+      const dk = altta ? b.kolonlar.map(() => false) : dKolonlari(b), kol = [];
       b.kolonlar.forEach((k, j) => {
-        h += `<th${dk[j] ? ' colspan="2"' : ''} style="${F}background:${R.murekkep};color:#ffffff;padding:7px 10px;text-align:${solda(j) ? 'left' : 'right'};vertical-align:bottom;font-weight:bold;font-size:12px;white-space:nowrap;border-bottom:3px solid ${R.kirmizi};border-right:1px solid ${R.basCizgi}">${u.esc(k.ad)}${k.alt ? `<br><span style="font-weight:normal;font-size:10.5px;color:#cfc5b2">${u.esc(k.alt)}</span>` : ''}</th>`;
+        const sol = sola(k, j); let w = 0, wd = 0;
+        for (const s of b.satirlar) {
+          const c = hucre(s.h[j]), kal = kalinSatir(s.tip) || c.kalin || c.vurgu || c.oran;
+          w = Math.max(w, olcS(c.y, 13, kal) + (c.nokta ? 13 : 0) + (j === 0 && s.tip === 'alt' ? 14 : 0), c.y2 ? olcS(c.y2, 11.5, true) : 0, altta && c.d ? olcS(c.d, 11, true) : 0);
+          if (dk[j] && c.d) wd = Math.max(wd, olcS(c.d, 11, true));
+        }
+        // uzun sütun adı iki satıra bölünür (resimdeki gibi); alt yazısı olan tek satırda kalır
+        const ad = buyuk(k.ad); let bsl = [ad];
+        if (!k.alt && olcS(ad, 11.5, true) > Math.max(w + wd, 70)) {
+          const p = ad.match(/\([^)]*\)|\S+/g); let en = olcS(ad, 11.5, true);
+          for (let i = 1; i < p.length; i++) { const l = [p.slice(0, i).join(' '), p.slice(i).join(' ')], g = Math.max(olcS(l[0], 11.5, true), olcS(l[1], 11.5, true)); if (g < en) { en = g; bsl = l; } }
+        }
+        const bas = Math.max(...bsl.map((x) => olcS(x, 11.5, true)), k.alt ? olcS(k.alt, 10.5) : 0);
+        w = Math.ceil(w * 1.03) + PY * 2 + 2; wd = wd ? Math.ceil(wd * 1.03) + 16 : 0;
+        if (dk[j]) w -= 6;
+        const eksik = Math.ceil(bas * 1.03) + PY * 2 + 2 - w - wd; if (eksik > 0) w += eksik;
+        kol.push({ k, j, sol, dk: dk[j], w, wd, bsl: bsl.map((t) => ({ t })).concat(k.alt ? [{ t: k.alt, alt: true }] : []) });
       });
-      h += '</tr></thead><tbody>';
-      let z = 0;
-      for (const s of b.satirlar) {
-        const t = s.tip || '', hc = s.h.map(hucre), iki = altta && hc.some((c) => c.d);
-        let zemin = R.govde, ek = '';
-        if (t === 'grup') { zemin = R.grup; ek = 'font-weight:bold;'; z = 0; }
-        else if (t === 'oran') { zemin = R.altZemin; ek = 'font-weight:bold;font-size:12px;'; z = 0; }
-        else if (t === 'toplam') { zemin = R.toplam; ek = `font-weight:bold;border-top:2px solid ${R.murekkep};`; }
-        else if (t === 'vurgu') { zemin = R.vurgu; ek = `color:${R.vurguYazi};font-weight:bold;`; z++; }
-        else { zemin = z % 2 ? R.zebra : R.govde; z++; }
-        if (s.ust) ek += `border-top:2px solid ${R.basCizgi};`;
-        const taban = `${F}white-space:nowrap;background:${zemin};${ek}`, altCizgi = `border-bottom:1px solid ${R.cizgi};`, yan = `border-right:1px solid ${R.cizgi};`;
-        h += '<tr>';
-        hc.forEach((c, j) => {
-          const sol = solda(j), hiza = `text-align:${sol ? 'left' : 'right'};`;
-          let cs = `${taban}${hiza}padding:${iki ? '6px 10px 0' : '6px 10px'};${iki ? '' : altCizgi}`;
-          if (j === 0 && t === 'alt') cs += `padding-left:24px;color:${R.altYazi};`;
-          if (j === 0 && t === 'vurgu') cs += `border-left:4px solid ${R.kirmizi};`;
-          if (c.vurgu) cs += `background:${R.vurgu};color:${R.vurguYazi};font-weight:bold;`;
-          if (c.soluk) cs += `color:${R.pasif};`;
-          if (c.oran) cs += `color:${oranRengi(c.oran)};font-weight:bold;font-size:12px;`;
-          if (c.kalin) cs += 'font-weight:bold;';
-          const nokta = c.nokta ? `<span style="color:${c.nokta}">&#9679;</span>&nbsp;` : '';
-          const deger = (kenar) => `<td style="${cs}${kenar}">${nokta}${u.esc(c.y)}</td>`;
-          if (!dk[j]) { h += deger(yan); return; }
-          // oran, resimdeki gibi: sağa dayalı rakamın solunda, sola dayalı yazının sağında
-          const oranH = (kenar, hz) => `<td style="${taban}${altCizgi}${c.vurgu ? `background:${R.vurgu};` : ''}padding:6px 4px 6px ${sol ? 2 : 10}px;text-align:${hz};font-size:11px;font-weight:bold;color:${c.d ? oranRengi(c.dTip) : R.silik};${kenar}">${u.esc(c.d || '')}</td>`;
-          h += sol ? deger('padding-right:4px;') + oranH(yan, 'left') : oranH('', 'right') + deger('padding-left:4px;' + yan);
-        });
-        h += '</tr>';
-        if (iki) h += `<tr>${hc.map((c, j) => `<td style="${taban}${s.ust ? 'border-top:0;' : ''}${altCizgi}${yan}${c.vurgu ? `background:${R.vurgu};` : ''}padding:0 10px 5px;text-align:${solda(j) ? 'left' : 'right'};font-size:10.5px;font-weight:bold;line-height:1.1;color:${oranRengi(c.dTip)}">${u.esc(c.d || '')}</td>`).join('')}</tr>`;
-      }
-      h += '</tbody></table>';
+      return { b, kol, gen: kol.reduce((t, k) => t + k.w + k.wd, 0), n: kol.reduce((t, k) => t + (k.dk ? 2 : 1), 0) };
+    });
+    const IW = Math.ceil(Math.max(440, ...T.map((t) => t.gen), olcS(buyuk(m.baslik), 19, true) + PY * 2 + 8));
+    for (const t of T) {
+      const fazla = IW - t.gen, g = t.gen; if (fazla <= 0) continue;
+      t.kol.forEach((k) => { k.w += Math.floor((fazla * (k.w + k.wd)) / g); });
+      t.kol[0].w += IW - t.kol.reduce((s, k) => s + k.w + k.wd, 0);
     }
-    if (m.not) h += `<div style="${F}font-size:12px;color:${R.altYazi};margin-top:8px">${u.esc(m.not)}</div>`;
-    h += `<div style="${F}font-size:10px;color:${R.silik};margin-top:4px">Gaz Takip Programı · ${tarihYazi()}</div></div>`;
-    return h;
+    // 2) tam genişlikte tek hücreli satırlar (başlık, seçim, not)
+    const bant = (n, renk, hh, ek = '') => `<tr height="${hh}" style="height:${hh}px"><td colspan="${n}" height="${hh}" bgcolor="${renk}" style="height:${hh}px;padding:0;background:${renk};font-size:1px;line-height:${hh}px;mso-line-height-rule:exactly;${ek}">&nbsp;</td></tr>`;
+    const serit = (n, ic, stil, zemin = R.kagit) => `<tr><td colspan="${n}" align="left" bgcolor="${zemin}" style="background:${zemin};padding:1px ${PY}px;text-align:left;white-space:nowrap;vertical-align:middle;mso-number-format:'\\@';${stil}">${ic}</td></tr>`;
+    const yaz = (t) => u.esc(t), kw = R.kwh;
+    function basliklar(n) {
+      const ic = IW - PY * 2 - 6;
+      let h = bant(n, R.murekkep, 5) + bant(n, R.kirmizi, 2) + bant(n, R.kagit, 8);
+      if (m.ust) h += serit(n, yaz(buyuk(m.ust)), `${FC}font-size:12px;font-weight:bold;color:${R.murekkep};`);
+      h += serit(n, yaz(buyuk(m.baslik)), `${FS}font-size:19px;font-weight:bold;color:${R.murekkep};`);
+      for (const s of m.vurgu ? bolSatir(m.vurgu, ic, (t) => olcS(t, 15, true)) : []) h += serit(n, yaz(s), `${FS}font-size:15px;font-weight:bold;color:${R.vurguYazi};`);
+      for (const s of m.alt ? bolSatir(m.alt, ic, (t) => olcC(t, 12)) : []) h += serit(n, yaz(s), `${FC}font-size:12px;font-weight:bold;color:${R.altYazi};`);
+      if (m.birimler) h += serit(n, `üstteki rakam <b>${yaz(m.birimler[0])}</b> &nbsp;·&nbsp; altındaki <b style="color:${kw}">${yaz(m.birimler[1])}</b>`, `${FS}font-size:12px;color:${R.altYazi};`);
+      if (m.ozellik) {
+        // ekrandaki seçimler: yan yana, sığmayan alt satıra
+        h += bant(n, R.kagit, 5);
+        const st = [[]]; let gen = 0;
+        for (const [a, d] of m.ozellik) {
+          const aw = olcS(buyuk(a), 11.5, true) + 8, l = bolSatir(d, ic - aw - 10, (t) => olcS(t, 12)), w = aw + olcS(l[0], 12) + 26;
+          if (gen && (gen + w > ic || l.length > 1)) { st.push([]); gen = 0; }
+          st[st.length - 1].push([a, l[0]]); gen += w;
+          l.slice(1).forEach((x) => { st.push([['', x]]); gen = ic; });
+        }
+        for (const l of st) h += serit(n, l.map(([a, d]) => `${a ? `<b style="color:${R.murekkep};font-size:11.5px">${yaz(buyuk(a))}</b>&nbsp; ` : ''}${yaz(d)}`).join(' &nbsp;&nbsp;&nbsp;&nbsp; '), `${FS}font-size:12px;color:${R.altYazi};border-left:4px solid ${R.kirmizi};`, R.altZemin);
+      }
+      return h + bant(n, R.kagit, 8);
+    }
+    function dipler(n) {
+      let h = bant(n, R.kagit, 7);
+      for (const s of m.not ? bolSatir(m.not, IW - PY * 2 - 6, (t) => olcC(t, 11.5)) : []) h += serit(n, yaz(s), `${FC}font-size:11.5px;color:${R.soluk};`);
+      return h + `<tr><td colspan="${n}" align="right" bgcolor="${R.kagit}" style="background:${R.kagit};${FC}font-size:11px;color:${R.silik};padding:2px ${PY}px 6px;text-align:right;white-space:nowrap;mso-number-format:'\\@'">Gaz Takip Programı · ${tarihYazi()}</td></tr>`;
+    }
+    // 3) tablolar
+    let h = `<div style="${FS}font-size:13px;color:${R.murekkep}">`;
+    T.forEach((t, ti) => {
+      const { b, kol, n } = t, sonK = kol.length - 1;
+      if (ti) h += '<p style="margin:0;font-size:6px;line-height:8px;mso-line-height-rule:exactly">&nbsp;</p>';
+      h += `<table cellspacing="0" cellpadding="0" border="0" width="${IW}" style="border-collapse:collapse;width:${IW}px;${FS}font-size:13px;color:${R.murekkep};background:${R.kagit}"><colgroup>${kol.map((k) => (k.dk ? (k.sol ? `<col width="${k.w}" style="width:${k.w}px"><col width="${k.wd}" style="width:${k.wd}px">` : `<col width="${k.wd}" style="width:${k.wd}px"><col width="${k.w}" style="width:${k.w}px">`) : `<col width="${k.w}" style="width:${k.w}px">`)).join('')}</colgroup>`;
+      h += ti ? bant(n, R.kagit, 6) : basliklar(n);
+      if (b.baslik) { for (const s of bolSatir(buyuk(b.baslik), IW - PY * 2 - 6, (x) => olcC(x, 12))) h += serit(n, yaz(s), `${FC}font-size:12px;font-weight:bold;color:${R.kirmizi};`); h += bant(n, R.kagit, 4); }
+      // sütun başlıkları: koyu zemin, altında kırmızı çizgi
+      const bn = Math.max(...kol.map((k) => k.bsl.length));
+      for (let i = 0; i < bn; i++) {
+        const yuk = bn === 1 ? 27 : i === 0 ? 20 : 19, dik = bn === 1 ? 'middle' : i === 0 ? 'bottom' : 'top';
+        h += `<tr height="${yuk}" style="height:${yuk}px">` + kol.map((k) => {
+          const x = k.bsl[i - (bn - k.bsl.length)] || { t: '' };
+          return `<td${k.dk ? ' colspan="2"' : ''} align="${k.sol ? 'left' : 'right'}" valign="${dik}" width="${k.w + k.wd}" bgcolor="${R.murekkep}" style="${FS}width:${k.w + k.wd}px;background:${R.murekkep};padding:0 ${PY}px;text-align:${k.sol ? 'left' : 'right'};vertical-align:${dik};white-space:nowrap;${x.alt ? 'color:#cfc5b2;font-weight:normal;font-size:10.5px;' : `color:${R.kagit};font-weight:bold;font-size:11.5px;`}${i === bn - 1 ? `border-bottom:3px solid ${R.kirmizi};` : ''}${k.j === 0 ? `border-left:${sinir};` : ''}${k.j === sonK ? `border-right:${sinir};` : ''}mso-number-format:'\\@'">${yaz(x.t)}</td>`;
+        }).join('') + '</tr>';
+      }
+      let z = 0;
+      b.satirlar.forEach((s, si) => {
+        const tip = s.tip || '', hc = s.h.map(hucre), son = si === b.satirlar.length - 1;
+        let zemin = R.govde, renk = R.murekkep, kalin = false, boy = 13;
+        if (tip === 'grup') { zemin = R.grup; kalin = true; z = 0; } else if (tip === 'oran') { zemin = R.altZemin; kalin = true; boy = 12; z = 0; } else if (tip === 'toplam') { zemin = R.toplam; kalin = true; } else if (tip === 'vurgu') { zemin = R.vurgu; renk = R.vurguYazi; kalin = true; z++; } else { zemin = z % 2 ? R.zebra : R.govde; z++; }
+        // alt alta satırlar: rakam · kWh · oran
+        const kat = ['y']; if (hc.some((c) => c.y2)) kat.push('y2'); if (altta && hc.some((c) => c.d)) kat.push('d');
+        kat.forEach((ne, ki) => {
+          const ilk = ki === 0, dip = ki === kat.length - 1;
+          const ustC = ilk && tip === 'toplam' ? `border-top:${sinir};` : ilk && s.ust ? `border-top:2px solid ${R.basCizgi};` : '';
+          const altC = dip ? (son ? `border-bottom:${sinir};` : `border-bottom:1px solid ${R.cizgi};`) : '';
+          // yükseklik satıra yazılır, hücreye üst / alt boşluk verilmez: Word ikisini toplar, Excel boşluğu görmez
+          const yuk = kat.length === 1 ? 25 : ilk || dip ? 21 : 16, dik = kat.length === 1 ? 'middle' : ilk ? 'bottom' : 'top';
+          h += `<tr height="${yuk}" style="height:${yuk}px">`;
+          kol.forEach((k) => {
+            const c = hc[k.j] || hucre(''), zm = c.vurgu ? R.vurgu : zemin;
+            const sc = k.j === 0 ? `border-left:${tip === 'vurgu' ? `4px solid ${R.kirmizi}` : sinir};` : '', gc = k.j === sonK ? `border-right:${sinir};` : `border-right:1px solid ${R.cizgi};`;
+            const hiza = k.sol ? 'left' : 'right', dolgu = `padding:0 ${PY}px 0 ${PY + (k.j === 0 && tip === 'alt' ? 14 : 0)}px;`;
+            const ort = `background:${zm};white-space:nowrap;text-align:${hiza};vertical-align:${dik};${ustC}${altC}`;
+            const td = (g, ic, st) => `<td align="${hiza}" valign="${dik}" width="${g}" bgcolor="${zm}" style="${FS}width:${g}px;${ort}${st}">${ic}</td>`;
+            if (ne !== 'y') {
+              const y = c[ne] || '', rk = ne === 'y2' ? kw : oranRengi(c.dTip), st = `font-size:${ne === 'y2' ? 11.5 : 11}px;font-weight:bold;color:${rk};${y ? excelBicim(y) : ''}`;
+              if (k.dk) { h += k.sol ? td(k.w, y ? yaz(y) : '', dolgu + sc + st) + td(k.wd, '', gc) : td(k.wd, '', sc) + td(k.w, y ? yaz(y) : '', dolgu + gc + st); return; }
+              h += td(k.w, y ? yaz(y) : '', dolgu + sc + gc + st);
+              return;
+            }
+            const rk = c.oran ? oranRengi(c.oran) : c.vurgu ? R.vurguYazi : c.soluk ? R.pasif : k.j === 0 && tip === 'alt' ? R.altYazi : renk;
+            const st = `font-size:${c.oran ? 12 : boy}px;font-weight:${kalin || c.kalin || c.vurgu || c.oran ? 'bold' : 'normal'};color:${rk};${c.y ? excelBicim(c.y) : ''}`;
+            const ic = (c.nokta ? `<span style="color:${c.nokta}">&#9679;</span>&nbsp;` : '') + yaz(c.y);
+            if (!k.dk) { h += td(k.w, ic, dolgu + sc + gc + st); return; }
+            // oran, resimdeki gibi: sağa dayalı rakamın solunda, sola dayalı yazının sağında
+            const ds = `padding:0 4px 0 ${k.sol ? 2 : 8}px;font-size:11px;font-weight:bold;color:${c.d ? oranRengi(c.dTip) : R.silik};mso-number-format:'\\@';`;
+            h += k.sol ? td(k.w, ic, dolgu + sc + st) + td(k.wd, yaz(c.d || ''), ds + gc) : td(k.wd, yaz(c.d || ''), ds + sc) + td(k.w, ic, dolgu + gc + st);
+          });
+          h += '</tr>';
+        });
+      });
+      if (ti === T.length - 1) h += dipler(n);
+      h += '</table>';
+    });
+    return h + '</div>';
   };
 
   // ---------------------------------------------------------------------
@@ -128,8 +218,9 @@
     l.push(`*${buyuk(m.baslik)}*`);
     if (m.vurgu) l.push(`*${m.vurgu}*`);
     if (m.alt) l.push(`_${m.alt}_`);
+    if (m.birimler) l.push(`_${m.birimler.join(' / ')}_`);
     for (const [a, d] of m.ozellik || []) l.push(`${a}: ${d}`);
-    const deger = (x) => (x.y || '–') + (x.d ? ` (${x.d})` : '');
+    const deger = (x) => (x.y || '–') + (x.y2 ? ` / ${x.y2}` : '') + (x.d ? ` (${x.d})` : '');
     for (const b of tablolar(m)) {
       l.push('');
       if (b.baslik) l.push(`*${buyuk(b.baslik)}*`);
@@ -192,6 +283,7 @@
   const FD = '"Courier Prime", "Courier New", monospace';
   const YT = {
     ust: `700 10px ${FD}`, bas: `800 18px ${FB}`, vurgu: `800 14.5px ${FB}`, alt: `700 11px ${FD}`, bolum: `700 11px ${FD}`,
+    y2: `600 10px ${FB}`, birim: `500 11px ${FB}`, birimK: `700 11px ${FB}`,
     kol: `700 9.5px ${FB}`, kolAlt: `500 9px ${FB}`, hucre: `500 12px ${FB}`, kalin: `700 12px ${FB}`, toplam: `800 12.5px ${FB}`, d: `700 9.5px ${FB}`, oran: `700 11px ${FB}`, ozet: `500 11px ${FB}`, ozetAd: `800 10.5px ${FB}`,
     not: `400 10px ${FD}`, imza: `400 9.5px ${FD}`,
   };
@@ -199,14 +291,14 @@
     temaSec(m);
     const RR = R; // resim hazırlanırken başka sayfanın teması seçilirse renkler karışmasın
     try { await Promise.all([`800 18px Montserrat`, `500 12px Montserrat`, `700 12px Montserrat`, `400 11px "Courier Prime"`, `700 11px "Courier Prime"`].map((f) => document.fonts.load(f))); } catch (e) { /* yedek yazı tipi */ }
-    const PAD = 20, HX = 9, MIN = 440, altta = !!m.oranAltta, SAT = 24, SAT2 = 33;
+    const PAD = 20, HX = 9, MIN = 440, altta = !!m.oranAltta, SAT = 24, SAT2 = 33, SAT3 = 44;
     const c = document.createElement('canvas'), x = c.getContext('2d');
     const olc = (f, t) => { x.font = f; return x.measureText(String(t)).width; };
     const hf = (s, cc) => (cc.oran || s.tip === 'oran' ? YT.oran : s.tip === 'toplam' ? YT.toplam : kalinSatir(s.tip) || cc.kalin || cc.vurgu ? YT.kalin : YT.hucre);
     /** uzun kolon başlığını iki satıra böler (en dengeli boşluktan) */
     function bol(t, hedef) {
       if (olc(YT.kol, t) <= Math.max(hedef, 64)) return [t];
-      const p = t.split(' ');
+      const p = t.match(/\([^)]*\)|\S+/g); // parantez içi ("(MN TL)") bölünmez
       let en = [t], enW = olc(YT.kol, t);
       for (let i = 1; i < p.length; i++) { const a = p.slice(0, i).join(' '), b = p.slice(i).join(' '); const w = Math.max(olc(YT.kol, a), olc(YT.kol, b)); if (w < enW) { enW = w; en = [a, b]; } }
       return en;
@@ -234,6 +326,7 @@
           const cc = hucre(s.h[j]);
           let ww = olc(hf(s, cc), cc.y);
           if (cc.d) ww = altta ? Math.max(ww, olc(YT.d, cc.d)) : ww + olc(YT.d, cc.d) + 6;
+          if (cc.y2) ww = Math.max(ww, olc(YT.y2, cc.y2));
           if (cc.nokta) ww += 13;
           if (j === 0 && s.tip === 'alt') ww += 14;
           w = Math.max(w, ww);
@@ -285,6 +378,11 @@
       kutu(R.kirmizi, PAD, y + 1, 40, 3); y += 10;
       for (const s of vurguSatir) { yaz(s, YT.vurgu, R.vurguYazi, PAD, y + 9); y += 19; }
       for (const s of altSatir) { yaz(s, YT.alt, R.altYazi, PAD, y + 7); y += 15; }
+      if (m.birimler) {
+        let bx = PAD; const by = y + 8;
+        for (const [t, f, renk] of [['üstteki rakam ', YT.birim, R.altYazi], [m.birimler[0], YT.birimK, R.murekkep], ['  ·  altındaki ', YT.birim, R.altYazi], [m.birimler[1], YT.birimK, R.kwh]]) { yaz(t, f, renk, bx, by); bx += olc(f, t); }
+        y += 17;
+      }
       y += 8;
       // sayfa paylaşımı: ekrandaki seçimler
       if (OZ.length) {
@@ -323,8 +421,8 @@
         const govdeUst = y;
         let z = 0;
         for (const s of t.b.satirlar) {
-          const hc = s.h.map(hucre), iki = altta && hc.some((q) => q.d);
-          const sh = s.tip === 'toplam' ? SAT + 4 : iki ? SAT2 : s.tip === 'oran' ? 21 : SAT;
+          const hc = s.h.map(hucre), y2 = hc.some((q) => q.y2), dAlt = altta && hc.some((q) => q.d), iki = y2 || dAlt;
+          const sh = y2 && dAlt ? SAT3 : iki ? SAT2 + (s.tip === 'toplam' ? 2 : 0) : s.tip === 'toplam' ? SAT + 4 : s.tip === 'oran' ? 21 : SAT, dY = y2 ? 24 : 13;
           let zemin;
           if (s.tip === 'grup') { zemin = R.grup; z = 0; }
           else if (s.tip === 'oran') { zemin = R.altZemin; z = 0; }
@@ -347,11 +445,13 @@
               if (cc.nokta && !kuru) { x.fillStyle = cc.nokta; x.beginPath(); x.arc(tx + 4, orta, 3.5, 0, Math.PI * 2); x.fill(); }
               if (cc.nokta) tx += 13;
               yaz(cc.y, f, renk, tx, orta);
-              if (cc.d) yaz(cc.d, YT.d, dRenk, altta ? tx : tx + olc(f, cc.y) + 6, altta ? orta + 13 : orta);
+              if (cc.d) yaz(cc.d, YT.d, dRenk, altta ? tx : tx + olc(f, cc.y) + 6, altta ? orta + dY : orta);
+              if (cc.y2) yaz(cc.y2, YT.y2, R.kwh, tx, orta + 13);
             } else {
               const sag = px + k.w - HX;
               yaz(cc.y, f, renk, sag, orta, 'right');
-              if (cc.d) yaz(cc.d, YT.d, dRenk, altta ? sag : sag - olc(f, cc.y) - 6, altta ? orta + 13 : orta, 'right');
+              if (cc.d) yaz(cc.d, YT.d, dRenk, altta ? sag : sag - olc(f, cc.y) - 6, altta ? orta + dY : orta, 'right');
+              if (cc.y2) yaz(cc.y2, YT.y2, R.kwh, sag, orta + 13, 'right');
             }
             px += k.w;
           });
