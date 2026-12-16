@@ -294,7 +294,7 @@
     const top = { toplam: u.sum(l, (q) => q.toplam), botas: u.sum(l, (q) => q.botas), cng: u.sum(l, (q) => q.cng), sm3: u.sum(l, (q) => q.sm3) };
     const t = {
       kolonlar: [{ ad: 'Ay' }, { ad: 'Ödenecek · mn TL' }, { ad: 'Botaş' }, { ad: 'LNG / CNG' }, { ad: 'Alış · mn Sm3' }, { ad: 'Önceki aya göre' }],
-      satirlar: l.map((q) => { const p = u.ayKaydir(q.ay, -1); const o = veriA.includes(p) ? GT.rapor.ayTutar(p).toplam : null; return { h: [u.ayAd(q.ay), { y: B.f(q.toplam), kalin: true }, B.f(q.botas), B.f(q.cng), B.f(q.sm3), Object.assign({ y: '' }, GT.paylas.degisim(q.toplam, o, 1))] }; })
+      satirlar: l.slice().reverse().map((q) => { const p = u.ayKaydir(q.ay, -1); const o = veriA.includes(p) ? GT.rapor.ayTutar(p).toplam : null; return { h: [u.ayAd(q.ay), { y: B.f(q.toplam), kalin: true }, B.f(q.botas), B.f(q.cng), B.f(q.sm3), Object.assign({ y: '' }, GT.paylas.degisim(q.toplam, o, 1))] }; })
         .concat([{ tip: 'toplam', h: [`Toplam · ${aylar.length} ay`, B.f(top.toplam), B.f(top.botas), B.f(top.cng), B.f(top.sm3), ''] }]),
     };
     s.ciz = (x) => {
