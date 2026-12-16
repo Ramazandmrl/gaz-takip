@@ -11,7 +11,7 @@
   const GT = window.GT, u = GT.u;
   const ok = (v) => typeof v === 'number' && isFinite(v);
   const ANAHTAR = 'gt.serbestTablo';
-  const ALANLAR = [['yil', 'Yıl'], ['ay', 'Ay'], ['kaynak', 'Kaynak'], ['grup', 'Şirket grubu'], ['sehir', 'Şehir'], ['kademe', 'Kademe'], ['ted', 'Tedarikçi'], ['lok', 'Lokasyon']];
+  const ALANLAR = [['yil', 'Yıl'], ['ay', 'Ay'], ['kaynak', 'Kaynak'], ['grup', 'Şirket grubu'], ['sehir', 'Şehir'], ['kademe', 'Kullanım amacı'], ['ted', 'Tedarikçi'], ['lok', 'Lokasyon']];
   const ALAN_AD = Object.fromEntries(ALANLAR);
   const ZAMAN = ['yil', 'ay'];
   const KAYNAKLAR = ['Botaş', 'LNG', 'CNG'];
@@ -95,7 +95,7 @@
     { id: 'odeme-yil', ad: 'Aylara göre ödeme · yıllar yukarıda', K: { satir: ['ay'], sutun: ['yil'], deg: ['odenecek'], donem: 'hepsi' } },
     { id: 'sehir-fiyat', ad: 'Şehirlere göre Sm3 ve fiyat', K: { satir: ['sehir'], sutun: [], deg: ['sm3', 'birim', 'maliyet'], donem: 'ay' } },
     { id: 'sehir-odeme', ad: 'Şehirlere göre Botaş ödemesi · 18 / 25', K: { satir: ['grup', 'sehir'], sutun: [], deg: ['odenecek', 'tk0', 'tk1'], donem: 'ay', kaynaklar: ['Botaş'] } },
-    { id: 'kademe-ay', ad: 'Kademelere göre Sm3 · aylar yukarıda', K: { satir: ['kademe'], sutun: ['ay'], deg: ['sm3'], donem: 'son12', kaynaklar: ['Botaş'] } },
+    { id: 'kademe-ay', ad: 'Kullanım amacına göre Sm3 · aylar yukarıda', K: { satir: ['kademe'], sutun: ['ay'], deg: ['sm3'], donem: 'son12', kaynaklar: ['Botaş'] } },
     { id: 'lok', ad: 'Tedarikçi ve lokasyonlara göre LNG / CNG', K: { satir: ['ted', 'lok'], sutun: [], deg: ['sm3', 'fatura', 'hizmet'], donem: 'ay', kaynaklar: ['LNG', 'CNG'] } },
   ];
   function oku() {
