@@ -3445,7 +3445,7 @@ html.tel .modal.sigdir .tg-pencere.orta { width: 100%; }
 .defter .ok { color: #2e7d4a; }
 .defter .ok em { float: right; margin: 0; }
 /* tahta */
-.modal:has(> .modal-icerik > .tahta) { width: min(1240px, calc(100vw - 32px), calc((100vh - 250px) * 1.85)); max-width: none; }
+.modal:has(> .modal-icerik > .tahta) { width: min(1240px, calc(100vw - 32px), calc((100vh - 290px) * 1.81 + 56px)); max-width: none; }
 .th-yuzey { border: 10px solid #d8d2c4; border-radius: 10px; background: #fffdf7; box-shadow: 0 0 0 1.5px #a59c88, inset 0 2px 8px rgba(26, 23, 20, .12); overflow: hidden; cursor: pointer; line-height: 0; }
 .th-yuzey svg { display: block; width: 100%; height: auto; }
 .th-yuzey text { font-family: "GT El Yazisi", "Segoe Print", cursive; white-space: pre; }
@@ -3513,3 +3513,61 @@ main[data-sayfa="panel"]::before { display: none; } /* ilk sıradaki Ana Sayfa s
 .ust-git button:focus-visible { outline: 2px solid var(--turuncu); outline-offset: 2px; }
 .ust-git svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 1040px) { .ust .logo div { display: none; } .ay-sec { flex: none; } }
+
+/* =====================================================================
+   v43: Sm3 + kWh alt alta · kullanım amacı / kademe · il bazlı tablo
+   ===================================================================== */
+/* kWh ikinci satır: küçük, kendi renginde (lacivert); rakamlar sağda hizalı */
+.kw { display: block; font-size: .86em; font-weight: 500; line-height: 1.25; color: #2d5c86; font-variant-numeric: tabular-nums; }
+.tg-tablo .kw { font-size: 11.5px; }
+/* il bazlı fiyatlar */
+.tg-il td { min-width: 78px; }
+.tg-il thead th { white-space: normal; }
+.tg-il tbody th small, .tg-sinir tbody th small { display: block; margin-left: 0; }
+.tg-il tr.yil th small { display: inline; margin-left: 7px; }
+.tg-il td.mk { color: #7a4a00; font-weight: 600; }
+.tg-sinir td { min-width: 62px; }
+.tg-sinir td.gn { font-weight: 700; }
+.tg-blok .tg-tablo.tg-skb tbody tr.yil:nth-child(n) > * { background: #e6dec9; }
+.tg-blok .tg-tablo.tg-skb tbody tr.ort:nth-child(n) > * { background: #f3ead6; }
+.tg-tablo td.gn .kw { font-size: 12px; font-weight: 600; }
+.tg-tablo td.ayn .kw, .tg-tablo td.onc .kw, .tg-tablo td.sy .kw { color: #7b95ab; }
+.tg-tablo tr.ort .kw { font-size: 10.5px; }
+html:not(.tel) .tg-blok-bas > .tg-blok-ad { flex: 1 1 330px; }
+.tg-bracik { margin-left: 8px; font-size: 11.5px; color: var(--soluk); white-space: nowrap; }
+.tg-blok-ad .tg-bracik b { display: inline; margin: 0; font-family: "Segoe UI", system-ui, sans-serif; font-size: 11.5px; font-weight: 700; color: var(--yazi); }
+.tg-blok-ad .tg-bracik b.kw { color: #2d5c86; }
+.hb-ek { margin-left: 6px; font-family: var(--f-daktilo); font-size: 10.5px; font-weight: 400; letter-spacing: 0; text-transform: none; white-space: nowrap; color: var(--soluk); }
+/* uzun başlık ("Kullanım amacı") iki satıra iner, düğmelerin üstüne taşmaz */
+html:not(.tel) .tg .pn-secenek .pn-grup > .et { max-width: 98px; }
+/* Kullanım amacı kutusu darsa kademe yazısı adın altına iner, kesilmez */
+#icerik[data-sayfa="panel"] .kutular > .kutu.k-kademe { container: kuam / inline-size; }
+@container kuam (max-width: 400px) {
+  #icerik[data-sayfa="panel"] .kutular .k-kademe .ku-tablo tbody th .am-kad { display: block; margin-left: 0; line-height: 1.1; font-size: 13px; }
+}
+/* kullanım amacı (kalın) ve altında kademe (küçük) */
+.am-kad { display: block; font-family: "Segoe UI", system-ui, sans-serif; font-size: .8em; font-weight: 400; color: var(--soluk); }
+.ku-tablo th .am-kad { display: inline; margin-left: 6px; font-size: .78em; }
+/* seçim kutusunda kullanım amacı başlığı + yanında kademe düğmeleri */
+.tg-amac { display: inline-flex; align-items: center; gap: 4px; padding: 2px 3px 2px 8px; border: 1px solid rgba(26, 23, 20, .28); border-radius: 6px; background: rgba(255, 255, 255, .4); }
+.tg-amac > b { margin-right: 3px; font-family: var(--f-baslik); font-size: 12px; font-weight: 800; }
+/* hızlı bilgi: ikinci rakam (kWh) */
+.hizli-bilgi.ray .hb-oge:has(.hb-iki) { grid-template-areas: "ad deger b ok" "ad deger2 b2 ok" "not not not ok"; }
+.hb-deger.hb-iki { grid-area: deger2; color: #2d5c86; }
+.hb-b.hb-iki { grid-area: b2; color: #2d5c86; }
+#icerik[data-sayfa] .hizli-bilgi .hb-oge .hb-deger.hb-iki { font-size: 15.5px; font-weight: 700; }
+#icerik[data-sayfa] .hizli-bilgi .hb-b.hb-iki { font-size: 11px; }
+/* girişteki tablolar: kullanım amacının yanında faturadaki satır adı (sığmazsa … ile kısalır, üzerine gelince tam adı) */
+.gr-alt { font-size: .82em; font-weight: 400; color: var(--soluk); }
+table.grid td.sabit:has(> .gr-alt) { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* v43: tahtadaki basılı pano ve TÜFE tablosu; defterin solunda mevcut bedel */
+.th-yuzey .th-b text { font-family: var(--f-baslik); font-variant-numeric: tabular-nums; }
+.df-mevcut { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; margin: 0 0 16px; }
+.df-mevcut small { grid-column: 1 / -1; }
+.df-mevcut span { display: flex; justify-content: space-between; gap: 8px; }
+.df-mevcut i { font-style: normal; color: #5d5343; }
+.df-mevcut b { font-variant-numeric: tabular-nums; }
+/* üç düğmeli birim seçimi dar kutuda başlığın rozetine binmesin: başlık üstte, düğmeler altında */
+.hizli-bilgi .hb-kart-bas:has(.birim-sec) { flex-wrap: wrap; row-gap: 6px; }
+.hizli-bilgi .hb-kart-bas:has(.birim-sec) .hb-grup { flex: 1 1 100%; }
+.hizli-bilgi .hb-kart-bas .birim-sec { margin-left: auto; }
