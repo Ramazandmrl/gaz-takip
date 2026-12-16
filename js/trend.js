@@ -131,7 +131,11 @@
   };
   // v39 (kullanıcı istedi): kademe verilirse (hızlı bilgide tıklanan satır) pencere yalnız o kademeyi gösterir: ayları ve altında
   // fiyatının değiştiği aylar (önceki → yeni, fark, %). Üstteki "Kademe" seçiminden başka kademeye ya da "Tüm kademeler"e geçilir.
+  // v40 (kullanıcı istedi): fiyat geçmişi 2005'e uzar; "Görünüm" seçimi yılları aşağı doğru dizen tablolar, değişim listesi ve grafik
+  // ekler (tarife.js). "Aylar yan yana" önceki tablodur (yalnız programdaki aylar).
   g.fiyatDetay = function (ay, mod, kademe) {
+    const TR = GT.tarife && GT.tarife.var() ? GT.tarife : null;
+    let R = null; // tarife.js görünümü (yoksa "Aylar yan yana")
     const aylar = GT.store.veriAylari().filter((a) => a <= ay);
     let M = FD_MOD[mod] ? mod : 'haric';
     const deger = (id, a) => fiyatAl(id, a, FD_MOD[M].alan);
@@ -166,8 +170,10 @@
       return `<div class="fd-degisim"><h4>${ne} değişimleri<small>${n ? `${n} değişim · en yeni üstte` : `${u.esc(u.ayAd(l.length ? l[l.length - 1].a : ilk))} ayından bu yana değişmedi`}</small></h4>
         <table class="tufe-tablo fd-liste"><thead><tr><th>Ay</th><th>Önceki</th><th>Yeni</th><th>Fark</th><th>Değişim</th></tr></thead><tbody>${l.map((x) => `<tr class="${x.a === ay ? 'secili' : ''}"><th>${u.esc(u.ayAd(x.a))}</th>${x.o === null ? `<td class="bos">–</td><td><b>${u.fmt(x.v, 4)}</b></td><td class="bos" colspan="2">ilk kayıt</td>` : `<td>${u.fmt(x.o, 4)}</td><td><b>${u.fmt(x.v, 4)}</b></td><td>${x.v > x.o ? '+' : ''}${u.fmt(x.v - x.o, 4)}</td>${oranHucre(oran(x.o, x.v))}`}</tr>`).join('')}</tbody></table></div>`;
     };
+    const gorunumler = () => (!TR ? [] : K ? (TR.olaylar(K, FD_MOD[M].alan).length ? TR.GORUNUM : []) : [{ id: 'agac-boru', ad: 'Yıllar aşağı', ipucu: 'Yıllar alt alta, kademeler yan yana; + ile aylar' }, { id: 'agac-cng', ad: 'Yıllar aşağı · CNG', ipucu: 'CNG kademeleri: yıllar alt alta' }]).concat(TR ? [{ id: 'yan', ad: 'Aylar yan yana', ipucu: 'Programdaki aylar soldan sağa' }] : []);
+    const gorunum = () => { const l = gorunumler(), d = TR ? TR.secim() : {}, x = K ? d.pg : d.pgTum; return !l.length ? 'yan' : l.some((z) => z.id === x) ? x : K ? (l.some((z) => z.id === TR.ilkGorunum()) ? TR.ilkGorunum() : l[0].id) : 'yan'; };
     const ic = u.el(`<div class="fiyat-detay">
-      <div class="pn-secenek"><div class="pn-grup fd-kademe" role="group" aria-label="Kademe"><span class="et">Kademe</span><button type="button" class="kd-cip" data-fdkad="">Tüm kademeler</button>${kadTum.map((id) => `<button type="button" class="kd-cip" data-fdkad="${u.esc(id)}"${id === serbest ? ' title="Serbest tüketici"' : ''}>${u.esc(kademeAd(id))}</button>`).join('')}</div><div class="pn-grup" role="group" aria-label="Gösterilen"><span class="et">Gösterilen</span>${Object.entries(FD_MOD).map(([k, x]) => `<button type="button" class="kd-cip" data-fdmod="${k}">${u.esc(x.y)}</button>`).join('')}</div></div>
+      <div class="pn-secenek"><div class="pn-grup fd-kademe" role="group" aria-label="Kademe"><span class="et">Kademe</span><button type="button" class="kd-cip" data-fdkad="">Tüm kademeler</button>${kadTum.map((id) => `<button type="button" class="kd-cip" data-fdkad="${u.esc(id)}"${id === serbest ? ' title="Serbest tüketici"' : ''}>${u.esc(kademeAd(id))}</button>`).join('')}</div><div class="pn-grup" role="group" aria-label="Gösterilen"><span class="et">Gösterilen</span>${Object.entries(FD_MOD).map(([k, x]) => `<button type="button" class="kd-cip" data-fdmod="${k}">${u.esc(x.y)}</button>`).join('')}</div><div class="pn-grup fd-gorunum" role="group" aria-label="Görünüm"></div></div>
       <div class="fd-arac"><span class="daktilo kucuk fd-birim"></span></div>
       <div class="fd-govde"></div>
       <div class="trend-not kucuk"></div></div>`);
@@ -180,6 +186,18 @@
       ic.querySelector('.fd-birim').textContent = `${FD_MOD[M].birim}${aylar.length ? ` · ${u.ayAd(ilk)} – ${u.ayAd(son)} · ${aylar.length} ay` : ''}`;
       u.$$('[data-fdkad]', ic).forEach((b) => { const on = b.dataset.fdkad === (K || ''); b.classList.toggle('aktif', on); b.setAttribute('aria-pressed', on); });
       const mb = ic.closest('.modal'); if (mb) { mb.querySelector('.modal-birim').innerHTML = birimRz(); mb.querySelector('.modal-bas h3').textContent = baslik(); }
+      const G = gorunum(), gg = ic.querySelector('.fd-gorunum');
+      gg.hidden = !TR;
+      gg.innerHTML = `<span class="et">Görünüm</span>${gorunumler().map((x) => `<button type="button" class="kd-cip${x.id === G ? ' aktif' : ''}" data-fdgor="${x.id}" aria-pressed="${x.id === G}" title="${u.esc(x.ipucu)}">${u.esc(x.ad)}</button>`).join('')}`;
+      R = null;
+      if (G !== 'yan') {
+        const alan = FD_MOD[M].alan;
+        R = K ? TR.gorunum(K, G, { alan, ay, son: ay }) : TR.tumKademeler(G.slice(5), alan, ay, ay);
+        TR.yerlestir(ic.querySelector('.fd-govde'), R);
+        ic.querySelector('.fd-birim').textContent = `${FD_MOD[M].birim} · ${TR.aralikYazi(K, alan, ay)}`;
+        ic.querySelector('.trend-not').textContent = R.not;
+        return;
+      }
       const ayniAy = aylar.filter((a, i) => i > 0 && kad.every((r) => ayniFiyat(deger(r.id, a), deger(r.id, aylar[i - 1])))).length;
       ic.querySelector('.trend-not').textContent = `Yıllar üstte: cari yıl açık, önceki yıllar kapalıyken yılın son ${M === 'otv' ? 'ÖTV\'sini' : 'fiyatını'} gösterir; yılın yanındaki + / − ile açıp kapatın${ayniAy ? ` · ${ayniAy} ayda bir önceki ayla aynı` : ''} · ▲▼ sağındaki sütuna göre · son sütun ${ayYil(ilk)}'dan bu yana toplam değişim · ${M === 'haric' ? 'ÖTV hariç 1. fiyat' : M === 'dahil' ? '1. fiyat + ÖTV' : 'ÖTV, 1. kademe'}.`;
       // sütunlar: açık yılın her ayı; kapalı yıl tek sütun (yılın son ayı; cari yılda seçili ay)
@@ -201,6 +219,10 @@
     ic.addEventListener('click', (e) => {
       const kb = e.target.closest('[data-fdkad]');
       if (kb) { K = kb.dataset.fdkad || null; ciz(); return; }
+      const gb = e.target.closest('[data-fdgor]');
+      if (gb) { TR.sakla(K ? { pg: gb.dataset.fdgor } : { pgTum: gb.dataset.fdgor }); ciz(); const x = ic.querySelector(`[data-fdgor="${gb.dataset.fdgor}"]`); if (x) x.focus({ preventScroll: true }); return; }
+      const od = R && TR.tik(e);
+      if (od) { ciz(); const x = ic.querySelector(od); if (x) x.focus({ preventScroll: true }); return; }
       const mb = e.target.closest('[data-fdmod]');
       if (mb) { M = mb.dataset.fdmod; ciz(); return; }
       const b = e.target.closest('[data-yil]');
@@ -214,7 +236,7 @@
     });
     ciz();
     const sutAd = (c) => (c.kapali ? `${c.y} son (${ayKisa(c.a)})` : ayYil(c.a));
-    const model = () => ({
+    const model = () => (R ? { ust: GT.ozet.baslik(), baslik: K ? baslik() : FD_MOD[M].baslik, alt: ic.querySelector('.fd-birim').textContent, bolumler: R.bolumler, not: TR.payNot(R), dosya: `${M === 'otv' ? 'otv' : 'gaz-birim-fiyatlari'}${M === 'dahil' ? '-otv-dahil' : ''}${K ? `-${K}` : ''}-gecmis-${ay}` } : {
       ust: GT.ozet.baslik(), baslik: K ? baslik() : FD_MOD[M].baslik, alt: `${FD_MOD[M].birim} · ${aylar.length ? `${u.ayAd(ilk)} – ${u.ayAd(son)}` : ''} · ▲▼ sağdaki sütuna göre`,
       bolumler: [{
         kolonlar: [{ ad: M === 'otv' ? 'ÖTV' : 'Kademe' }].concat(sut.map((c) => ({ ad: sutAd(c) }))).concat(sut.length > 1 && aylar.length > 1 ? [{ ad: 'Değişim' }] : []),
@@ -228,8 +250,8 @@
       dosya: `${M === 'otv' ? 'otv' : 'gaz-birim-fiyatlari'}${M === 'dahil' ? '-otv-dahil' : ''}${K ? `-${K}` : ''}-${ay}`,
     });
     ic.querySelector('.fd-arac').appendChild(GT.paylas.buton(model));
-    return u.modal({ baslik: baslik(), birim: birimRz(), icerik: ic, genis: true, sigdir: true, butonlar: (GT.app.salt ? [] : [{ yazi: 'Fiyatları düzenle →', deger: 'git' }]).concat([{ yazi: 'Kapat', tip: 'ana', deger: null }]) })
-      .then((v) => { if (v === 'git') { GT.app.durum.fiyatlar = Object.assign(GT.app.durum.fiyatlar || {}, { sekme: 'botas' }); GT.app.git('fiyatlar'); } });
+    return u.modal({ baslik: baslik(), birim: birimRz(), icerik: ic, genis: true, sigdir: true, acilinca: () => { if (R && R.baslat) ciz(); }, butonlar: (TR ? [{ yazi: 'Bütün geçmiş →', deger: 'gecmis' }] : []).concat(GT.app.salt ? [] : [{ yazi: 'Fiyatları düzenle →', deger: 'git' }]).concat([{ yazi: 'Kapat', tip: 'ana', deger: null }]) })
+      .then((v) => { if (v === 'git') { GT.app.durum.fiyatlar = Object.assign(GT.app.durum.fiyatlar || {}, { sekme: 'botas' }); GT.app.git('fiyatlar'); } else if (v === 'gecmis') { const t = K && TR.bul(K); TR.sakla(t ? { kad: t.id, alan: FD_MOD[M].alan } : { kad: '', alan: FD_MOD[M].alan }); GT.app.durum.fiyatlar = Object.assign(GT.app.durum.fiyatlar || {}, { sekme: 'gecmis' }); GT.app.git('fiyatlar'); } });
   };
   /** TÜFE penceresi: ana sayfada Hızlı bilgi ve TÜFE kutucuğu aynı pencereyi açar (kullanıcı istedi).
       Üstte uygulanan oran (yıl görünümünde yılın birikimlisi) ve formül; görünüm: yıllar yan yana ya da endeks listesi; Paylaş */
