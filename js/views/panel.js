@@ -926,7 +926,7 @@
   /** Birim yazısının türü (renk için): TL/Sm3 fiyat, Sm3 miktar, TL tutar */
   const birimSinif = (b) => (!b ? '' : b.includes('/') ? 'bk-fiyat' : /Sm3/.test(b) ? 'bk-sm3' : /TL/.test(b) ? 'bk-tl' : 'bk-diger');
   /** Bir bilgi satırı: ad (altında küçük açıklama), değer ve birimi (TL / Sm3 / TL/Sm3 değerin hemen yanında), not */
-  const hbOge = ({ hb, ad, alt = '', deger, birim = '', not = '', notSinif = '', sinif = '', ipucu = '', etiket = '' }) => `<button type="button" class="hb-oge ${sinif}" data-hb="${hb}"${ipucu ? ` title="${u.esc(ipucu)}"` : ''}${etiket ? ` aria-label="${u.esc(etiket)}"` : ''}><span class="hb-ad">${ad}${alt ? `<small>${alt}</small>` : ''}</span><span class="hb-deger">${deger}</span><span class="hb-b ${birimSinif(birim)}">${birim}</span>${not ? `<span class="hb-not${notSinif ? ' ' + notSinif : ''}">${not}</span>` : ''}<span class="hb-ok" aria-hidden="true">›</span></button>`;
+  const hbOge = ({ hb, kad = '', ad, alt = '', deger, birim = '', not = '', notSinif = '', sinif = '', ipucu = '', etiket = '' }) => `<button type="button" class="hb-oge ${sinif}" data-hb="${hb}"${kad ? ` data-hb-kad="${u.esc(kad)}"` : ''}${ipucu ? ` title="${u.esc(ipucu)}"` : ''}${etiket ? ` aria-label="${u.esc(etiket)}"` : ''}><span class="hb-ad">${ad}${alt ? `<small>${alt}</small>` : ''}</span><span class="hb-deger">${deger}</span><span class="hb-b ${birimSinif(birim)}">${birim}</span>${not ? `<span class="hb-not${notSinif ? ' ' + notSinif : ''}">${not}</span>` : ''}<span class="hb-ok" aria-hidden="true">›</span></button>`;
   const hbBos = (m) => `<div class="hb-bos">${u.esc(m)}</div>`;
   /** Konuların ortak bağlamı: seçili dönem, son ay, ÖTV dahil mi, milyon birim, fiyat notu */
   function hbBaglam(ay, yil, aylar) {
@@ -949,22 +949,22 @@
       grup: 0, ad: 'Gaz birim fiyatı', aciklama: 'Konut ve serbest tüketici, altında ÖTV; son değişim', birim: (c) => u.birimRozet('fiyat', c.dahil ? 'ÖTV dahil' : 'ÖTV hariç'),
       ciz(c) {
         const G = GT.grafik, ak = G.anaKademeler();
-        const fiyatlar = ak.map((k) => { const f = G.fiyatOzet(k.id, c.son, c.dahil ? 'top' : 'f1'); return hbOge({ hb: 'fiyat', ad: u.esc(k.ad), deger: fiyat4(f.v), birim: 'TL/Sm3', not: c.notYaz(f), ipucu: `Bütün kademelerin aylara göre fiyatları${c.dahil ? ' (ÖTV dahil)' : ''}` }); }).join('');
+        const fiyatlar = ak.map((k) => { const f = G.fiyatOzet(k.id, c.son, c.dahil ? 'top' : 'f1'); return hbOge({ hb: 'fiyat', kad: k.id, ad: u.esc(k.ad), deger: fiyat4(f.v), birim: 'TL/Sm3', not: c.notYaz(f), ipucu: `${k.ad}: yalnız bu kademenin fiyat değişimleri${c.dahil ? ' (ÖTV dahil)' : ''}` }); }).join('');
         // ÖTV (v25): "ÖTV" Konut gibi satır adı, altında hangi kademeler olduğu; bütün kademelerde aynıysa tek satır
         const kadTum = G.kademeSirasi().filter((id) => G.fiyatAl(id, c.son) !== null);
         const tek = kadTum.length && kadTum.every((id) => G.ayniFiyat(G.fiyatAl(id, c.son, 'o1'), G.fiyatAl(kadTum[0], c.son, 'o1')));
-        const otv = (tek ? [{ id: kadTum[0], ad: 'tüm kademeler' }] : ak).map((k) => { const f = G.fiyatOzet(k.id, c.son, 'o1'); return hbOge({ hb: 'otv', ad: 'ÖTV', alt: u.esc(k.ad), deger: fiyat4(f.v), birim: 'TL/Sm3', not: c.notYaz(f), sinif: 'otv', ipucu: 'ÖTV\'nin aylara göre değişimi' }); }).join('');
+        const otv = (tek ? [{ id: kadTum[0], ad: 'tüm kademeler' }] : ak).map((k) => { const f = G.fiyatOzet(k.id, c.son, 'o1'); return hbOge({ hb: 'otv', kad: tek ? '' : k.id, ad: 'ÖTV', alt: u.esc(k.ad), deger: fiyat4(f.v), birim: 'TL/Sm3', not: c.notYaz(f), sinif: 'otv', ipucu: 'ÖTV\'nin aylara göre değişimi' }); }).join('');
         return fiyatlar + otv;
       },
-      ac: (c) => GT.grafik.fiyatDetay(c.son, c.dahil ? 'dahil' : 'haric'),
+      ac: (c, kad) => GT.grafik.fiyatDetay(c.son, c.dahil ? 'dahil' : 'haric', kad),
     },
     kfiyat: {
       grup: 0, ad: 'Bütün kademe fiyatları', aciklama: 'Her kademenin güncel birim fiyatı', birim: (c) => u.birimRozet('fiyat', c.dahil ? 'ÖTV dahil' : 'ÖTV hariç'),
       ciz(c) {
         const G = GT.grafik, l = G.kademeSirasi().filter((id) => G.fiyatAl(id, c.son) !== null);
-        return l.length ? l.map((id) => { const f = G.fiyatOzet(id, c.son, c.dahil ? 'top' : 'f1'); return hbOge({ hb: 'kfiyat', ad: u.esc(G.kademeAd(id)), deger: fiyat4(f.v), birim: 'TL/Sm3', sinif: 'sik' }); }).join('') : hbBos('Bu ay için fiyat girilmemiş');
+        return l.length ? l.map((id) => { const f = G.fiyatOzet(id, c.son, c.dahil ? 'top' : 'f1'); return hbOge({ hb: 'kfiyat', kad: id, ad: u.esc(G.kademeAd(id)), deger: fiyat4(f.v), birim: 'TL/Sm3', sinif: 'sik', ipucu: `${G.kademeAd(id)}: yalnız bu kademenin fiyat değişimleri` }); }).join('') : hbBos('Bu ay için fiyat girilmemiş');
       },
-      ac: (c) => GT.grafik.fiyatDetay(c.son, c.dahil ? 'dahil' : 'haric'),
+      ac: (c, kad) => GT.grafik.fiyatDetay(c.son, c.dahil ? 'dahil' : 'haric', kad),
     },
     hizmet: {
       grup: 0, ad: 'LNG / CNG hizmet bedeli', aciklama: 'Tedarikçi başına ortalama hizmet bedeli ve değişimi', birim: () => u.birimRozet('fiyat', 'KDV hariç'),
@@ -1154,7 +1154,8 @@
       const b = e.target.closest('[data-hb]');
       if (!b) return;
       const c = hbBaglam(ay, yil, aylar);
-      if (b.dataset.hb === 'otv') GT.grafik.fiyatDetay(c.son, 'otv'); else if (HB[b.dataset.hb]) HB[b.dataset.hb].ac(c);
+      // v39 (kullanıcı istedi): fiyat satırına tıklanınca yalnız o kademenin değişimleri açılır
+      if (b.dataset.hb === 'otv') GT.grafik.fiyatDetay(c.son, 'otv', b.dataset.hbKad); else if (HB[b.dataset.hb]) HB[b.dataset.hb].ac(c, b.dataset.hbKad);
     });
     ray.addEventListener('change', (e) => {
       const cb = e.target.closest('[data-hb-otv]');
