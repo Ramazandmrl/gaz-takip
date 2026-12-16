@@ -3,7 +3,7 @@
      temel göstergeler ve dikkat edilecekler (veri kontrolünden)
    - Altta ayrıntı: şirket bazında ödemeler, LNG/CNG tedarikçileri, birim fiyatlar ve TÜFE, yılbaşından bugüne, muhasebe kaydı özeti
    Tutarlar milyon TL (ana sayfadaki gibi); "000" tam TL yapar. Yazdır / PDF, Paylaş ve Excel aynı bölümlerden üretilir.
-   Köprü: ödenecek tutarın değişimi = alış miktarı + kademe dağılımı + birim fiyat + önceki ay fiyat farkı (+ diğer); toplamı
+   Köprü: ödenecek tutarın değişimi = alış miktarı + kullanım amacı dağılımı + birim fiyat + önceki ay fiyat farkı (+ diğer); toplamı
    iki ayın farkına kuruşu kuruşuna eşittir (GT.analiz ayrıştırması, KDV dahil). */
 (function () {
   'use strict';
@@ -62,7 +62,7 @@
 
   const ETKI = {
     hacim: { ad: 'Alış miktarı', alt: 'toplam Sm3 değişimi × önceki ortalama fiyat' },
-    karisim: { ad: 'Kademe dağılımı', alt: 'alışın ucuz / pahalı kademeler arasında kayması' },
+    karisim: { ad: 'Kullanım amacı dağılımı', alt: 'alışın ucuz / pahalı fiyatlı kullanım amaçları arasında kayması' },
     fiyat: { ad: 'Birim fiyat', alt: 'Botaş fiyatı, ÖTV ve hizmet bedeli (TÜFE) değişimi' },
     ff: { ad: 'Önceki ay fiyat farkı', alt: 'revize edilen miktarlardan doğan farkın değişimi' },
     diger: { ad: 'Diğer', alt: 'elle girilen tutar, taşıma ve indirim' },
@@ -117,11 +117,11 @@
     //      göstergeler" tablosunun yerine; kademe fiyatları ayrıntıda "Botaş birim fiyatları"nda) ----
     {
       const G = gostergeler();
-      const tablo = (x0, x1, ad0, ad1) => ({
-        kolonlar: [{ ad: 'Gösterge' }, { ad: ad0 }, { ad: ad1 }, { ad: 'Fark' }, { ad: 'Değişim' }],
+      const tablo = (x0, x1, ad0, ad1) => ({ // v43: yeni ay solda
+        kolonlar: [{ ad: 'Gösterge' }, { ad: ad1 }, { ad: ad0 }, { ad: 'Fark' }, { ad: 'Değişim' }],
         satirlar: G.map((g) => {
           const v0 = g.fn(x0), v1 = g.fn(x1), sar = (v) => (g.tur === 't' ? { t: v } : g.tur === 'm' ? { m: v } : { f: v, d: 4 });
-          return { tip: g.ana ? 'grup' : g.alt0 ? 'alt' : '', h: [{ y: g.ad, alt: g.alt }, sar(v0), sar(v1), ok(v0) && ok(v1) ? { fark: v1 - v0, d: g.tur === 'f' ? 4 : undefined } : '', { o: [v0, v1] }] };
+          return { tip: g.ana ? 'grup' : g.alt0 ? 'alt' : '', h: [{ y: g.ad, alt: g.alt }, sar(v1), sar(v0), ok(v0) && ok(v1) ? { fark: v1 - v0, d: g.tur === 'f' ? 4 : undefined } : '', { o: [v0, v1] }] };
         }),
       });
       if (a0) bolumler.push(Object.assign({ id: 'aylik', ozet: true, baslik: 'Aylık değişim', alt: `${u.ayAd(pm)} → ${u.ayAd(ay)} · ödenecek tutarlar KDV dahil`, cumle: degisimCumlesi(a0, a1, 'ay') }, tablo(a0, a1, u.ayKisa(pm), u.ayKisa(ay))));
@@ -173,7 +173,7 @@
 
     // ---- birim fiyatlar ve TÜFE ----
     {
-      const kolonlar = [{ ad: 'Kademe' }, { ad: u.ayKisa(ay) }];
+      const kolonlar = [{ ad: 'Kullanım amacı' }, { ad: u.ayKisa(ay) }];
       if (pmVar) kolonlar.push({ ad: u.ayKisa(pm) }, { ad: 'Değişim' });
       const fy = (a, kd) => { const f = h.botasFiyat(a, kd); return f.yok || !f.f1 ? null : f.f1; };
       const satirlar = GT.grafik.kademeSirasi().filter((kd) => fy(ay, kd) !== null).map((kd) => {
