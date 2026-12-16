@@ -6,7 +6,7 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 39;
+  GT.SURUM = 40;
 
   const MENU = [
     { ad: 'panel', yazi: 'Ana Sayfa', ik: '🏠', mobil: true },
@@ -678,6 +678,8 @@
       u.$('#icerik').innerHTML = '<div class="yukleniyor">Excel verisi yükleniyor…</div>';
       try { await app.baslangicYukle(false); } catch (e) { u.bilgi('Excel verisi yüklenemedi: ' + e.message, 'Hata'); }
     }
+    // v40: fiyat geçmişi ve sistem kullanım bedelleri (masaüstünde veri\tarife.js; telefona GitHub senkronuyla gelir)
+    try { await GT.tarife.getir(); } catch (e) { console.error(e); }
     app.ay = varsayilanAy();
     app.ayDoldur();
     u.$('#ayTakvim').onclick = () => takvimAc();
