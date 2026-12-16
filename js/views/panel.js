@@ -947,29 +947,31 @@
   /** Tutar satırı (milyon TL; üzerine gelince tam TL) */
   const hbTL = (c, hb, ad, v, alt = '', not = '', sinif = '') => hbOge({ hb, ad: u.esc(ad), alt: alt ? u.esc(alt) : '', deger: c.M.f(v), birim: 'mn TL', not, sinif, ipucu: ok(v) ? `${tl(v)} TL` : '' });
   const fiyat4 = (v) => (ok(v) ? u.fmt(v, 4) : '–');
+  /** Botaş fiyatı, seçili birimde (v42, kullanıcı istedi: Sm3 | kWh): Sm3'te 4, kWh'te 6 hane */
+  const fiyatB = (v) => (ok(v) ? u.fmt(GT.birim.al(v), GT.birim.bas(4)) : '–');
   const HB_GRUP = [
     { ad: 'Fiyatlar ve vergi', r: 'fiyat' }, { ad: 'TÜFE', r: 'tufe' }, { ad: 'Ödemeler', r: 'odeme' }, { ad: 'Alışlar', r: 'alis' }, { ad: 'Takip', r: 'takip' },
   ];
   /** Hızlı bilgiye eklenebilen konular: { grup, ad, aciklama, birim(c), ciz(c) → satırlar, ac(c) → ayrıntı penceresi } */
   const HB = {
     fiyat: {
-      grup: 0, ad: 'Gaz birim fiyatı', aciklama: 'Konut ve serbest tüketici, altında ÖTV; son değişim', birim: (c) => u.birimRozet('fiyat', c.dahil ? 'ÖTV dahil' : 'ÖTV hariç'),
+      grup: 0, ad: 'Gaz birim fiyatı', aciklama: 'Konut ve serbest tüketici, altında ÖTV; son değişim', kwh: true, birim: (c) => GT.birim.rozet(c.dahil ? 'ÖTV dahil' : 'ÖTV hariç'),
       ciz(c) {
         const G = GT.grafik, ak = G.anaKademeler();
-        const fiyatlar = ak.map((k) => { const f = G.fiyatOzet(k.id, c.son, c.dahil ? 'top' : 'f1'); return hbOge({ hb: 'fiyat', kad: k.id, ad: u.esc(k.ad), deger: fiyat4(f.v), birim: 'TL/Sm3', not: c.notYaz(f, k.id, c.dahil ? 'top' : 'f1'), ipucu: `${k.ad}: yalnız bu kademenin fiyat değişimleri${c.dahil ? ' (ÖTV dahil)' : ''}` }); }).join('');
+        const fiyatlar = ak.map((k) => { const f = G.fiyatOzet(k.id, c.son, c.dahil ? 'top' : 'f1'); return hbOge({ hb: 'fiyat', kad: k.id, ad: u.esc(k.ad), deger: fiyatB(f.v), birim: GT.birim.ad(), not: c.notYaz(f, k.id, c.dahil ? 'top' : 'f1'), ipucu: `${k.ad}: yalnız bu kademenin fiyat değişimleri${c.dahil ? ' (ÖTV dahil)' : ''}` }); }).join('');
         // ÖTV (v25): "ÖTV" Konut gibi satır adı, altında hangi kademeler olduğu; bütün kademelerde aynıysa tek satır
         const kadTum = G.kademeSirasi().filter((id) => G.fiyatAl(id, c.son) !== null);
         const tek = kadTum.length && kadTum.every((id) => G.ayniFiyat(G.fiyatAl(id, c.son, 'o1'), G.fiyatAl(kadTum[0], c.son, 'o1')));
-        const otv = (tek ? [{ id: kadTum[0], ad: 'tüm kademeler' }] : ak).map((k) => { const f = G.fiyatOzet(k.id, c.son, 'o1'); return hbOge({ hb: 'otv', kad: tek ? '' : k.id, ad: 'ÖTV', alt: u.esc(k.ad), deger: fiyat4(f.v), birim: 'TL/Sm3', not: c.notYaz(f, k.id, 'o1'), sinif: 'otv', ipucu: 'ÖTV\'nin aylara göre değişimi' }); }).join('');
+        const otv = (tek ? [{ id: kadTum[0], ad: 'tüm kademeler' }] : ak).map((k) => { const f = G.fiyatOzet(k.id, c.son, 'o1'); return hbOge({ hb: 'otv', kad: tek ? '' : k.id, ad: 'ÖTV', alt: u.esc(k.ad), deger: fiyatB(f.v), birim: GT.birim.ad(), not: c.notYaz(f, k.id, 'o1'), sinif: 'otv', ipucu: 'ÖTV\'nin aylara göre değişimi' }); }).join('');
         return fiyatlar + otv;
       },
       ac: (c, kad) => GT.grafik.fiyatDetay(c.son, c.dahil ? 'dahil' : 'haric', kad),
     },
     kfiyat: {
-      grup: 0, ad: 'Bütün kademe fiyatları', aciklama: 'Her kademenin güncel birim fiyatı', birim: (c) => u.birimRozet('fiyat', c.dahil ? 'ÖTV dahil' : 'ÖTV hariç'),
+      grup: 0, ad: 'Bütün kademe fiyatları', aciklama: 'Her kademenin güncel birim fiyatı', kwh: true, birim: (c) => GT.birim.rozet(c.dahil ? 'ÖTV dahil' : 'ÖTV hariç'),
       ciz(c) {
         const G = GT.grafik, l = G.kademeSirasi().filter((id) => G.fiyatAl(id, c.son) !== null);
-        return l.length ? l.map((id) => { const f = G.fiyatOzet(id, c.son, c.dahil ? 'top' : 'f1'); return hbOge({ hb: 'kfiyat', kad: id, ad: u.esc(G.kademeAd(id)), deger: fiyat4(f.v), birim: 'TL/Sm3', sinif: 'sik', ipucu: `${G.kademeAd(id)}: yalnız bu kademenin fiyat değişimleri` }); }).join('') : hbBos('Bu ay için fiyat girilmemiş');
+        return l.length ? l.map((id) => { const f = G.fiyatOzet(id, c.son, c.dahil ? 'top' : 'f1'); return hbOge({ hb: 'kfiyat', kad: id, ad: u.esc(G.kademeAd(id)), deger: fiyatB(f.v), birim: GT.birim.ad(), sinif: 'sik', ipucu: `${G.kademeAd(id)}: yalnız bu kademenin fiyat değişimleri` }); }).join('') : hbBos('Bu ay için fiyat girilmemiş');
       },
       ac: (c, kad) => GT.grafik.fiyatDetay(c.son, c.dahil ? 'dahil' : 'haric', kad),
     },
@@ -1104,7 +1106,7 @@
     try { ic = T.ciz(c); } catch (e) { console.warn('hızlı bilgi', k, e); ic = hbBos('Hesaplanamadı'); }
     // "fiyat" / "tufe" sınıfları eski adlarla da kalır (v24-v25 düzeni ve testleri)
     return `<section class="hb-kutu hb-kart hb-k-${k}${k === 'fiyat' || k === 'tufe' ? ' ' + k : ''}${k === 'fiyat' && c.dahil ? ' dahil' : ''} g-${HB_GRUP[T.grup].r}" data-sk="${k}" aria-label="${u.esc(T.ad)}">`
-      + `<div class="hb-kart-bas">${tasiBtn(T.ad)}<div class="hb-grup">${u.esc(T.ad)} ${T.birim(c)}</div><button type="button" class="hb-cikar" data-hb-cikar="${k}" title="Hızlı bilgiden çıkar" aria-label="${u.esc(T.ad)}: hızlı bilgiden çıkar">✕</button></div>${ic}</section>`;
+      + `<div class="hb-kart-bas">${tasiBtn(T.ad)}<div class="hb-grup">${u.esc(T.ad)} ${T.birim(c)}</div>${T.kwh ? GT.birim.dugme() : ''}<button type="button" class="hb-cikar" data-hb-cikar="${k}" title="Hızlı bilgiden çıkar" aria-label="${u.esc(T.ad)}: hızlı bilgiden çıkar">✕</button></div>${ic}</section>`;
   }
   /** Sağdaki hızlı bilgi alanı: ray.yenile() ile yeniden yazılır (konu eklenince / çıkınca, ÖTV dahil değişince) */
   // v27 (kullanıcı istedi): hızlı bilginin tepesinde kilit. Kilitliyken (varsayılan) konular ✕ ile çıkarılamaz, yeri değişmez,
@@ -1158,6 +1160,14 @@
         return;
       }
       if (e.target.closest('[data-tasi]')) return;
+      // v42 (kullanıcı istedi): fiyat konusunun tepesinde Sm3 | kWh
+      const bd = e.target.closest('[data-birim]');
+      if (bd) {
+        const kart = bd.closest('[data-sk]').dataset.sk;
+        GT.birim.sec(bd.dataset.birim); ciz();
+        const nb = ray.querySelector(`[data-sk="${kart}"] [data-birim="${bd.dataset.birim}"]`); if (nb) nb.focus({ preventScroll: true });
+        return;
+      }
       const b = e.target.closest('[data-hb]');
       if (!b) return;
       const c = hbBaglam(ay, yil, aylar);
