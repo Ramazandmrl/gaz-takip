@@ -97,9 +97,9 @@
   function selale(t, ay0, ay1) {
     const adimlar = [
       { ad: u.ayKisa(ay0), v: t.V0, uc: true, ipucu: 'Karşılaştırılan ay tutarı' },
-      { ad: 'Hacim (Sm3)', v: t.H, ipucu: 'Toplam Sm3 değişimi × eski ortalama fiyat (kademe dağılımı aynı kalsaydı)' },
-      { ad: 'Kademe karışımı', v: t.K, ipucu: 'Sm3\'ün ucuz/pahalı kademeler arasında kayması (ör. kışın konut payı artınca ortalama fiyat düşer)' },
-      { ad: 'Fiyat', v: t.F, ipucu: 'Eski Sm3 × Δbirim fiyat (kademe bazında)' },
+      { ad: 'Hacim (Sm3)', v: t.H, ipucu: 'Toplam Sm3 değişimi × eski ortalama fiyat (kullanım amacı dağılımı aynı kalsaydı)' },
+      { ad: 'Kullanım amacı karışımı', v: t.K, ipucu: 'Sm3\'ün ucuz/pahalı kullanım amaçları arasında kayması (ör. kışın konut payı artınca ortalama fiyat düşer)' },
+      { ad: 'Fiyat', v: t.F, ipucu: 'Eski Sm3 × Δbirim fiyat (kullanım amacı bazında)' },
       { ad: 'Etkileşim', v: t.E, ipucu: 'ΔSm3 × Δbirim fiyat (ikisi birlikte değişince)' },
       { ad: u.ayKisa(ay1), v: t.V1, uc: true, ipucu: 'Seçili ay tutarı' },
     ];
@@ -179,12 +179,12 @@
     }
     satir.reverse();
     kap.appendChild(u.el(`<div class="kart"><h3>🗓 Aylık ayrışma <span class="soluk kucuk">her ay bir önceki aya göre · KDV hariç TL</span></h3>${GT.grid.tabloHtml([
-      { b: 'Ay', f: (r) => `${u.ayKisa(r.onceki)} → ${u.ayKisa(r.ay)}` },
+      { b: 'Ay', f: (r) => `${u.ayKisa(r.ay)} (önceki: ${u.ayKisa(r.onceki)})` },
       { b: 'Sm3 değişimi', f: (r) => r.dQ, tip: 'num', html: (r) => (r.dQ === null ? '' : u.fmtYuzde(r.dQ, 1)) },
       { b: 'Birim fiyat değişimi', f: (r) => r.dP, tip: 'num', html: (r) => (r.dP === null ? '' : u.fmtYuzde(r.dP, 1)) },
       { b: 'Tutar değişimi', k: 'dV_', tip: 'num', d: 0 },
       { b: 'Hacim etkisi', k: 'H', tip: 'num', d: 0 },
-      { b: 'Kademe karışımı', k: 'K', tip: 'num', d: 0 },
+      { b: 'Kullanım amacı karışımı', k: 'K', tip: 'num', d: 0 },
       { b: 'Fiyat etkisi', k: 'F', tip: 'num', d: 0 },
       { b: 'Etkileşim', k: 'E', tip: 'num', d: 0 },
       { b: 'Fiyat: Botaş gaz', k: 'fGaz', tip: 'num', d: 0 },
@@ -195,7 +195,7 @@
   GT.sayfalar.analiz = {
     ciz(kap, ay) {
       const app = GT.app, h = GT.h, dr = durum();
-      app.baslik(kap, 'Fiyat–Miktar Etkisi', 'Tutar değişiminin ne kadarı Sm3 hacminden, ne kadarı kademe karışımından, ne kadarı birim fiyattan ve ne kadarı ikisinin birlikte değişmesinden (etkileşim) geliyor · KDV hariç, taşıma hariç');
+      app.baslik(kap, 'Fiyat–Miktar Etkisi', 'Tutar değişiminin ne kadarı Sm3 hacminden, ne kadarı kullanım amacı karışımından, ne kadarı birim fiyattan ve ne kadarı ikisinin birlikte değişmesinden (etkileşim) geliyor · KDV hariç, taşıma hariç');
       const veri = GT.store.veriAylari().filter((a) => a < ay);
       const gecenYil = u.ayKaydir(ay, -12);
       let ay0 = dr.kiyas === 'onceki' ? veri[veri.length - 1] : dr.kiyas === 'yil' ? gecenYil : dr.kiyasAy;
@@ -203,7 +203,7 @@
         <div class="oz-sekme" data-ad="kapsam"><button data-v="botas">🔥 Botaş</button><button data-v="cng">🚚 LNG/CNG</button><button data-v="hepsi">Σ Toplam</button></div>
         <label>Karşılaştır <select name="kiyas"><option value="onceki">Önceki ay</option><option value="yil">Geçen yılın aynı ayı</option><option value="sec">Ay seç…</option></select></label>
         ${dr.kiyas === 'sec' ? `<label>Ay <select name="kiyasAy">${u.secenekler(veri.slice().reverse().map((a) => ({ v: a, y: u.ayAd(a) })), dr.kiyasAy)}</select></label>` : ''}
-        <label>Kırılım <select name="kirilim"><option value="sirket">Şirket</option><option value="kademe">Kademe</option>${dr.kapsam !== 'botas' ? '<option value="ted">Tedarikçi</option>' : ''}</select></label>
+        <label>Kırılım <select name="kirilim"><option value="sirket">Şirket</option><option value="kademe">Kullanım amacı</option>${dr.kapsam !== 'botas' ? '<option value="ted">Tedarikçi</option>' : ''}</select></label>
         <label>Şirket <select name="sirket">${u.secenekler(h.sirketler().map((s) => s.ad), dr.sirket, 'Tümü')}</select></label></div>`);
       u.$$('[data-ad=kapsam] button', ar).forEach((b) => b.classList.toggle('aktif', b.dataset.v === dr.kapsam));
       ar.querySelector('[name=kiyas]').value = dr.kiyas;
@@ -220,8 +220,8 @@
       kap.appendChild(u.el(`<div class="kartlar etki-kartlar">
         <div class="ozet-kart"><div class="et">${u.ayAd(ay0)}</div><div class="deger">${u.fmt(t.V0, 0)}</div><div class="alt">${u.fmt(t.Q0, 0)} Sm3 · ${t.P0 === null ? '—' : u.fmt(t.P0, 4)} TL/Sm3</div></div>
         ${etki('Hacim (Sm3) etkisi', t.H, `toplam Sm3 ${yuzde(t.dQ)} · eski ortalama fiyatla`)}
-        ${etki('Kademe karışımı', t.K, 'Sm3 ucuz/pahalı kademeler arasında kaydı')}
-        ${etki('Fiyat etkisi', t.F, `kademe birim fiyatları · ort. fiyat ${yuzde(t.dP)}`)}
+        ${etki('Kullanım amacı karışımı', t.K, 'Sm3 ucuz/pahalı kullanım amaçları arasında kaydı')}
+        ${etki('Fiyat etkisi', t.F, `birim fiyatlar · ort. fiyat ${yuzde(t.dP)}`)}
         ${etki('Etkileşim', t.E, 'Sm3 ve fiyat birlikte değişince')}
         <div class="ozet-kart vurgu-kirmizi"><div class="et">${u.ayAd(ay)}</div><div class="deger">${u.fmt(t.V1, 0)}</div><div class="alt">${isaretli(t.V1 - t.V0)} TL (${yuzde(t.dV)}) · ${u.fmt(t.Q1, 0)} Sm3</div></div>
       </div>`));
@@ -249,18 +249,18 @@
       const gruplar = new Map();
       for (const x of liste) { const k = x[anahtar] || '—'; if (!gruplar.has(k)) gruplar.set(k, []); gruplar.get(k).push(x); }
       const sira = new Map(h.sirketler().map((s, i) => [s.ad, i]));
-      const satirlar = Array.from(gruplar.entries()).map(([ad, l]) => ({ ad, ...topla(l) })).sort((a, b) => (anahtar === 'sirket' ? (sira.has(a.ad) ? sira.get(a.ad) : 99) - (sira.has(b.ad) ? sira.get(b.ad) : 99) : Math.abs(b.V1 - b.V0) - Math.abs(a.V1 - a.V0)));
-      const baslik = { sirket: 'Şirket', kademe: 'Kademe', ted: 'Tedarikçi' }[anahtar];
+      const satirlar = Array.from(gruplar.entries()).map(([ad, l]) => ({ ad: anahtar === 'kademe' && ad !== '—' && ad !== 'Elle tutar' ? u.amac(ad).ad : ad, ...topla(l) })).sort((a, b) => (anahtar === 'sirket' ? (sira.has(a.ad) ? sira.get(a.ad) : 99) - (sira.has(b.ad) ? sira.get(b.ad) : 99) : Math.abs(b.V1 - b.V0) - Math.abs(a.V1 - a.V0)));
+      const baslik = { sirket: 'Şirket', kademe: 'Kullanım amacı', ted: 'Tedarikçi' }[anahtar];
       const pct = (k) => (r) => (r[k] === null ? '' : u.fmtYuzde(r[k], 1));
       kap.appendChild(u.el(`<div class="kart"><h3>📋 ${baslik} bazında ayrışma <span class="soluk kucuk">${u.ayAd(ay0)} → ${u.ayAd(ay)} · KDV hariç TL</span></h3>${GT.grid.tabloHtml([
         { b: baslik, k: 'ad', html: (r) => (r.toplam ? '<b>Toplam</b>' : anahtar === 'sirket' ? `<span class="renk-nokta" style="--renk:${u.sirketRenk(r.ad)}"></span>${u.esc(r.ad)}` : u.esc(r.ad)) },
-        { b: `Sm3 ${u.ayKisa(ay0)}`, k: 'Q0', tip: 'num', d: 0 }, { b: `Sm3 ${u.ayKisa(ay)}`, k: 'Q1', tip: 'num', d: 0 }, { b: 'Sm3 Δ%', k: 'dQ', html: pct('dQ'), sinif: 'sag' },
-        { b: `Fiyat ${u.ayKisa(ay0)}`, k: 'P0', tip: 'num', d: 4, top: false }, { b: `Fiyat ${u.ayKisa(ay)}`, k: 'P1', tip: 'num', d: 4, top: false }, { b: 'Fiyat Δ%', k: 'dP', html: pct('dP'), sinif: 'sag' },
-        { b: `Tutar ${u.ayKisa(ay0)}`, k: 'V0', tip: 'num', d: 0 }, { b: `Tutar ${u.ayKisa(ay)}`, k: 'V1', tip: 'num', d: 0 },
-        { b: 'Hacim etkisi', k: 'H', tip: 'num', d: 0 }, { b: 'Kademe karışımı', k: 'K', tip: 'num', d: 0 }, { b: 'Fiyat etkisi', k: 'F', tip: 'num', d: 0 }, { b: 'Etkileşim', k: 'E', tip: 'num', d: 0 },
+        { b: `Sm3 ${u.ayKisa(ay)}`, k: 'Q1', tip: 'num', d: 0 }, { b: `Sm3 ${u.ayKisa(ay0)}`, k: 'Q0', tip: 'num', d: 0 }, { b: 'Sm3 Δ%', k: 'dQ', html: pct('dQ'), sinif: 'sag' },
+        { b: `Fiyat ${u.ayKisa(ay)}`, k: 'P1', tip: 'num', d: 4, top: false }, { b: `Fiyat ${u.ayKisa(ay0)}`, k: 'P0', tip: 'num', d: 4, top: false }, { b: 'Fiyat Δ%', k: 'dP', html: pct('dP'), sinif: 'sag' },
+        { b: `Tutar ${u.ayKisa(ay)}`, k: 'V1', tip: 'num', d: 0 }, { b: `Tutar ${u.ayKisa(ay0)}`, k: 'V0', tip: 'num', d: 0 },
+        { b: 'Hacim etkisi', k: 'H', tip: 'num', d: 0 }, { b: 'Kullanım amacı karışımı', k: 'K', tip: 'num', d: 0 }, { b: 'Fiyat etkisi', k: 'F', tip: 'num', d: 0 }, { b: 'Etkileşim', k: 'E', tip: 'num', d: 0 },
         { b: 'Toplam Δ', f: (r) => r.V1 - r.V0, tip: 'num', d: 0 },
       ], satirlar, { altSatirlar: [{ satir: { ad: 'Toplam', toplam: true, ...t }, sinif: 'ara-toplam' }], satirRenk: anahtar === 'sirket' ? (r) => u.sirketRenk(r.ad) : undefined })}
-        <p class="kucuk soluk"><b>Kademe karışımı:</b> kademe fiyatları değişmese de Sm3 ucuz kademeye (ör. kışın konut) kayınca ortalama fiyat düşer, pahalı kademeye kayınca yükselir. Toplam satırı tüm kapsam üzerinden hesaplanır; şirketler arası kayma da karışıma dahildir. Yeni eklenen ya da o ay alışı olmayan kalemler karışıma yazılır.</p></div>`));
+        <p class="kucuk soluk"><b>Kullanım amacı karışımı:</b> fiyatlar değişmese de Sm3 ucuz kullanım amacına (ör. kışın konut) kayınca ortalama fiyat düşer, pahalıya kayınca yükselir. Toplam satırı tüm kapsam üzerinden hesaplanır; şirketler arası kayma da karışıma dahildir. Yeni eklenen ya da o ay alışı olmayan kalemler karışıma yazılır.</p></div>`));
 
       simulasyon(kap, t, dr, ay);
       aylikAyrisma(kap, dr, ay);
