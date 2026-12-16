@@ -3247,13 +3247,16 @@ html.tel .tg-kart .tg-gor > .tablo-kap:not(.sg) { max-height: calc(100dvh - 190p
 .hb-kart-bas .birim-sec svg { width: 7px; height: 10px; }
 
 /* iki ayrı bölüm: LNG / CNG hizmet | SKB */
-.tg-ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 1120px; margin: 0 0 12px; }
-.tg-ikili button { display: block; padding: 10px 16px; border: 1.5px solid rgba(26, 23, 20, .3); border-radius: 8px; background: rgba(255, 252, 244, .45); color: #4f463b; text-align: left; cursor: pointer; }
-.tg-ikili b { display: block; font-family: var(--f-baslik); font-weight: 800; font-size: 15px; line-height: 1.25; }
-.tg-ikili small { display: block; margin-top: 2px; font-family: var(--f-daktilo); font-size: 12px; color: var(--soluk); }
+.tg-ikili { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.tg-ikili button { display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border: 1.5px solid rgba(26, 23, 20, .3); border-radius: 7px; background: rgba(255, 252, 244, .45); color: #4f463b; text-align: left; cursor: pointer; }
+.tg-ikili svg { flex: none; opacity: .75; }
+.tg-ikili b { font-family: var(--f-baslik); font-weight: 800; font-size: 13.5px; line-height: 1.25; }
 .tg-ikili button:hover { border-color: var(--yazi); background: #fff; }
-.tg-ikili button.aktif { border-color: var(--turuncu); background: var(--kart); box-shadow: inset 0 4px 0 var(--turuncu); }
-.tg-ikili button.aktif b { color: var(--turuncu); }
+.tg-ikili button.aktif { border-color: var(--turuncu); background: var(--kart); color: var(--turuncu); box-shadow: inset 0 -3px 0 var(--turuncu); }
+/* giriş sekmeleri: tablodaki Sm3 fiyatlarını yerinde kWh'e çeviren simge */
+.cevir-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border: 1.5px solid #6b5233; border-radius: 6px; background: var(--kagit-acik); color: #6b5233; font-family: var(--f-baslik); font-size: 12.5px; font-weight: 800; line-height: 1.35; cursor: pointer; }
+.cevir-btn:hover { background: #6b5233; color: #fff; }
+.cevir-btn:focus-visible { outline: 2px solid var(--turuncu); outline-offset: 2px; }
 .tg-ikili button:focus-visible { outline: 2px solid var(--turuncu); outline-offset: 2px; }
 
 /* işaretli kademe düğmeleri; kapananlar soluk */
@@ -3269,11 +3272,38 @@ html.tel .tg-kart .tg-gor > .tablo-kap:not(.sg) { max-height: calc(100dvh - 190p
 .tg-kapali .tg-isr.aktif, .tg-kapali .tg-isr.aktif:hover:not(:disabled) { background: #8c8270; border-color: #8c8270; }
 .tg-isr small { margin-left: 5px; font-size: 10px; font-weight: 400; opacity: .85; }
 
+/* v44: Konut sabit; kapananlar listenin sonunda, seçilen dönemde yoksa soluk; altında küçük bilgi kutusu */
+.kd-cip.tg-sabit, .kd-cip.tg-sabit:hover:not(:disabled) { display: inline-flex; align-items: center; background: var(--turuncu); border-color: var(--turuncu); color: #fff; cursor: default; }
+.tg-sabit small { margin-left: 6px; font-size: 10px; font-weight: 500; opacity: .9; }
+.tg-son { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.tg-son > em { margin-right: 2px; font-style: normal; font-size: 12px; font-weight: 600; color: #8c8270; }
+.tg-son .tg-isr.aktif, .tg-son .tg-isr.aktif:hover:not(:disabled) { background: #6e6556; border-color: #6e6556; }
+.tg-son .tg-amac > b { color: #6e6556; }
+.tg-kapanan { display: flex; align-items: baseline; gap: 6px 16px; margin: 2px 10px 8px 112px; padding: 7px 12px; border: 1px solid rgba(26, 23, 20, .2); border-left: 4px solid #8c8270; border-radius: 4px; background: #f3ecdc; font-size: 12.5px; }
+.tg-kapanan > b { flex: none; width: 92px; line-height: 1.25; color: #5d5343; }
+.tg-kapanan ul { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 5px 18px; margin: 0; padding: 0; list-style: none; }
+.tg-kapanan li { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; line-height: 1.35; }
+.tg-kapanan li > b { grid-column: 1 / -1; }
+.tg-kapanan li > span { color: #5d5343; }
+.tg-kapanan li > i { font-style: normal; font-variant-numeric: tabular-nums; color: #5d5343; }
+html.tel .tg-kapanan { flex-direction: column; margin: 8px 0 4px; font-size: 13.5px; }
+html.tel .tg-kapanan > b { width: auto; }
+html.tel .tg-kapanan ul { width: 100%; grid-template-columns: 1fr; gap: 8px; }
+
+.tg-tablo th small.duz { white-space: nowrap; }
+html.tel .tg-amac { flex-wrap: wrap; }
+html.tel .tg-amac .kd-cip { white-space: nowrap; }
+/* v44: dağıtım şirketi bazlı, tüm unsurlar */
+.tg-unsur td { min-width: 104px; }
+.tg-unsur td.tp { font-weight: 700; background: rgba(140, 130, 112, .1); }
+.tg-blok .tg-tablo.tg-unsur td.gn { color: var(--turuncu); font-weight: 800; }
+html:not(.tel) .tg .pn-secenek > .pn-grup:has(> .et > small) { min-height: 42px; }
+
 /* SKB kademeleri: altısı birden, aralıklarıyla; altında Botaş karşılığı */
 html:not(.tel) .tg .pn-secenek .pn-grup.tg-kadgrup { align-items: flex-start; padding-top: 8px; padding-bottom: 8px; }
 .tg .pn-secenek .pn-grup.tg-kadgrup > .et small { margin-top: 3px; white-space: normal; max-width: 80px; }
 .tg-kad6 { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px 6px; }
-.tg .pn-secenek .kd-cip.tg-kk { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 3px 6px; padding: 6px 6px 6px 8px; border-radius: 6px; text-align: left; line-height: 1.25; }
+.tg .pn-secenek .kd-cip.tg-kk { display: grid; grid-template-columns: 1fr; align-items: center; gap: 3px 6px; padding: 6px 6px 6px 8px; border-radius: 6px; text-align: left; line-height: 1.25; }
 .tg-kk > span:last-child { display: contents; }
 .tg-kk b { font-family: var(--f-baslik); font-weight: 800; font-size: 13px; }
 .tg-kk i { grid-column: 1 / -1; font-style: normal; font-weight: 600; font-size: 12px; letter-spacing: -.01em; white-space: nowrap; }
@@ -3384,9 +3414,8 @@ html.tel .birim-sec button { padding: 7px 10px; font-size: 13px; }
 html.tel .hb-kart-bas .birim-sec button { padding: 5px 7px; font-size: 11.5px; }
 html.tel .tg-dugme { flex-direction: column-reverse; align-items: flex-end; gap: 8px; }
 html.tel .tg-ikili { gap: 6px; }
-html.tel .tg-ikili button { padding: 9px 10px; }
-html.tel .tg-ikili b { font-size: 13.5px; }
-html.tel .tg-ikili small { font-size: 11px; }
+html.tel .tg-ikili button { padding: 10px 11px; }
+html.tel .cevir-btn { padding: 9px 13px; font-size: 13.5px; }
 html.tel .tg-kad6 { flex-basis: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html.tel .tg-kb { display: none; }
 html.tel .tg .pn-secenek .kd-cip.tg-kk { padding: 8px; }
@@ -3567,6 +3596,26 @@ table.grid td.sabit:has(> .gr-alt) { max-width: 320px; overflow: hidden; text-ov
 .df-mevcut span { display: flex; justify-content: space-between; gap: 8px; }
 .df-mevcut i { font-style: normal; color: #5d5343; }
 .df-mevcut b { font-variant-numeric: tabular-nums; }
+/* v44: yalnız 1. kademe; konut fiyatının parçaları alt alta */
+.df-mevcut.tek { grid-template-columns: 1fr; gap: 0; padding: 4px 12px; border: 1.5px solid #d9cdb2; border-radius: 6px; background: #fffdf7; }
+.df-mevcut.tek span { align-items: center; padding: 7px 0; }
+.df-mevcut.tek span + span { border-top: 1px solid #e6dcc4; }
+.df-mevcut.tek i { font-weight: 600; color: var(--yazi); }
+.df-mevcut.tek i small { display: block; font-weight: 500; }
+.df-mevcut.tek b { font-size: 18px; }
+.tg-defterler { display: flex; gap: 8px; }
+.defter .bk { font-size: 27px; }
+.defter .hs.kw { font-size: 17px; color: #6b5233; }
+.defter .sn { margin-top: calc(var(--sat) / 2); font-size: 17px; color: #6b7690; }
+.defter table.df-top { width: auto; margin-left: 34px; font-size: 21px; }
+.defter table.df-top :is(th, td):first-child { padding: 0 34px 0 0; text-align: left; }
+.defter table.df-top td.nt { padding-left: 22px; font-size: 15px; color: #6b7690; text-align: left; }
+.defter table.df-top tr.cz :is(th, td:nth-child(2)) { box-shadow: inset 0 2px 0 currentColor; }
+.defter table.df-top tr.yn :is(th, td:nth-child(2)) { font-size: 23px; color: #c0262d; }
+html.tel .defter table.df-top { margin-left: 0; font-size: 18.5px; }
+html.tel .defter table.df-top :is(th, td):first-child { padding-right: 12px; }
+html.tel .defter table.df-top td.nt { padding-left: 10px; font-size: 13.5px; white-space: normal; line-height: 1.15; }
+html.tel .defter table.df-top tr.yn :is(th, td:nth-child(2)) { font-size: 19.5px; }
 /* üç düğmeli birim seçimi dar kutuda başlığın rozetine binmesin: başlık üstte, düğmeler altında */
 .hizli-bilgi .hb-kart-bas:has(.birim-sec) { flex-wrap: wrap; row-gap: 6px; }
 .hizli-bilgi .hb-kart-bas:has(.birim-sec) .hb-grup { flex: 1 1 100%; }
