@@ -162,6 +162,8 @@
     /** 'sm3' | 'kwh' | 'iki' (üstte Sm3, altında kWh) */
     mod() { if (birimMod === null) { let v = ''; try { v = localStorage.getItem(BIRIM); } catch (e) { /* kapalı */ } birimMod = v === 'kwh' || v === 'iki' ? v : 'sm3'; } return birimMod; },
     sec(v) { birimMod = v === 'kwh' || v === 'iki' ? v : 'sm3'; try { localStorage.setItem(BIRIM, birimMod); } catch (e) { /* dolu */ } },
+    /** fn'i verilen birimle çalıştırır: giriş sekmelerinin Sm3 ⇄ kWh simgesi buradaki genel seçimden ayrıdır (v44) */
+    ile(v, fn) { const e = BR.mod(); birimMod = v; try { return fn(); } finally { birimMod = e; } },
     kwhMi: () => BR.mod() === 'kwh',
     iki: () => BR.mod() === 'iki',
     kwh: (v) => (ok(v) ? v / 10.64 : v),
@@ -181,6 +183,7 @@
     /** Dar kutu başlığı (Hızlı bilgi): ikisi bir arada seçiliyken birimler rakamların yanında yazar, başlıkta yalnız ek kalır */
     rozetKisa: (ek) => (BR.iki() ? `<span class="hb-ek">${u.esc(ek || '')}</span>` : BR.rozet(ek)),
     simge: '<svg viewBox="0 0 12 16" width="9" height="12" aria-hidden="true"><path d="M7 0 0 9h4.5L4 16l8-10H7z" fill="currentColor"/></svg>',
+    cevirSimge: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 5.5h10M9.8 2.6l2.9 2.9-2.9 2.9M13.5 10.5h-10M6.2 7.6l-2.9 2.9 2.9 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     /** Sm3 | ⚡ kWh | Sm3 + kWh düğmesi; tıklama: closest('[data-birim]') → BR.sec(...) */
     dugme: () => `<span class="birim-sec" role="group" aria-label="Fiyat birimi">${[['sm3', 'Sm3', 'Fiyatları Sm3 başına göster'], ['kwh', BR.simge + 'kWh', 'Fiyatları kWh başına göster (Sm3 fiyatı ÷ 10,64)'], ['iki', 'Sm3 + kWh', 'İkisini alt alta göster: üstte Sm3, altında kWh fiyatı']].map(([v, y, i]) => `<button type="button" data-birim="${v}" class="${v === BR.mod() ? 'aktif' : ''}" aria-pressed="${v === BR.mod()}" title="${i}">${y}</button>`).join('')}</span>`,
   });
@@ -567,7 +570,7 @@
   // ---------------------------------------------------------------------
   //  Seçim satırları ve ortak iskelet
   // ---------------------------------------------------------------------
-  const DONEM = [[0, 'Bütün yıllar'], [10, 'Son 10 yıl'], [5, 'Son 5 yıl'], [3, 'Son 3 yıl']];
+  const DONEM = [[0, 'Bütün yıllar'], [10, 'Son 10 yıl'], [5, 'Son 5 yıl'], [3, 'Son 3 yıl'], [1, 'Bu yıl']];
   const donemHtml = () => grupHtml('Dönem', DONEM.map(([v, y]) => cip('tggy', v, y, v === (D().gYil || 0))).join(''));
   const donemAd = () => (DONEM.find((x) => x[0] === (D().gYil || 0)) || DONEM[0])[1];
   const donemIlk = (son) => (D().gYil ? `${+son.slice(0, 4) - D().gYil + 1}-01` : '');
@@ -581,9 +584,20 @@
     if (!secili.includes(id)) return secili.concat(id);
     return secili.length > 1 ? secili.filter((x) => x !== id) : secili;
   }
-  /** Kademe işaret düğmesi (v42, kullanıcı istedi): ✓ işaretli kutu; her tıklama o kademeyi ekler / çıkarır */
-  const isaretCip = (ad, deger, ic, secili, { sinif = '', ipucu = '' } = {}) => `<button type="button" class="kd-cip tg-isr ${sinif}${secili ? ' aktif' : ''}" data-${ad}="${u.esc(deger)}" aria-pressed="${!!secili}"${ipucu ? ` title="${u.esc(ipucu)}"` : ''}><span class="isaret" aria-hidden="true">${secili ? '✓' : ''}</span>${ic}</button>`;
+  /** Çoklu seçim düğmesi: her tıklama ekler / çıkarır. İşaret kutusu yok, seçili olan koyudur (v44, kullanıcı istedi); kutu: yine de işaretli; pasif: tıklanamaz */
+  const isaretCip = (ad, deger, ic, secili, { sinif = '', ipucu = '', kutu = false, pasif = false } = {}) => `<button type="button" class="kd-cip tg-isr ${sinif}${secili ? ' aktif' : ''}" data-${ad}="${u.esc(deger)}" aria-pressed="${!!secili}"${pasif ? ' disabled' : ''}${ipucu ? ` title="${u.esc(ipucu)}"` : ''}>${kutu ? `<span class="isaret" aria-hidden="true">${secili ? '✓' : ''}</span>` : ''}${ic}</button>`;
+  /** Kullanım amacı düğmeleri: kademesi olan amaçta adı bir kez yazar, yanında 1. / 2. Kademe düğmeleri (v43).
+      sabit: hep seçili duran (v44, kullanıcı istedi: Konut sabit); ek(s): düğmedeki küçük yazı; pasif(s): bu dönemde yok */
+  function amacCipleri(l, sec, { sabit = '', ek = () => '', pasif = () => false, ipucu = () => '' } = {}) {
+    const gr = [];
+    for (const s of l) { const a = u.amac(s.ad), z = gr.find((x) => x.amac === a.amac); if (z) z.l.push([s, a]); else gr.push({ amac: a.amac, l: [[s, a]] }); }
+    const d = (s, ad) => (s.id === sabit ? `<span class="kd-cip aktif tg-sabit" title="${u.esc(u.amac(s.ad).ad)} hep gösterilir">${u.esc(ad)}<small>sabit</small></span>`
+      : isaretCip('tgkad', s.id, `<span>${u.esc(ad)}${ek(s) ? `<small>${u.esc(ek(s))}</small>` : ''}</span>`, sec.includes(s.id) && !pasif(s), { ipucu: ipucu(s), pasif: pasif(s) }));
+    return gr.map((z) => (z.l.some(([, a]) => a.no) || z.l.length > 1 ? `<span class="tg-amac"><b>${u.esc(z.amac)}</b>${z.l.map(([s, a]) => d(s, a.alt || a.amac)).join('')}</span>` : d(z.l[0][0], z.l[0][1].ad))).join('');
+  }
   /** İşaret değiştir: son kalan çıkarılamaz */
+  /** Ayın KDV oranı: genel oran 10 Temmuz 2023'te %18'den %20'ye çıktı (7346 sayılı Cumhurbaşkanı Kararı, RG 07.07.2023); sonrası programın KDV ayarı */
+  T.kdv = (ay) => (ay && ay < '2023-07' ? 0.18 : GT.h.kdv());
   const isaretle = (l, id) => (!l.includes(id) ? l.concat(id) : l.length > 1 ? l.filter((x) => x !== id) : l);
   /** Görünümün içindeki ortak tıklamalar (yıl aç / kapat, dönem, ölçek, Aç / Kapat, Sm3 | kWh); odaklanacak düğmenin seçicisi ya da '' */
   function ortakTik(b) {
@@ -704,27 +718,28 @@
     const kapandi = (s) => s.grup === 'kapali' || !!(s.bit && s.bit.slice(0, 7) < son);
     const ACIK = tum.filter((s) => !kapandi(s)), KAPALI = tum.filter(kapandi), acikId = ACIK.map((s) => s.id);
     const olan = (l) => l.filter((id) => tum.some((s) => s.id === id));
-    const gecerli = (l) => { const x = olan(l); return x.length ? x : olan(ANA3); };
+    // Fiyatlar sayfasında Konut hep seçilidir (v44, kullanıcı istedi); "Hızlı bilgi" penceresi yalnız tıklanan kademeyle açılır
+    const sabit = kalici && acikId.includes('konut') ? 'konut' : '';
+    const gecerli = (l) => { const x = olan(l), y = x.length ? x : olan(ANA3); return sabit && !y.includes(sabit) ? [sabit].concat(y) : y; };
+    // kapanan kullanım amacı, seçilen dönemde fiyatı varsa seçilebilir; yoksa soluk durur ve tabloya girmez (seçimi unutulmaz)
+    const donemde = (s) => !kapandi(s) || s.bit.slice(0, 7) >= donemIlk(son);
     let sec = gecerli(idler), tablolar = [], p = null;
     const hepsiMi = () => acikId.every((x) => sec.includes(x));
-    const baslik = () => { const l = tum.filter((s) => sec.includes(s.id)); const a = u.amacListe(l.map((s) => s.ad)); return hepsiMi() && l.length > 3 ? `Bütün kullanım amaçları${l.length > acikId.length ? ` ve ${l.length - acikId.length} kapanan` : ''}` : a.length <= 4 ? a.join(', ') : `${a.length} kullanım amacı`; };
-    const ipucu = (s) => { const f = fark.get(s.id); return (f ? (f.ilk ? `CNG fiyatı ${ayYil(f.ilk)} – ${ayYil(f.son)} arasında boru hattından farklı${f.simdi ? '' : ', bugün aynı'} · ` : '') : kapandi(s) ? `Kapandı: son ay ${ayYil(s.bit)} · ` : '') + 'tıklayınca eklenir / çıkar, çift tıklayınca yalnız bu gösterilir'; };
-    const dugme = (s, ad) => isaretCip('tgkad', s.id, `<span>${u.esc(ad || kisaAd(s))}${kapandi(s) ? `<small>${u.esc(ayYil(s.bit))}</small>` : ''}</span>`, sec.includes(s.id), { ipucu: ipucu(s) });
-    /** Kullanım amacına göre kümeler: kademesi olan amaçta adı bir kez yazar, yanında 1. / 2. Kademe düğmeleri (v43) */
-    const kumeler = (l) => {
-      const gr = [];
-      for (const s of l) { const a = u.amac(s.ad), z = gr.find((x) => x.amac === a.amac); if (z) z.l.push([s, a]); else gr.push({ amac: a.amac, l: [[s, a]] }); }
-      return gr.map((z) => (z.l.some(([, a]) => a.no) || z.l.length > 1 ? `<span class="tg-amac"><b>${u.esc(z.amac)}</b>${z.l.map(([s, a]) => dugme(s, a.alt || a.amac)).join('')}</span>` : dugme(z.l[0][0]))).join('');
-    };
+    const gosterilen = () => { const l = tum.filter((s) => sec.includes(s.id)), x = l.filter(donemde); return x.length ? x : l; };
+    const baslik = () => { const l = gosterilen(); const a = u.amacListe(l.map((s) => s.ad)); return hepsiMi() && l.length > 3 ? `Bütün kullanım amaçları${l.length > acikId.length ? ` ve ${l.length - acikId.length} kapanan` : ''}` : a.length <= 4 ? a.join(', ') : `${a.length} kullanım amacı`; };
+    const ipucu = (s) => { const f = fark.get(s.id); if (!donemde(s)) return `Bu dönemde yok: ${ayYil(s.bit)} sonunda kapandı. Görmek için daha uzun bir dönem seçin`; return (f ? (f.ilk ? `CNG fiyatı ${ayYil(f.ilk)} – ${ayYil(f.son)} arasında boru hattından farklı${f.simdi ? '' : ', bugün aynı'} · ` : '') : kapandi(s) ? `Kapandı: son ay ${ayYil(s.bit)} · ` : '') + 'tıklayınca eklenir / çıkar, çift tıklayınca yalnız bu gösterilir'; };
+    const kumeler = (l) => amacCipleri(l, sec, { sabit, pasif: (s) => !donemde(s), ipucu });
+    /** Küçük bilgi kutusu: kapanan kullanım amaçları, yürürlükte oldukları aylar ve son fiyatları (v44, kullanıcı istedi) */
+    const kapananHtml = () => (!kalici || !KAPALI.length ? '' : `<div class="tg-kapanan"><b>Kapanan kullanım amaçları</b><ul>${KAPALI.map((s) => { const l = T.olaylar(s, alan), x = l[l.length - 1]; return `<li><b>${u.esc(kisaAd(s))}</b><span>${l.length ? `${ayYil(l[0].t)} – ${ayYil(s.bit)}` : ayYil(s.bit)}</span>${x ? `<i>son ${alan === 'o1' ? 'ÖTV' : 'fiyat'} ${u.fmt(BR.al(x.v), BR.bas(4))}</i>` : ''}</li>`; }).join('')}</ul></div>`);
     const ciz = (odak) => {
-      const g = gorunumSec(D()[gAnahtar]), S = fiyatSerileri(sec, alan, son).map(birimle), tel = GT.app.telefon;
-      const kademe = grupHtml('Kullanım amacı', isaretCip('tghep', '', '<span>Hepsi</span>', hepsiMi(), { sinif: 'hepsi', ipucu: hepsiMi() ? 'Tıklayınca yalnız Konut kalır' : 'Tıklayınca hepsi işaretlenir' }) + kumeler(ACIK), '', 've kademesi')
-        + (KAPALI.length ? grupHtml('Kapanan', kumeler(KAPALI), 'tg-kapali') : '');
+      const gl = gosterilen(), g = gorunumSec(D()[gAnahtar]), S = fiyatSerileri(gl.map((s) => s.id), alan, son).map(birimle), tel = GT.app.telefon;
+      const kademe = grupHtml('Kullanım amacı', isaretCip('tghep', '', '<span>Hepsi</span>', hepsiMi(), { sinif: 'hepsi', ipucu: hepsiMi() ? 'Tıklayınca yalnız Konut kalır' : 'Tıklayınca yürürlükteki bütün kullanım amaçları seçilir' }) + kumeler(ACIK)
+        + (KAPALI.length ? `<span class="tg-son"><span class="tg-ara" aria-hidden="true"></span><em>Kapanan</em>${kumeler(KAPALI)}</span>` : ''), '', 've kademesi') + kapananHtml();
       const ac = ic.querySelector('details.tg-kadsec'), acikti = ac && ac.open;
       const c = { ay: ay > son ? son : ay, son, ilk: donemIlk(son), bas: BR.bas(4), ad: 'Kullanım amacı', deger: ALAN[alan].ne, anahtar: 'fiyat' };
       const gor = S.filter((s) => pencereAylari(s, c).length), dn = S.length ? donemYazi(S, c) : '';
       p = { tur: alan === 'o1' ? 'Botaş · ÖTV' : 'Botaş fiyatı', secim: baslik(), alt: `${BR.ad()} · ${alan === 'o1' ? 'özel tüketim vergisi' : ALAN[alan].y + ', KDV hariç'}${dn ? ' · ' + dn : ''}`,
-        ozellik: [['Kullanım amacı', u.amacListe(tum.filter((s) => sec.includes(s.id)).map((s) => s.ad)).join(', ')], ['Fiyat', ALAN[alan].y], ['Dönem', donemAd()], ['Görünüm', gorAdi(g)]], dosya: `botas-fiyat-${sec.length === 1 ? sec[0] : sec.length + '-secim'}${alan === 'f1' ? '' : '-' + alan}` };
+        ozellik: [['Kullanım amacı', u.amacListe(gl.map((s) => s.ad)).join(', ')], ['Fiyat', ALAN[alan].y], ['Dönem', donemAd()], ['Görünüm', gorAdi(g)]], dosya: `botas-fiyat-${gl.length === 1 ? gl[0].id : gl.length + '-secim'}${alan === 'f1' ? '' : '-' + alan}` };
       ic.dataset.g = g;
       basYaz(ic, p);
       ic.querySelector('.pn-secenek').innerHTML = (tel ? `<details class="tg-kadsec"${acikti ? ' open' : ''}><summary><span class="et">Kullanım amacı</span><b>${u.esc(baslik())}</b></summary>${kademe}</details>` : kademe)
@@ -784,7 +799,7 @@
       .then((v) => {
         if (!v) return;
         if (v === 'gecmis') { const x = e.durum(); sakla({ kadl: x.sec, alan: x.alan, g: gorunumSec(D().pg) }); }
-        GT.app.durum.fiyatlar = Object.assign(GT.app.durum.fiyatlar || {}, { sekme: v === 'git' ? 'botas' : 'gecmis' });
+        GT.app.durum.fiyatlar = Object.assign(GT.app.durum.fiyatlar || {}, { sekme: v === 'git' ? 'botas' : 'gecmis', kwh: false });
         GT.app.git('fiyatlar');
       });
   };
@@ -792,6 +807,6 @@
   // tarife-hizmet.js ve tarife-defter.js'in kullandığı ortak parçalar
   T.ic = {
     ok, iki, veri, AY3, gunAy, tarihYazi, es, sadelestir, aylaraBol, oran, oranYazi, oranSinif, oranKisa, ayniD, cip, grupHtml, ayYil, D, sakla, oranTd, ortakOran, ortakMi, degerTd, payHucre, paySayi, sayiHtml, payOran, tablo,
-    pencereAylari, birimle, ozet, yilYil, CIZ, donemHtml, donemAd, donemIlk, gorHtml, cokCip, degistir, isaretCip, isaretle, ortakTik, sayfaModeli, yerlestir, iskelet, basYaz, gorAdi, donemYazi, yokKutu,
+    pencereAylari, birimle, ozet, yilYil, CIZ, donemHtml, donemAd, donemIlk, gorHtml, cokCip, degistir, isaretCip, isaretle, amacCipleri, ortakTik, sayfaModeli, yerlestir, iskelet, basYaz, gorAdi, donemYazi, yokKutu,
   };
 })();
