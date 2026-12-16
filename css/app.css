@@ -3036,3 +3036,95 @@ html.tel .fd-liste :is(th, td) { font-size: 13.5px; padding: 7px 4px; }
 /* uzun başlıkta birim rozeti ✕ düğmesinin altına girmez: başlık alt satıra kırılır */
 .modal-bas .modal-birim { min-width: min-content; }
 .modal-bas .kapat { flex: none; }
+
+/* ---------- v40: fiyat geçmişi (2005'ten bugüne) ve sistem kullanım bedelleri (tarife.js) ---------- */
+.tg-bas { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 4px 0 8px; flex-wrap: wrap; }
+.tg-bas h3 { margin: 0 0 2px; }
+.tg .trend-not { margin-top: 8px; }
+.tg-govde > .tablo-kap, .fd-govde > .tablo-kap { overflow-x: auto; }
+.tg-govde > .tablo-kap + .tablo-kap { margin-top: 18px; }
+h4.tg-alt { margin: 18px 0 4px; font-family: var(--f-baslik); font-weight: 800; font-size: 14.5px; }
+.tg-govde > h4.tg-alt:first-child { margin-top: 4px; }
+h4.tg-alt small { margin-left: 8px; font-family: var(--f-daktilo); font-weight: 400; font-size: 12px; color: var(--soluk); }
+table.tg-tablo { width: auto; min-width: min(100%, 520px); }
+.tg-tablo th, .tg-tablo td { padding: 4px 9px; vertical-align: bottom; }
+.tg-tablo thead th { font-size: 12.5px; line-height: 1.2; white-space: normal; background: var(--kart); }
+.tg-tablo thead th small, .tg-tablo tbody th small, .tg-tablo td small { display: block; font-family: var(--f-daktilo); font-weight: 400; font-size: 10.5px; color: var(--soluk); white-space: nowrap; }
+.tg-tablo th:first-child { position: sticky; left: 0; z-index: 1; background: var(--kart); }
+.tg-tablo tbody th { font-size: 13px; }
+.tg-tablo .dg { display: block; margin: 0 0 1px; font-family: "Segoe UI", system-ui, sans-serif; font-size: 10.5px; font-weight: 700; line-height: 1.15; }
+.tg-tablo td .bos { color: #a39a88; }
+/* yıl × ay: değişen ay belirgin, değişmeyen ay soluk */
+.tg-yilay tbody th { font-family: var(--f-baslik); font-weight: 800; font-size: 14px; }
+.tg-yilay td { min-width: 62px; }
+.tg-yilay td.ayn { color: #9b917f; }
+.tg-yilay td.dgs { font-weight: 700; background: rgba(26, 23, 20, .06); }
+.tg-yilay td.dgs.art { background: rgba(192, 38, 45, .08); }
+.tg-yilay td.secili, .tg-yilay td.secili.ayn { color: var(--turuncu); font-weight: 800; box-shadow: inset 0 0 0 1.5px var(--turuncu); }
+.tg-yilay .dgk { border-left: 1.5px solid var(--yazi); font-family: "Segoe UI", system-ui, sans-serif; font-size: 12px; font-weight: 700; }
+.tg-yilay thead .dgk { font-size: 12px; }
+/* değişimler ve yıl yıl */
+.tg-degisim tbody tr.yil > *, .tg-agac tbody tr.yil > *, .tg-skb tbody tr.yil > * { background: #ebe5d8; }
+.tg-degisim tbody tr.yil th, .tg-agac tbody tr.yil th, .tg-skb tbody tr.yil th { font-family: var(--f-baslik); font-weight: 800; font-size: 14px; color: var(--yazi); }
+.tg-degisim tbody tr.yil th small { display: inline; margin-left: 8px; }
+.tg-degisim tbody tr:not(.yil) th { padding-left: 18px; white-space: normal; }
+.tg-degisim tbody tr:not(.yil) th small { white-space: normal; max-width: 260px; }
+.tg-tablo .tg-cb { text-align: left; width: 170px; min-width: 110px; vertical-align: middle; }
+.tg-tablo .tg-cb i { display: block; height: 9px; border-radius: 0 3px 3px 0; background: var(--azalis); }
+.tg-tablo .tg-cb i.artis { background: var(--artis); }
+.tg-tablo .tg-cb small { white-space: nowrap; }
+.tg-yil tbody th { font-family: var(--f-baslik); font-weight: 800; font-size: 14px; }
+.tg-yil .tg-cb { width: min(420px, 40vw); }
+.tg-yil .tg-cb i { height: 13px; background: var(--lacivert2); }
+.tg-yil tr.secili .tg-cb i { background: var(--turuncu); }
+.tg-tablo tr.secili th, .tg-tablo tr.secili td:not(.artis):not(.azalis) { color: var(--turuncu); }
+.tg-tablo tr.secili > * { background: #f1dfd8; }
+/* yıl ağacı: yıllar aşağı, + ile aylar */
+.tg-agac tbody tr.yil td { font-weight: 700; }
+.tg-agac tbody tr.yil th small { display: inline; margin-left: 8px; }
+.tg-agac tbody tr.ay th { padding-left: 36px; }
+.tg-agac tbody tr.ay th small { display: inline; margin-left: 7px; }
+.tg-agac tbody tr.ay td.ayn { color: #9b917f; }
+.tg-agac tbody tr.ay td.dgs { font-weight: 600; }
+.tg-agac thead th { min-width: 86px; }
+.tg-skb thead th { min-width: 104px; }
+.tg-dar thead th { min-width: 82px; }
+.tg-govde > .tablo-kap:has(.tg-agac) { max-height: calc(100vh - 190px); overflow: auto; }
+.tg-govde .tg-agac thead th { position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1.5px 0 var(--yazi); }
+.tg-govde .tg-agac thead th:first-child { z-index: 3; }
+button.tg-ad { display: block; padding: 0; border: 0; background: none; font: inherit; font-family: "Segoe UI", system-ui, sans-serif; font-weight: 700; color: var(--yazi); cursor: pointer; text-align: left; }
+button.tg-ad:hover, button.tg-ad:focus-visible { color: var(--turuncu); text-decoration: underline; }
+/* grafik */
+.tg-gr-arac { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 2px 0 8px; }
+.tg-grafik { position: relative; min-height: 120px; }
+.modal.sigdir .tg-grafik { width: min(880px, calc(100vw - 84px)); }
+html.tel .modal.sigdir .tg-grafik { width: 100%; }
+.tg-grafik svg { display: block; max-width: 100%; height: auto; touch-action: pan-y; }
+.tg-grafik .iz { stroke: var(--cizgi2); stroke-width: 1; }
+.tg-grafik .yc { stroke: var(--soluk); stroke-width: 1; }
+.tg-grafik .et { font: 11px "Segoe UI", system-ui, sans-serif; fill: var(--soluk); }
+.tg-grafik .son { font: 700 13px "Segoe UI", system-ui, sans-serif; fill: var(--yazi); }
+.tg-grafik .cz { fill: none; stroke: var(--turuncu); stroke-width: 2; stroke-linejoin: round; }
+.tg-grafik .nk { fill: var(--turuncu); stroke: var(--kart); stroke-width: 2; }
+.tg-grafik .im line { stroke: var(--soluk); stroke-width: 1; }
+.tg-grafik .im circle { fill: var(--turuncu); stroke: var(--kart); stroke-width: 2; }
+.tg-ipucu { position: absolute; pointer-events: none; padding: 6px 10px; border-radius: 5px; background: var(--yazi); color: #f4f0e7; font-size: 12.5px; line-height: 1.35; white-space: nowrap; }
+.tg-ipucu[hidden] { display: none; }
+.tg-ipucu b { font-size: 14px; }
+.tg-ipucu span { display: block; font-size: 11.5px; }
+.tg-ipucu em { font-style: normal; color: inherit; }
+/* telefon */
+html.tel .tg { padding: 12px 10px; }
+html.tel .tg-tablo :is(th, td) { padding: 6px 7px; font-size: 13.5px; }
+html.tel .tg-tablo .dg { font-size: 11.5px; }
+html.tel .tg-tablo :is(thead th small, tbody th small, td small) { font-size: 11px; }
+html.tel table.tg-tablo { min-width: 100%; }
+html.tel .tg-agac tbody tr.ay th { padding-left: 12px; }
+html.tel .tg-agac tbody tr :is(th) small { display: block; margin-left: 0; white-space: normal; }
+html.tel .tg-yil .tg-cb { width: 84px; min-width: 60px; }
+html.tel .tg-degisim :is(th, td):is(.tg-cb, .fk) { display: none; }
+html.tel .tg-yil :is(th, td):last-child { display: none; }
+html.tel .tg-bas { align-items: center; flex-wrap: nowrap; }
+html.tel .tg .pn-grup select { font-size: 16px; max-width: 100%; }
+html.tel .tg-degisim tbody tr:not(.yil) th { padding-left: 7px; }
+html.tel .tg-govde > .tablo-kap:has(.tg-agac) { max-height: calc(100dvh - 210px); }
