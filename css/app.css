@@ -3023,3 +3023,16 @@ html.tel-salt .ayr-arac { display: none !important; }
 .taslak-serit.kisa { padding: 5px 10px; margin: 0 0 8px; }
 .taslak-serit.kisa .ts-durum { font-size: 12.5px; }
 .taslak-serit .ts-kayit { font-size: 12px; margin-right: 4px; }
+
+/* ---------- v39: gaz birim fiyatı penceresi tek kademe: kademe seçimi ve fiyatın değiştiği aylar ---------- */
+.modal.sigdir .fiyat-detay .pn-secenek { width: 0; min-width: 100%; box-sizing: border-box; }
+.fd-degisim { margin-top: 16px; }
+.fd-degisim h4 { margin: 0 0 4px; font-family: var(--f-baslik); font-weight: 800; font-size: 14px; }
+.fd-degisim h4 small { margin-left: 8px; font-family: var(--f-daktilo); font-weight: 400; font-size: 12px; color: var(--soluk); }
+table.fd-liste { width: 100%; max-width: 640px; }
+.fd-liste tbody tr.secili th, .fd-liste tbody tr.secili td:not(.artis):not(.azalis) { color: var(--turuncu); }
+.fd-liste tbody tr.secili { background: rgba(215, 38, 46, .06); }
+html.tel .fd-liste :is(th, td) { font-size: 13.5px; padding: 7px 4px; }
+/* uzun başlıkta birim rozeti ✕ düğmesinin altına girmez: başlık alt satıra kırılır */
+.modal-bas .modal-birim { min-width: min-content; }
+.modal-bas .kapat { flex: none; }
