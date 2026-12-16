@@ -453,7 +453,7 @@
     const app = GT.app;
     // v34: şirket penceresinden gelindiyse açık pencereler kapanır (Fiyatlar sayfası arkada kalmasın)
     document.querySelectorAll('.modal-arka .modal-bas .kapat').forEach((b) => b.click());
-    app.durum.fiyatlar = Object.assign(app.durum.fiyatlar || {}, { sekme: 'botas' });
+    app.durum.fiyatlar = Object.assign(app.durum.fiyatlar || {}, { sekme: 'botas', kwh: false }); // giriş Sm3 fiyatıyla
     if (app.sayfa === 'fiyatlar') app.ciz(); else app.git('fiyatlar');
     const bul = (n) => {
       const kap = document.querySelector('#icerik');
@@ -484,7 +484,7 @@
         <tr><th>${no === 2 ? '2. ÖTV' : 'ÖTV'}</th><td>${fm(o)}</td></tr>
         ${Math.abs(ek) > 1e-9 ? `<tr><th>Satırdaki ek bedel</th><td>${fm(ek)}</td></tr>` : ''}
         <tr class="bf-toplam"><th>= ${no}. birim fiyat <small>TL/Sm3 · ÖTV dahil, KDV hariç</small></th><td>${fm(p)}</td></tr></tbody></table>`}
-      <p class="kucuk soluk">Değiştirmek için: Fiyatlar › Botaş birim fiyatları › <b>${u.esc(u.amac(c.kat).ad)}</b> satırı, ${no === 2 ? '"2. fiyat" ve "2. ÖTV"' : '"Botaş fiyatı" ve "ÖTV"'} sütunları.</p></div>`);
+      <p class="kucuk soluk">Değiştirmek için: Fiyatlar › Botaş birim fiyatları giriş › <b>${u.esc(u.amac(c.kat).ad)}</b> satırı, ${no === 2 ? '"2. fiyat" ve "2. ÖTV"' : '"Botaş fiyatı" ve "ÖTV"'} sütunları.</p></div>`);
     const r = await u.modal({ baslik: `${no}. birim fiyat · ${u.ayAd(ay)}`, icerik: ic, butonlar: [{ yazi: 'Kapat', deger: null }, { yazi: 'Fiyatlar\'da düzenle →', tip: 'ana', deger: 'git' }] });
     if (r === 'git') fiyatlaraGit(c.kat, no);
   }
