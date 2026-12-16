@@ -48,7 +48,8 @@
   const hafiza = (f) => { const m = new Map(); return (a) => { if (!m.has(a)) m.set(a, f(a)); return m.get(a); }; };
   /** Botaş kademeleri (CNG kopyaları ve taşıma hariç) */
   g.kademeler = () => (GT.S.ana.kategoriler || []).filter((k) => k.tip !== 'Taşıma' && !/^CNG\s/i.test(k.ad)).map((k) => k.ad);
-  const kademeAd = (ad) => ad.replace(/^kademe\s*(\d)/i, 'Kademe $1');
+  /** v43 (kullanıcı istedi): kullanım amacı + kademe ("Konut 1. Kademe", "Serbest tüketici 2. Kademe", "Elektrik üretimi") */
+  const kademeAd = (ad) => u.amac(ad).ad;
   /** Kolon sırası: önce Konut kademeleri (Konut, Konut 2, Konut Şehit Ailesi), sonra Kademe 1 / 2, sonra diğerleri */
   function kademeSirasi() {
     const l = g.kademeler();
@@ -69,7 +70,7 @@
       seriler: () => kademeSirasi().map((k) => ({ id: k, ad: kademeAd(k) })),
       deger: (id, a) => { const f = h().botasFiyat(a, id); return f.yok ? null : f.f1; },
       vars: ['Konut', 'kademe1', 'Kademe2'],
-      not: 'Botaş satış fiyatı (ÖTV hariç), 1. kademe · ▲▼ önceki aya göre değişim',
+      not: 'Botaş satış fiyatı (ÖTV hariç) · ▲▼ önceki aya göre değişim',
     },
     // ödeme ve Sm3: çubuk değil tablo; aylar alt alta, Botaş / LNG-CNG / toplam yan yana, yıl ara toplamları
     odeme: {
@@ -91,7 +92,7 @@
   // ---------------------------------------------------------------------
   //  Hızlı bilgi ayrıntıları (ana sayfa sağ üst): gaz birim fiyatı ve TÜFE açılır pencereleri
   // ---------------------------------------------------------------------
-  /** Ana sayfadaki hızlı bilgide gösterilen kademeler: Konut ve serbest tüketici (v24: "Kademe 1" ifadesi yazılmaz, kullanıcı istedi) */
+  /** Ana sayfadaki hızlı bilgide gösterilenler: Konut ve serbest tüketici (v24: yanlarına kademe yazılmaz, kullanıcı istedi) */
   g.anaKademeler = function () {
     const l = kademeSirasi();
     const konut = sabitKademe(l);
@@ -150,7 +151,7 @@
     const acikMi = (y) => (Object.prototype.hasOwnProperty.call(Y, y) ? !!Y[y] : y === cari);
     /** Satırlar: { id (değeri okunan kademe), ad, alt }; ÖTV'de aynı seriye sahip kademeler birleşir */
     const satirlar = () => {
-      if (K) return [{ id: K, ad: kademeAd(K), alt: K === serbest ? 'serbest tüketici' : '' }];
+      if (K) return [{ id: K, ad: kademeAd(K), alt: '' }];
       if (M !== 'otv') return kadTum.map((id) => ({ id, ad: kademeAd(id) }));
       const gr = [];
       for (const id of kadTum) {
@@ -158,7 +159,7 @@
         const x = gr.find((z) => z.imza === imza);
         if (x) x.l.push(id); else gr.push({ imza, l: [id] });
       }
-      return gr.map((x) => ({ id: x.l[0], ad: gr.length === 1 ? 'Tüm kademeler' : x.l.map(kademeAd).join(', '), alt: gr.length === 1 ? `${x.l.length} kademe` : '' }));
+      return gr.map((x) => ({ id: x.l[0], ad: gr.length === 1 ? 'Bütün kullanım amaçları' : u.amacListe(x.l).join(', '), alt: '' }));
     };
     /** Seçili kademenin fiyatının (ÖTV'sinin) değiştiği aylar, en yeni üstte; en altta ilk kayıt (o: önceki değer, ilk kayıtta null) */
     const degisimler = () => aylar.map((a, i) => ({ a, v: deger(K, a), o: i ? deger(K, aylar[i - 1]) : null }))
@@ -167,10 +168,10 @@
     const degisimHtml = () => {
       const l = degisimler(), n = l.filter((x) => x.o !== null).length, ne = M === 'otv' ? 'ÖTV' : 'Fiyat';
       return `<div class="fd-degisim"><h4>${ne} değişimleri<small>${n ? `${n} değişim · en yeni üstte` : `${u.esc(u.ayAd(l.length ? l[l.length - 1].a : ilk))} ayından bu yana değişmedi`}</small></h4>
-        <table class="tufe-tablo fd-liste"><thead><tr><th>Ay</th><th>Önceki</th><th>Yeni</th><th>Fark</th><th>Değişim</th></tr></thead><tbody>${l.map((x) => `<tr class="${x.a === ay ? 'secili' : ''}"><th>${u.esc(u.ayAd(x.a))}</th>${x.o === null ? `<td class="bos">–</td><td><b>${u.fmt(x.v, 4)}</b></td><td class="bos" colspan="2">ilk kayıt</td>` : `<td>${u.fmt(x.o, 4)}</td><td><b>${u.fmt(x.v, 4)}</b></td><td>${x.v > x.o ? '+' : ''}${u.fmt(x.v - x.o, 4)}</td>${oranHucre(oran(x.o, x.v))}`}</tr>`).join('')}</tbody></table></div>`;
+        <table class="tufe-tablo fd-liste"><thead><tr><th>Ay</th><th>Yeni</th><th>Önceki</th><th>Fark</th><th>Değişim</th></tr></thead><tbody>${l.map((x) => `<tr class="${x.a === ay ? 'secili' : ''}"><th>${u.esc(u.ayAd(x.a))}</th>${x.o === null ? `<td><b>${u.fmt(x.v, 4)}</b></td><td class="bos">–</td><td class="bos" colspan="2">ilk kayıt</td>` : `<td><b>${u.fmt(x.v, 4)}</b></td><td>${u.fmt(x.o, 4)}</td><td>${x.v > x.o ? '+' : ''}${u.fmt(x.v - x.o, 4)}</td>${oranHucre(oran(x.o, x.v))}`}</tr>`).join('')}</tbody></table></div>`;
     };
     const ic = u.el(`<div class="fiyat-detay">
-      <div class="pn-secenek"><div class="pn-grup fd-kademe" role="group" aria-label="Kademe"><span class="et">Kademe</span><button type="button" class="kd-cip" data-fdkad="">Tüm kademeler</button>${kadTum.map((id) => `<button type="button" class="kd-cip" data-fdkad="${u.esc(id)}"${id === serbest ? ' title="Serbest tüketici"' : ''}>${u.esc(kademeAd(id))}</button>`).join('')}</div><div class="pn-grup" role="group" aria-label="Gösterilen"><span class="et">Gösterilen</span>${Object.entries(FD_MOD).map(([k, x]) => `<button type="button" class="kd-cip" data-fdmod="${k}">${u.esc(x.y)}</button>`).join('')}</div></div>
+      <div class="pn-secenek"><div class="pn-grup fd-kademe" role="group" aria-label="Kullanım amacı"><span class="et">Kullanım amacı</span><button type="button" class="kd-cip" data-fdkad="">Hepsi</button>${kadTum.map((id) => `<button type="button" class="kd-cip" data-fdkad="${u.esc(id)}"${id === serbest ? ' title="Serbest tüketici"' : ''}>${u.esc(kademeAd(id))}</button>`).join('')}</div><div class="pn-grup" role="group" aria-label="Gösterilen"><span class="et">Gösterilen</span>${Object.entries(FD_MOD).map(([k, x]) => `<button type="button" class="kd-cip" data-fdmod="${k}">${u.esc(x.y)}</button>`).join('')}</div></div>
       <div class="fd-arac"><span class="daktilo kucuk fd-birim"></span></div>
       <div class="fd-govde"></div>
       <div class="trend-not kucuk"></div></div>`);
@@ -184,7 +185,7 @@
       u.$$('[data-fdkad]', ic).forEach((b) => { const on = b.dataset.fdkad === (K || ''); b.classList.toggle('aktif', on); b.setAttribute('aria-pressed', on); });
       const mb = ic.closest('.modal'); if (mb) { mb.querySelector('.modal-birim').innerHTML = birimRz(); mb.querySelector('.modal-bas h3').textContent = baslik(); }
       const ayniAy = aylar.filter((a, i) => i > 0 && kad.every((r) => ayniFiyat(deger(r.id, a), deger(r.id, aylar[i - 1])))).length;
-      ic.querySelector('.trend-not').textContent = `Yıllar üstte: cari yıl açık, önceki yıllar kapalıyken yılın son ${M === 'otv' ? 'ÖTV\'sini' : 'fiyatını'} gösterir; yılın yanındaki + / − ile açıp kapatın${ayniAy ? ` · ${ayniAy} ayda bir önceki ayla aynı` : ''} · ▲▼ sağındaki sütuna göre · son sütun ${ayYil(ilk)}'dan bu yana toplam değişim · ${M === 'haric' ? 'ÖTV hariç 1. fiyat' : M === 'dahil' ? '1. fiyat + ÖTV' : 'ÖTV, 1. kademe'}.`;
+      ic.querySelector('.trend-not').textContent = `Yıllar üstte: cari yıl açık, önceki yıllar kapalıyken yılın son ${M === 'otv' ? 'ÖTV\'sini' : 'fiyatını'} gösterir; yılın yanındaki + / − ile açıp kapatın${ayniAy ? ` · ${ayniAy} ayda bir önceki ayla aynı` : ''} · ▲▼ sağındaki sütuna göre · son sütun ${ayYil(ilk)}'dan bu yana toplam değişim · ${M === 'haric' ? 'ÖTV hariç 1. fiyat' : M === 'dahil' ? '1. fiyat + ÖTV' : 'ÖTV'}.`;
       // sütunlar: açık yılın her ayı; kapalı yıl tek sütun (yılın son ayı; cari yılda seçili ay)
       const gr = yillar.map((y) => {
         const l = aylar.filter((a) => a.slice(0, 4) === y).reverse(), ac = acikMi(y);
@@ -196,7 +197,7 @@
       const ayBas = sut.map((c, i) => `<th class="${c.a === ay ? 'secili' : ''}${c.kapali ? ' kapali' : ''}${c.yb && i ? ' yb' : ''}" title="${u.esc(u.ayAd(c.a))}${c.kapali ? ' · yılın son fiyatı' : ''}">${c.kapali ? `Son<small>${u.esc(ayKisa(c.a))}</small>` : u.esc(ayKisa(c.a))}</th>`).join('');
       ic.querySelector('.fd-govde').innerHTML = `<div class="tablo-kap"><table class="tufe-tablo kademe-tablo fd-tablo fd-yilli" style="--n:${sut.length}"><thead>
         <tr class="fd-yillar"><th>Yıl</th>${yilBas}${dgk ? `<th class="dgk" rowspan="2">Değişim<small>${u.esc(ayYil(ilk))} → ${u.esc(ayYil(son))}</small></th>` : ''}</tr>
-        <tr class="fd-aylar"><th>${M === 'otv' ? 'ÖTV' : 'Kademe'}</th>${ayBas}</tr></thead>
+        <tr class="fd-aylar"><th>${M === 'otv' ? 'ÖTV' : 'Kullanım amacı'}</th>${ayBas}</tr></thead>
         <tbody>${kad.map((r) => `<tr class="${K || (ana.includes(r.id) && M !== 'otv') ? 'ana' : ''}"><th>${u.esc(r.ad)}${r.alt ? `<small>${u.esc(r.alt)}</small>` : ''}</th>`
           + sut.map((c, i) => { const v = deger(r.id, c.a), o = sut[i + 1] ? deger(r.id, sut[i + 1].a) : null; return `<td class="${c.a === ay ? 'secili' : ''}${c.kapali ? ' kapali' : ''}${c.yb && i ? ' yb' : ''}">${dgSpan(v, o)}${ok(v) ? u.fmt(v, 4) : '<span class="bos">–</span>'}</td>`; }).join('')
           + (dgk ? oranHucre(oran(deger(r.id, ilk), deger(r.id, son))).replace('<td class="', '<td class="dgk ') : '') + '</tr>').join('')}</tbody></table></div>${K ? degisimHtml() : ''}`;
@@ -220,12 +221,12 @@
     const model = () => ({
       ust: GT.ozet.baslik(), baslik: K ? baslik() : FD_MOD[M].baslik, alt: `${FD_MOD[M].birim} · ${aylar.length ? `${u.ayAd(ilk)} – ${u.ayAd(son)}` : ''} · ▲▼ sağdaki sütuna göre`,
       bolumler: [{
-        kolonlar: [{ ad: M === 'otv' ? 'ÖTV' : 'Kademe' }].concat(sut.map((c) => ({ ad: sutAd(c) }))).concat(sut.length > 1 && aylar.length > 1 ? [{ ad: 'Değişim' }] : []),
+        kolonlar: [{ ad: M === 'otv' ? 'ÖTV' : 'Kullanım amacı' }].concat(sut.map((c) => ({ ad: sutAd(c) }))).concat(sut.length > 1 && aylar.length > 1 ? [{ ad: 'Değişim' }] : []),
         satirlar: kad.map((r) => ({ tip: ana.includes(r.id) && M !== 'otv' ? 'grup' : '', h: [r.ad].concat(sut.map((c, i) => { const v = deger(r.id, c.a); return Object.assign({ y: ok(v) ? u.fmt(v, 4) : '–', vurgu: c.a === ay }, sut[i + 1] ? GT.paylas.degisim(v, deger(r.id, sut[i + 1].a), 2) : {}); })).concat(sut.length > 1 && aylar.length > 1 ? [oranYazi(oran(deger(r.id, ilk), deger(r.id, son)))] : []) })),
       }].concat(K ? [{
         baslik: `${M === 'otv' ? 'ÖTV' : 'Fiyat'} değişimleri`,
-        kolonlar: [{ ad: 'Ay' }, { ad: 'Önceki' }, { ad: 'Yeni' }, { ad: 'Fark' }, { ad: 'Değişim' }],
-        satirlar: degisimler().map((x) => ({ tip: x.a === ay ? 'vurgu' : '', h: x.o === null ? [u.ayAd(x.a), '–', u.fmt(x.v, 4), 'ilk kayıt', '–'] : [u.ayAd(x.a), u.fmt(x.o, 4), u.fmt(x.v, 4), (x.v > x.o ? '+' : '') + u.fmt(x.v - x.o, 4), oranYazi(oran(x.o, x.v))] })),
+        kolonlar: [{ ad: 'Ay' }, { ad: 'Yeni' }, { ad: 'Önceki' }, { ad: 'Fark' }, { ad: 'Değişim' }],
+        satirlar: degisimler().map((x) => ({ tip: x.a === ay ? 'vurgu' : '', h: x.o === null ? [u.ayAd(x.a), u.fmt(x.v, 4), '–', 'ilk kayıt', '–'] : [u.ayAd(x.a), u.fmt(x.v, 4), u.fmt(x.o, 4), (x.v > x.o ? '+' : '') + u.fmt(x.v - x.o, 4), oranYazi(oran(x.o, x.v))] })),
       }] : []),
       not: 'En yeni yıl ve ay solda; kapalı yıllar yılın son değeriyle.',
       dosya: `${M === 'otv' ? 'otv' : 'gaz-birim-fiyatlari'}${M === 'dahil' ? '-otv-dahil' : ''}${K ? `-${K}` : ''}-${ay}`,
@@ -325,7 +326,7 @@
         <div class="seg olcu-sec" role="group" aria-label="Ölçü">${Object.entries(OLCULER).map(([a, o]) => `<button data-olcu="${a}">${u.esc(o.yazi)}</button>`).join('')}</div>
         <div class="seg mod-sec" role="group" aria-label="Görünüm"><button data-mod="zaman" title="Tüm aylar sırayla, en yakın ay üstte">Aylar</button><button data-mod="yil" title="Aynı aylar, yıllar yan yana">Yıllar yan yana</button></div>
       </div>
-      <div class="kademe-sec gizli" role="group" aria-label="Kademe seçimi"></div>
+      <div class="kademe-sec gizli" role="group" aria-label="Kullanım amacı seçimi"></div>
       <div class="trend-grafik"></div>
       <div class="trend-not soluk kucuk"></div>
       <details class="kars-ac"><summary></summary><div class="kars"></div></details></div>`);
@@ -362,13 +363,13 @@
       if (o.kademe) {
         const hepsi = liste.every((s) => sec.includes(s.id));
         const sabit = sabitKademe(liste.map((s) => s.id));
-        kd.innerHTML = `<span class="et">Kademe</span>`
+        kd.innerHTML = `<span class="et">Kullanım amacı</span>`
           + liste.map((s) => {
             const a = sec.includes(s.id);
             if (s.id === sabit) return `<button type="button" class="kd-cip aktif sabit" data-kd="${u.esc(s.id)}" aria-pressed="true" aria-disabled="true" title="Konut her zaman tabloda, en solda">${u.esc(s.ad)}</button>`;
             return `<button type="button" class="kd-cip ${a ? 'aktif' : ''}" data-kd="${u.esc(s.id)}" aria-pressed="${a}">${u.esc(s.ad)}</button>`;
           }).join('')
-          + `<button type="button" class="kd-cip hepsi ${hepsi ? 'aktif' : ''}" data-kd="__hepsi" aria-pressed="${hepsi}" title="${hepsi ? 'Sık bakılan kademelere dön' : 'Tüm kademeleri göster'}">Hepsi</button>`;
+          + `<button type="button" class="kd-cip hepsi ${hepsi ? 'aktif' : ''}" data-kd="__hepsi" aria-pressed="${hepsi}" title="${hepsi ? 'Sık bakılanlara dön' : 'Bütün kullanım amaçlarını göster'}">Hepsi</button>`;
       } else kd.innerHTML = '';
     }
 
@@ -506,7 +507,7 @@
       return {
         ust,
         baslik: o.kademe ? 'Botaş birim fiyatları' : `${ad} trendi`,
-        alt: `${o.kademe ? 'TL/Sm3 · ÖTV hariç · 1. kademe' : o.birim} · ${donem} · ▲▼ önceki aya göre`,
+        alt: `${o.kademe ? 'TL/Sm3 · ÖTV hariç' : o.birim} · ${donem} · ▲▼ önceki aya göre`,
         bolumler: [{ kolonlar: [{ ad: 'Ay' }].concat(liste.map((s) => ({ ad: s.ad }))), satirlar }],
         dosya: o.kademe ? `botas-fiyatlari-${yil || ay}` : `trend-${D.olcu}-${yil || ay}`,
       };
