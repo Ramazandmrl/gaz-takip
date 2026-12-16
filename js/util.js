@@ -102,6 +102,36 @@
       }
       return '';
     },
+    /** Kullanım amacı ve kademe (v43, kullanıcı istedi): Konut, Serbest tüketici, Elektrik üretimi… "Kullanım amacı"dır; yalnız 1, 2, 3… "Kademe"dir.
+        Verideki kategori adları ("kademe1", "Konut 2"…) değişmez, ekranda hep bu adlar yazar.
+        → { amac: 'Serbest tüketici', no: 1, cng, alt: '1. Kademe · CNG', ad: 'Serbest tüketici 1. Kademe CNG' } */
+    amac(kat) {
+      let t = String(kat === null || kat === undefined ? '' : kat).trim(), no = 0, m;
+      const cng = /^CNG\s+|\s+CNG$/i.test(t);
+      t = t.replace(/^CNG\s+|\s+CNG$/i, '').replace(/\s*\(Cami.*\)/i, '').replace(/\s+Amaçlı(?=\s|$)/i, '');
+      if ((m = t.match(/^konut\s*(\d*)$/i))) { t = 'Konut'; no = +m[1] || 1; }
+      else if (/^konut\s+şehit\s+ailesi$/i.test(t)) t = 'Şehit ailesi';
+      else if ((m = t.match(/^kademe\s*(\d+)$/i))) { t = 'Serbest tüketici'; no = +m[1]; }
+      else if ((m = t.match(/^kademe\s*(\d+)\s+(.+)$/i))) { t = m[2]; no = +m[1]; }
+      else if ((m = t.match(/^(.+?)\s+kademe\s*(\d+)(?:\s+(.+))?$/i))) { t = m[1] + (m[3] ? ` (${m[3].toLocaleLowerCase('tr-TR')})` : ''); no = +m[2]; }
+      else t = t.replace(/^(Elektrik|Ekmek) Üreti/, '$1 üreti');
+      const kad = no ? no + '. Kademe' : '';
+      return { amac: t, no, cng, alt: [kad, cng ? 'CNG' : ''].filter(Boolean).join(' · '), ad: [t, kad, cng ? 'CNG' : ''].filter(Boolean).join(' ') };
+    },
+    /** İki satır: kullanım amacı, altında küçük "1. Kademe" */
+    amacHtml(kat) { const x = u.amac(kat); return u.esc(x.amac) + (x.alt ? `<small class="am-kad">${u.esc(x.alt)}</small>` : ''); },
+    /** Botaş faturasındaki satır adı, kullanım amacından ayrı bir şey söylüyorsa (yoksa ''): 'CNG Fiyat - 2', 'Elektrik Üretimi Amacı Dışındaki Kullanım' */
+    faturaAlt(satir, kat) {
+      if (!satir || satir === kat) return '';
+      const x = u.amac(kat), s = u.amac(satir);
+      return s.ad === x.ad || (!x.cng && u.trLower(satir).includes(u.trLower(x.amac))) ? '' : satir;
+    },
+    /** Birkaç kategori tek yazıda: ['Konut', 'Konut 2', 'Ekmek Üreticileri'] → ['Konut 1. ve 2. Kademe', 'Ekmek üreticileri'] */
+    amacListe(katlar) {
+      const gr = [];
+      for (const k of katlar) { const x = u.amac(k); let g = gr.find((z) => z.amac === x.amac && z.cng === x.cng); if (!g) gr.push((g = { amac: x.amac, cng: x.cng, no: [] })); if (x.no) g.no.push(x.no); }
+      return gr.map((g) => [g.amac, g.no.length ? g.no.map((n) => n + '.').join(' ve ') + ' Kademe' : '', g.cng ? 'CNG' : ''].filter(Boolean).join(' '));
+    },
     trLower(s) { return String(s || '').toLocaleLowerCase('tr-TR'); },
     trUpper(s) { return String(s || '').toLocaleUpperCase('tr-TR'); },
     karsilastir(a, b) { return String(a || '').localeCompare(String(b || ''), 'tr'); },
@@ -241,18 +271,20 @@
     },
     /** Panoya zengin (HTML) + düz metin (TSV) kopyalama: Excel ve e-posta ikisini de doğru yapıştırır */
     async kopyala(html, metin) {
+      // v43: önce 'copy' olayı: HTML olduğu gibi gider. Clipboard API HTML'i süzer, Word / Excel'e özel biçimler (sayı biçimi) kaybolurdu
+      let ok = false;
+      const dinle = (e) => { e.clipboardData.setData('text/html', html); e.clipboardData.setData('text/plain', metin); e.preventDefault(); e.stopImmediatePropagation(); ok = true; };
+      document.addEventListener('copy', dinle, true);
+      try { if (!document.execCommand('copy')) ok = false; } catch (e) { ok = false; }
+      document.removeEventListener('copy', dinle, true);
+      if (ok) return true;
       try {
         if (navigator.clipboard && window.ClipboardItem) {
           await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([metin], { type: 'text/plain' }) })]);
           return true;
         }
       } catch (e) { /* aşağıdaki yönteme düş */ }
-      let ok = false;
-      const dinle = (e) => { e.clipboardData.setData('text/html', html); e.clipboardData.setData('text/plain', metin); e.preventDefault(); ok = true; };
-      document.addEventListener('copy', dinle);
-      try { document.execCommand('copy'); } catch (e) { /* yok */ }
-      document.removeEventListener('copy', dinle);
-      if (!ok && navigator.clipboard) { try { await navigator.clipboard.writeText(metin); ok = true; } catch (e) { /* yok */ } }
+      if (navigator.clipboard) { try { await navigator.clipboard.writeText(metin); ok = true; } catch (e) { /* yok */ } }
       return ok;
     },
     /** Excel'e yapıştırmaya uygun sayı metni: binlik ayırıcısız, virgüllü ondalık */
