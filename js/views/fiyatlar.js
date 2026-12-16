@@ -1,5 +1,5 @@
 /* Tanımlar & Giriş bölümünde iki ayrı sayfa (kullanıcı istedi):
-   - Fiyatlar: Botaş birim fiyatları, lokasyon hizmet bedelleri
+   - Fiyatlar: Botaş birim fiyatları, lokasyon hizmet bedelleri, (v40) Botaş fiyat geçmişi ve sistem kullanım bedelleri (tarife.js)
    - TÜFE: TÜFE endeksleri (n-2 kuralı) */
 (function () {
   'use strict';
@@ -220,13 +220,17 @@
     ciz(kap, ay) {
       const app = GT.app, dr = durum();
       app.baslik(kap, 'Fiyatlar', `${u.ayAd(ay)} · Botaş birim fiyatları ve LNG/CNG hizmet birim fiyatları · TÜFE ayrı sayfada`, [GT.kontrol.dugme(ay), { yazi: '📉 TÜFE →', tik: () => app.git('tufe') }]);
-      const sek = u.el('<div class="sekmeler"><button data-s="botas">Botaş birim fiyatları</button><button data-s="hizmet">Hizmet birim fiyatları (LNG/CNG)</button></div>');
+      const sek = u.el('<div class="sekmeler"><button data-s="botas">Botaş birim fiyatları</button><button data-s="hizmet">Hizmet birim fiyatları (LNG/CNG)</button><button data-s="gecmis">Botaş fiyat geçmişi</button><button data-s="skb">Sistem kullanım bedelleri</button></div>');
+      if (!sek.querySelector(`[data-s="${dr.sekme}"]`)) dr.sekme = 'botas';
       sek.querySelector(`[data-s="${dr.sekme}"]`).classList.add('aktif');
       sek.onclick = (e) => { const b = e.target.closest('button'); if (b) { dr.sekme = b.dataset.s; app.ciz(); } };
       kap.appendChild(sek);
+      { const ak = sek.querySelector('.aktif'); if (ak.offsetLeft + ak.offsetWidth > sek.offsetLeft + sek.clientWidth) sek.scrollLeft = ak.offsetLeft - sek.offsetLeft - 12; } // dar ekranda seçili sekme görünsün
       const alan = u.el('<div></div>');
       kap.appendChild(alan);
       if (dr.sekme === 'botas') botasFiyat(alan, ay);
+      else if (dr.sekme === 'gecmis') GT.tarife.fiyatSayfasi(alan, ay);
+      else if (dr.sekme === 'skb') GT.tarife.skbSayfasi(alan, ay);
       else hizmet(alan, ay, dr);
     },
   };
