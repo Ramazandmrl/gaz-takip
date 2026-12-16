@@ -136,7 +136,7 @@
     };
     return {
       anahtar: 'sm3', baslik: (GT.S.ana.ayarlar.ozetBaslik || 'Enerya & Yalova Çorlu Gaz Ödemeleri').replace(/Ödemeleri?$/i, 'Alışları') + ' (Sm3)', ay, ayEtiket: `${u.AYLAR[+ay.slice(5) - 1]}.${yil(ay)}`,
-      alt: `${u.ayAd(ay)} Botaş alışları · kademe kırılımı (taşıma hariç)`,
+      alt: `${u.ayAd(ay)} Botaş alışları · konut ve serbest tüketici (taşıma hariç)`,
       ust: { sol: grupYil(0), orta: { et: `${u.ayAd(ay)} · Toplam alış`, deger: genel.top, d: 0, birim: 'Sm3', cipler: [{ et: 'Konut', deger: genel.konut, d: 0 }, { et: 'Serbest', deger: genel.serbest, d: 0 }] }, sag: grupYil(1) || grupYil(0) },
       ilkSutun: 'Dağıtım Şirketi', sutunlar: sut.map((s) => ({ b: s.b })), satirlar,
     };
