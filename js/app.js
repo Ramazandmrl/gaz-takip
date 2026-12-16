@@ -6,7 +6,7 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 40;
+  GT.SURUM = 41;
 
   const MENU = [
     { ad: 'panel', yazi: 'Ana Sayfa', ik: '🏠', mobil: true },
@@ -327,6 +327,9 @@
   }
   function menuIsaretle() {
     u.$$('#yanMenu a, #altMenu a').forEach((a) => a.classList.toggle('aktif', a.dataset.s === app.sayfa));
+    // seçili sayfa kısa ekranda menünün görünen kısmında kalsın
+    const y = u.$('#yanMenu'), a = y && y.querySelector('a.aktif');
+    if (a && a.offsetParent) { if (a.offsetTop < y.scrollTop + 16) y.scrollTop = a.offsetTop - 16; else if (a.offsetTop + a.offsetHeight > y.scrollTop + y.clientHeight - 16) y.scrollTop = a.offsetTop + a.offsetHeight - y.clientHeight + 16; }
   }
 
   // ---------------- çizim ----------------
@@ -351,6 +354,7 @@
     if (kaydir && app._ayniSayfa === app.sayfa) window.scrollTo(0, kaydir);
     app._ayniSayfa = app.sayfa;
     geriGoster();
+    gezGoster();
   };
   /** Sayfa başlığı + araç çubuğu (+ kilitli ay şeridi). Araç tanımında kilit:true olan düğme kilitli ayda pasif olur. */
   app.baslik = function (kap, baslik, alt, araclar) {
@@ -373,6 +377,26 @@
     return d;
   };
   app.git = function (sayfa) { location.hash = '#/' + sayfa; };
+  // v41 (kullanıcı istedi): üst çubukta "Önceki sayfa" ve "Ana sayfa". Gezilen sayfalar burada tutulur: tarayıcının geri düğmesi
+  // olmayan yerde (masaüstü penceresi, telefonun ana ekranı, başka programın içi) de çalışır
+  const gezilen = [];
+  let gezSira = 0; // tarayıcı geçmişindeki her adıma sıra verilir: küçük sıraya dönüldüyse tarayıcının geri düğmesi kullanılmıştır
+  const sayfaAdi = (ad) => (MENU.find((x) => x.ad === ad) || { yazi: ad }).yazi;
+  function gezGoster() {
+    const g = u.$('#sayfaGeri'), e = u.$('#sayfaEv');
+    if (!g) return;
+    const o = gezilen[gezilen.length - 1];
+    g.disabled = !o;
+    g.title = o ? 'Önceki sayfa: ' + sayfaAdi(o) : 'Önceki sayfa yok';
+    e.disabled = app.sayfa === 'panel' && !app.yil;
+    e.title = e.disabled ? 'Ana sayfadasınız' : 'Ana sayfa';
+  }
+  app.sayfaGeri = function () {
+    const o = gezilen.pop();
+    if (!o) return;
+    app._geriDon = true;
+    app.git(o);
+  };
   function popupAc(ad) {
     if (ad === 'takip') { app.git('takip'); return; } // v29: Kapanış Takip artık sayfa
     if (ad === 'kontrol' && GT.kontrol) GT.kontrol.ac(app.ay);
@@ -389,7 +413,15 @@
       if (!GT.store.bosMu()) popupAc(h);
       return;
     }
+    const onceki = app.sayfa;
     app.sayfa = GT.sayfalar[h] ? h : 'panel';
+    const sira = history.state && history.state.gtSira, tarayiciGeri = sira !== undefined && sira !== null && sira < gezSira;
+    if (sira) gezSira = sira; else { gezSira++; history.replaceState({ gtSira: gezSira }, ''); }
+    if (onceki && onceki !== app.sayfa && !app._geriDon) {
+      if (tarayiciGeri) gezilen.pop();
+      else { gezilen.push(onceki); if (gezilen.length > 50) gezilen.shift(); }
+    }
+    app._geriDon = false;
     // "tüm yıl" görünümü yalnız destekleyen sayfalarda kalır
     if (app.yil && !GT.sayfalar[app.sayfa].yilDestek) { app.yil = null; app.ayDoldur(); }
     app.ciz();
@@ -702,6 +734,8 @@
       u.toast('Diğer cihazdan gelen değişiklikler alındı', 'ok');
     });
     window.addEventListener('hashchange', rota);
+    u.$('#sayfaGeri').onclick = app.sayfaGeri;
+    u.$('#sayfaEv').onclick = () => { if (app.sayfa === 'panel') { if (app.yil) { app.yil = null; app.ayDoldur(); app.ciz(); } } else app.git('panel'); };
     document.addEventListener('keydown', (e) => {
       const tus = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && tus === 's') { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); if (GT.gh.ayarli()) GT.sync.calistir(); else u.toast('Değişiklikler bu cihazda kaydedildi (GitHub yedekleme kurulmadı)'); return; }
