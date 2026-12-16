@@ -173,7 +173,11 @@
     kart.appendChild(ic);
     const defter = u.el('<button type="button" class="tg-defter-btn" title="EPDK mevzuatına göre SKB nasıl güncellenir: formül ve örnek hesap"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><path d="M9 5h22a3 3 0 0 1 3 3v24a3 3 0 0 1-3 3H9z" fill="#fffdf7" stroke="currentColor" stroke-width="2"/><path d="M9 5v30M5 10h6M5 16h6M5 22h6M5 28h6" stroke="#d7262e" stroke-width="2" stroke-linecap="round"/><path d="M15 13h13M15 19h13M15 25h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".65"/></svg><span>TÜFE<br>hesaplama</span></button>');
     defter.onclick = () => T.defter();
-    ic.querySelector('.tg-dugme').appendChild(defter);
+    const konut = u.el('<button type="button" class="tg-defter-btn" data-konut title="Doğal gaz faturası nasıl hesaplanır: Botaş fiyatı + ÖTV + SKB, KDV ve tüketim"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><path d="M5 19 20 6l15 13v15H5z" fill="#fffdf7" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M20 14c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2.500-6.500 1.500 1 2 2 2 3 1.500-2 2-4.500 1.500-7.500z" fill="#d7262e"/></svg><span>Konut fiyatı<br>hesaplama</span></button>');
+    konut.onclick = () => T.konutDefter();
+    const ikisi = u.el('<span class="tg-defterler"></span>');
+    ikisi.append(defter, konut);
+    ic.querySelector('.tg-dugme').appendChild(ikisi);
     const tumS = skbSirketler(), idS = tumS.map((s) => s.id), son = T.skbSonAy(), ilk = veri().ilk || '2005-01', bugun = ay > son ? son : ay, ar = T.skbAraliklar(), N6 = ar.map((_, i) => i + 1);
     const gruplar = Array.from(new Set(tumS.map(grupAd))).map((g) => ({ ad: g, l: tumS.filter((s) => grupAd(s) === g).map((s) => s.id) }));
     let sAy = bugun, tablolar = [], p = null; // seçilen ay her açılışta çalışılan aydan başlar
@@ -289,7 +293,7 @@
         + (z.g.length > 1 || z.gS.length ? grupHtml('Gaz', cip('tghg', '', 'Hepsi', !z.gS.length) + ['CNG', 'LNG'].filter((v) => z.g.includes(v)).map((v) => cip('tghg', v, v, z.gS[0] === v)).join('')) : '')
         + satir('Şirket', 'tghs', z.s, z.sS)
         + (lokAcik ? satir('Lokasyon', 'tghl', z.o, z.oS, (v) => loks.get(v)) : grupHtml('Lokasyon', `<span class="kucuk soluk">${z.ara.length} lokasyon · tek tek seçmek için önce şirket ya da tedarikçi seçin</span>`))
-        + (PAS ? grupHtml('Pasif', isaretCip('tghp', '', `<span>${PAS} pasif lokasyon</span>`, d.hpas, { ipucu: 'Artık gaz alınmayan lokasyonları da göster' }), 'tg-kapali') : '');
+        + (PAS ? grupHtml('Pasif', isaretCip('tghp', '', `<span>${PAS} pasif lokasyon</span>`, d.hpas, { kutu: true, ipucu: 'Artık gaz alınmayan lokasyonları da göster' }), 'tg-kapali') : '');
       const ac = ic.querySelector('details.tg-kadsec'), acikti = ac && ac.open;
       ic.querySelector('.pn-secenek').innerHTML = (tel ? `<details class="tg-kadsec"${acikti ? ' open' : ''}><summary><span class="et">Seçim</span><b>${u.esc(kim)}</b></summary>${secici}</details>` : secici)
         + (g === 'ay' ? `<div class="tg-iki">${ayHtml(sAy, ilk, son, bugun)}${geriHtml(geri)}</div>` : '');
@@ -371,19 +375,21 @@
   }
 
   // =====================================================================
-  //  Sekme: üstte iki büyük düğme (LNG / CNG hizmet | SKB), altında seçilenin ekranı. Paylaşım modelini veren işlevi döndürür
+  //  Sekme: üstte iki küçük düğme (LNG/CNG | SKB; v44: adları ve küçük geçmiş simgesi kullanıcının istediği gibi), altında seçilenin
+  //  ekranı. Paylaşım modelini veren işlevi döndürür
   // =====================================================================
   const BOLUM = [
-    { id: 'lng', ad: 'LNG / CNG hizmet bedeli', alt: 'tedarikçilere ödenen, lokasyon bazında' },
-    { id: 'skb', ad: 'Sistem kullanım bedeli (SKB)', alt: 'dağıtım şirketlerinin EPDK kademelerine göre bedeli' },
+    { id: 'lng', ad: 'LNG/CNG Hizmet Bedelleri', alt: 'Tedarikçilere ödenen bedeller, lokasyon bazında: güncel ve geçmiş aylar' },
+    { id: 'skb', ad: 'SKB Sistem Kullanım Bedelleri', alt: 'Dağıtım şirketlerinin EPDK kademelerine göre bedelleri: güncel ve geçmiş aylar' },
   ];
+  const GECMIS = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.6 8a5.5 5.5 0 1 0 1.7-4L2.4 5.8M2.4 2.6v3.2h3.2M8 5v3.2l2.2 1.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   T.hizmetSayfasi = function (kap, ay) {
     const ust = u.el('<div class="tg-ikili" role="tablist" aria-label="Hizmet bedelleri"></div>'), alan = u.el('<div></div>');
     kap.append(ust, alan);
     let paylas = null;
     const ciz = () => {
       const s = D().hb === 'skb' ? 'skb' : 'lng';
-      ust.innerHTML = BOLUM.map((x) => `<button type="button" role="tab" data-hb="${x.id}" class="${x.id === s ? 'aktif' : ''}" aria-selected="${x.id === s}"><b>${u.esc(x.ad)}</b><small>${u.esc(x.alt)}</small></button>`).join('');
+      ust.innerHTML = BOLUM.map((x) => `<button type="button" role="tab" data-hb="${x.id}" class="${x.id === s ? 'aktif' : ''}" aria-selected="${x.id === s}" title="${u.esc(x.alt)}">${GECMIS}<b>${u.esc(x.ad)}</b></button>`).join('');
       alan.innerHTML = '';
       const kart = u.el('<div class="kart tg-kart"></div>');
       alan.appendChild(kart);
