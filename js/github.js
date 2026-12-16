@@ -110,6 +110,7 @@
 
   function aciklama(path) {
     if (path === GT.store.ANA) return 'Tanımlar/TÜFE';
+    if (path === GT.store.TARIFE) return 'Fiyat geçmişi ve SKB';
     const m = path.match(/donem\/(.+)\.json$/);
     return m ? u.ayAd(m[1]) : path;
   }
@@ -146,6 +147,13 @@
         const m = S.meta[p];
         if (m && m.sha === sha) continue;
         if (m && m.dirty) {
+          // v40: fiyat geçmişi dosyası elle değiştirilmez; iki cihazda farklıysa sormadan yeni sürümlü olan kalır
+          if (p === store.TARIFE) {
+            const data = await gh.blob(sha);
+            if (String(data.surum || '') >= String((S.tarife || {}).surum || '')) { await store.dosyaYaz(p, data, { sha, dirty: false }); indirilen++; }
+            else S.meta[p].sha = sha;
+            continue;
+          }
           if (!m.sha || m.sha !== sha) {
             // yerelde değişmiş ve uzak da farklı: yerel ilk kez mi gönderilecek (sha yok) yoksa gerçek çakışma mı?
             const secim = await cakismaSor(p);
