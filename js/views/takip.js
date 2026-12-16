@@ -799,7 +799,7 @@
       ciz(D) {
         if (!['kisi', 'sirket', 'konu', 'trend'].includes(D.t)) D.t = 'kisi';
         if (!['1', '3', '6', '12'].includes(String(D.n))) D.n = '6';
-        const aylar = sonAylarT(ay, +D.n), kl = kisiler();
+        const aylar = sonAylarT(ay, +D.n).slice().reverse(), kl = kisiler(); // v43: en yeni ay solda
         const gruplar = [
           { ad: 'Analiz', anahtar: 't', l: [{ v: 'kisi', y: '👤 Kişi performansı' }, { v: 'sirket', y: '🏢 Şirketler' }, { v: 'konu', y: '☑ Kutucuklar' }, { v: 'trend', y: '📈 Aylık trend' }] },
           { ad: 'Dönem', anahtar: 'n', l: [{ v: '1', y: 'Bu ay' }, { v: '3', y: 'Son 3 ay' }, { v: '6', y: 'Son 6 ay' }, { v: '12', y: 'Son 12 ay' }] },
@@ -814,11 +814,11 @@
         if (D.t === 'kisi') {
           let l = kl.map((k) => ({ k, l: kisiKalem(k) })).filter((x) => x.l.length);
           if (D.k && !l.some((x) => x.k === D.k)) D.k = '';
-          l = l.map((x) => Object.assign(x, { ps: aylar.map((a) => say(a, x.l)) })).map((x) => Object.assign(x, { o: ort(x.ps), c: x.ps[x.ps.length - 1] }));
+          l = l.map((x) => Object.assign(x, { ps: aylar.map((a) => say(a, x.l)) })).map((x) => Object.assign(x, { o: ort(x.ps), c: x.ps[0] }));
           l.sort((a, b) => b.o.oran - a.o.oran || u.karsilastir(a.k, b.k));
           const sec = D.k ? l.filter((x) => x.k === D.k) : l;
           html = `<h4 class="pn-olay">Sıralama<small>dönem ortalamasına göre · geciken: ${u.esc(u.ayAd(ay))} için termini geçen ve tamamlanmayan</small></h4>` + KD.tabloHtml(`<th>#</th><th class="sol">Sorumlu</th><th>Şirket</th><th>Kutucuk</th><th>Tamam</th><th>Devam</th><th>Geciken</th>${aylar.length > 1 ? ayBas + '<th>Ortalama</th><th>Önceki aya göre</th>' : '<th>Tamamlanma</th>'}`,
-            sec.map((x) => { const i = l.indexOf(x), sr = new Set(x.l.map((y) => y.s)).size; return `<tr class="${D.k === x.k ? 'secili' : ''}"><td>${i + 1}</td><th class="sol">👤 ${u.esc(x.k)}</th><td>${sr}</td><td>${x.c.toplam}</td><td>${x.c.dolu}</td><td>${x.c.devam || '–'}</td><td class="${x.c.gec ? 'artis' : ''}">${x.c.gec || '–'}</td>${aylar.length > 1 ? x.ps.map(hucre).join('') + hucre(x.o) + dg(x.ps[x.ps.length - 1], x.ps[x.ps.length - 2]) : hucre(x.c)}</tr>`; }).join('') || '<tr><td colspan="9" class="bos">Sorumlu atanmış kutucuk yok</td></tr>', 'ks-an-t');
+            sec.map((x) => { const i = l.indexOf(x), sr = new Set(x.l.map((y) => y.s)).size; return `<tr class="${D.k === x.k ? 'secili' : ''}"><td>${i + 1}</td><th class="sol">👤 ${u.esc(x.k)}</th><td>${sr}</td><td>${x.c.toplam}</td><td>${x.c.dolu}</td><td>${x.c.devam || '–'}</td><td class="${x.c.gec ? 'artis' : ''}">${x.c.gec || '–'}</td>${aylar.length > 1 ? x.ps.map(hucre).join('') + hucre(x.o) + dg(x.ps[0], x.ps[1]) : hucre(x.c)}</tr>`; }).join('') || '<tr><td colspan="9" class="bos">Sorumlu atanmış kutucuk yok</td></tr>', 'ks-an-t');
           bolumler.push({ baslik: 'Kişi performansı', kolonlar: [{ ad: '#' }, { ad: 'Sorumlu', sol: true }, { ad: 'Kutucuk' }, { ad: 'Tamam' }, { ad: 'Geciken' }].concat(aylar.length > 1 ? ayKol.concat([{ ad: 'Ortalama' }]) : [{ ad: 'Tamamlanma' }]),
             satirlar: sec.map((x) => ({ tip: D.k === x.k ? 'vurgu' : '', h: [String(l.indexOf(x) + 1), x.k, String(x.c.toplam), String(x.c.dolu), String(x.c.gec || '–')].concat(aylar.length > 1 ? x.ps.map(yzYaz).concat([yzYaz(x.o)]) : [yzYaz(x.c)]) })) });
           if (D.k) {
@@ -830,9 +830,9 @@
               bolumler.push({ baslik: `${x.k} · ${u.ayAd(ay)} kutucukları`, kolonlar: [{ ad: 'Şirket', sol: true }, { ad: 'Kutucuk', sol: true }, { ad: 'Termin' }, { ad: 'Durum' }, { ad: 'Not', sol: true }], satirlar: sat.map((r) => ({ h: [sirketAd(r.y.s), r.y.c, r.t ? terminYaz(r.t) : '–', durumAd(r.d), notAl(ay, r.y.s, r.y.c)] })) });
             }
           }
-          aciklama = `<b>${l.length} sorumlu</b> · ${aylar.length > 1 ? `${u.esc(u.ayKisa(aylar[0]))} – ${u.esc(u.ayKisa(aylar[aylar.length - 1]))}` : u.esc(u.ayAd(ay))}${D.k ? ` · <b class="pn-yol">${u.esc(D.k)}</b>` : ''}`;
+          aciklama = `<b>${l.length} sorumlu</b> · ${aylar.length > 1 ? `${u.esc(u.ayKisa(aylar[aylar.length - 1]))} – ${u.esc(u.ayKisa(aylar[0]))}` : u.esc(u.ayAd(ay))}${D.k ? ` · <b class="pn-yol">${u.esc(D.k)}</b>` : ''}`;
         } else if (D.t === 'sirket') {
-          const l = [TUM].concat(sirketAdlari()).map((s) => ({ s, l: sirketKalem(s) })).filter((x) => x.l.length).map((x) => Object.assign(x, { ps: aylar.map((a) => say(a, x.l)) })).map((x) => Object.assign(x, { o: ort(x.ps), c: x.ps[x.ps.length - 1] }));
+          const l = [TUM].concat(sirketAdlari()).map((s) => ({ s, l: sirketKalem(s) })).filter((x) => x.l.length).map((x) => Object.assign(x, { ps: aylar.map((a) => say(a, x.l)) })).map((x) => Object.assign(x, { o: ort(x.ps), c: x.ps[0] }));
           const sk = (s) => (atama()[s] || {})[TUM] || eskiSorumlu(s) || '';
           html = `<h4 class="pn-olay">Şirketler<small>tamamlanma yüzdesi · ${u.esc(u.ayAd(ay))}: tamamlanan / toplam</small></h4>` + KD.tabloHtml(`<th class="sol">Şirket</th><th class="sol">Sorumlu</th><th>Bu ay</th><th>Geciken</th>${aylar.length > 1 ? ayBas + '<th>Ortalama</th>' : '<th>Tamamlanma</th>'}`,
             l.map((x) => `<tr><th class="sol">${x.s === TUM ? '<b>Tümü (All)</b>' : `<i class="renk-nokta" style="--renk:${u.sirketRenk(x.s)}"></i>${u.esc(x.s)}`}</th><td class="sol">${u.esc(sk(x.s) || '–')}</td><td>${x.c.dolu}/${x.c.toplam}</td><td class="${x.c.gec ? 'artis' : ''}">${x.c.gec || '–'}</td>${aylar.length > 1 ? x.ps.map(hucre).join('') + hucre(x.o) : hucre(x.c)}</tr>`).join(''), 'ks-an-t');
@@ -840,7 +840,7 @@
             satirlar: l.map((x) => ({ h: [x.s === TUM ? 'Tümü (All)' : { y: x.s, nokta: u.sirketRenk(x.s) }, sk(x.s) || '–', `${x.c.dolu}/${x.c.toplam}`, String(x.c.gec || '–')].concat(aylar.length > 1 ? x.ps.map(yzYaz).concat([yzYaz(x.o)]) : [yzYaz(x.c)]) })) });
           aciklama = `<b>${l.length} şirket</b> (Tümü dahil) · ${aylar.length} ay`;
         } else if (D.t === 'konu') {
-          const l = sutunlar().map((c) => { const it = konuSirketleri(c).map((s) => ({ s, c })); return { c, it, ps: aylar.map((a) => say(a, it)) }; }).filter((x) => x.it.length).map((x) => Object.assign(x, { o: ort(x.ps), cu: x.ps[x.ps.length - 1] }));
+          const l = sutunlar().map((c) => { const it = konuSirketleri(c).map((s) => ({ s, c })); return { c, it, ps: aylar.map((a) => say(a, it)) }; }).filter((x) => x.it.length).map((x) => Object.assign(x, { o: ort(x.ps), cu: x.ps[0] }));
           const bek = (x) => x.it.filter((y) => durum(ham(ay, y.s, y.c)) !== 'ok').map((y) => sirketAd(y.s));
           html = `<h4 class="pn-olay">Kutucuklar<small>her kutucuğun şirketlerde tamamlanması · bekleyenler ${u.esc(u.ayAd(ay))} için</small></h4>` + KD.tabloHtml(`<th class="sol">Kutucuk</th><th class="sol">Kimin için</th><th>Termin</th><th>Bu ay</th>${aylar.length > 1 ? '<th>Ortalama</th>' : ''}<th class="sol">Bekleyen</th>`,
             l.map((x) => { const t = termin(ay, x.c), k = kapsam(x.c), b = bek(x); return `<tr><th class="sol">${u.esc(x.c)}</th><td class="sol">${k === 'all' ? 'Tümü (All)' : k === 'sec' ? `${x.it.length} şirket` : 'her şirket'}</td><td>${t ? terminYaz(t) : '–'}</td>${hucre(x.cu).replace('</td>', ` <small>${x.cu.dolu}/${x.cu.toplam}</small></td>`)}${aylar.length > 1 ? hucre(x.o) : ''}<td class="sol ks-bek">${b.length ? u.esc(b.join(', ')) : '✔'}</td></tr>`; }).join(''), 'ks-an-t');
