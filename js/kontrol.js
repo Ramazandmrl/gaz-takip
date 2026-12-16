@@ -65,7 +65,7 @@
         if (x.indirim) indirim += x.indirim;
       }
     }
-    if (fiyatsiz.size) ekle('hata', 'botas', `Birim fiyatı olmayan kademede miktar var: ${liste(Array.from(fiyatsiz))}. Bu satırların tutarı sıfır hesaplanıyor.`, 'fiyatlar');
+    if (fiyatsiz.size) ekle('hata', 'botas', `Birim fiyatı olmayan kullanım amacında miktar var: ${liste(Array.from(fiyatsiz).map((k) => u.amac(k).ad))}. Bu satırların tutarı sıfır hesaplanıyor.`, 'fiyatlar');
     const eksik = ss.filter((s) => !(d && d.botas && d.botas[s.ad] && (d.botas[s.ad].donem || []).some((x) => x.s1 || x.s2)));
     if (eksik.length) ekle('uyari', 'botas', `Botaş miktarı girilmemiş şirketler: ${eksik.map((s) => s.ad).join(', ')}`, 'botas');
     if (pmVar) {
