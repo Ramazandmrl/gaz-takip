@@ -93,9 +93,9 @@
   const BOLUM = {
     botas: 'Botaş', cng: 'LNG/CNG', revize: 'Revize', odeme: 'Ödeme', takip: 'Kapanış', botasFiyat: 'Botaş fiyatı', hizmet: 'Hizmet bedeli',
     fiyatOzel: 'Özel fiyat', notlar: 'Ay notu', tufe: 'TÜFE', sirketler: 'Şirket', tedarikciler: 'Tedarikçi', lokasyonlar: 'Lokasyon',
-    kategoriler: 'Kademe', botasSatirlari: 'Botaş fatura kademesi', listeler: 'Liste', ayarlar: 'Ayar', takipSutunlari: 'Kapanış konusu',
+    kategoriler: 'Kullanım amacı', botasSatirlari: 'Botaş fatura satırı', listeler: 'Liste', ayarlar: 'Ayar', takipSutunlari: 'Kapanış konusu',
     takipNot: 'Kapanış notu', takipKonu: 'Kapanış konu ayarı', takipKisiler: 'Kapanış kişisi', takipAtama: 'Kapanış sorumlusu', sunumlar: 'Kayıtlı sunum',
-    kullanicilar: 'Kullanıcı', revizeKategorileri: 'Revize kademesi', cngKategorileri: 'LNG/CNG kademesi', donem: 'Dönem Ft',
+    kullanicilar: 'Kullanıcı', revizeKategorileri: 'Revize satırı', cngKategorileri: 'LNG/CNG satırı', donem: 'Dönem Ft',
     botasKilit: 'Botaş şirket kilidi',
   };
   const ALAN = {
@@ -106,11 +106,11 @@
   };
   function elemanAdi(x) {
     if (!x || typeof x !== 'object') return '';
-    if (x.satir !== undefined) return x.satir + (x.kat && x.kat !== x.satir ? ' · ' + x.kat : '');
+    if (x.satir !== undefined) { const f = u.faturaAlt(x.satir, x.kat); return u.amac(x.kat || x.satir).ad + (f ? ' · ' + f : ''); }
     if (x.lok !== undefined) { const l = GT.h ? GT.h.lokasyon(x.lok) : null; return (l ? l.lokasyon + ' (' + l.sirket + ', ' + l.ted + ')' : x.lok) + (x.konu && x.konu !== 'Dönem Ft' ? ' · ' + x.konu : ''); }
     if (x.sirket !== undefined && x.ted !== undefined) return 'Revize ' + x.sirket + ' · ' + x.ted + (x.donem ? ' · ' + u.ayKisa(x.donem) : '');
     if (x.ay !== undefined) return u.ayAd(x.ay);
-    if (x.kat !== undefined) return x.kat;
+    if (x.kat !== undefined) return u.amac(x.kat).ad;
     if (x.ad !== undefined) return x.ad;
     return '';
   }
@@ -123,7 +123,9 @@
       if ((p && typeof p === 'object') || typeof p === 'number') parcalar.push(elemanAdi(s !== undefined ? s : s2) || (typeof p === 'number' ? '#' + (p + 1) : ''));
       else if (i === 0) parcalar.push(BOLUM[p] || p);
       else if (p === 'm') { /* kategori miktarları: kategori adı sonraki parçada */ }
-      else if (i === 1 && ['botas', 'takip', 'botasFiyat'].includes(yol[0])) parcalar.push(p);
+      else if (i === 1 && yol[0] === 'botasFiyat') parcalar.push(u.amac(p).ad);
+      else if (i === 1 && ['botas', 'takip'].includes(yol[0])) parcalar.push(p);
+      else if (i && yol[i - 1] === 'm') parcalar.push(u.amac(p).ad);
       else if (i === 1 && ['hizmet', 'fiyatOzel'].includes(yol[0])) parcalar.push(lokAdi(p));
       else if (i === 1 && yol[0] === 'odeme') parcalar.push(odemeAdi(p));
       else parcalar.push(BOLUM[p] || ALAN[p] || p);
