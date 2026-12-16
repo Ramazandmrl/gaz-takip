@@ -1,6 +1,6 @@
 /* Tanımlar & Giriş bölümünde iki ayrı sayfa (kullanıcı istedi):
    - Fiyatlar: Botaş birim fiyatları, lokasyon hizmet bedelleri, (v40) Botaş fiyat geçmişi (tarife.js), (v42) hizmet bedelleri:
-     LNG/CNG hizmet ve sistem kullanım bedeli (tarife-hizmet.js), (v43) il bazlı fiyatlar ve konut kademe sınırı (tarife-il.js)
+     LNG/CNG hizmet ve sistem kullanım bedeli (tarife-hizmet.js), (v43, v44) dağıtım şirketi bazlı tüm fiyatlar ve konut kademe sınırı (tarife-il.js)
    - TÜFE: TÜFE endeksleri (n-2 kuralı) */
 (function () {
   'use strict';
@@ -82,8 +82,19 @@
     });
   }
 
+  /** v44 (kullanıcı istedi): giriş tablolarına kWh sütunu eklenmez; üstteki ⇄ simgesi, tablodaki Sm3 rakamlarını yerinde kWh fiyatına çevirir.
+      Giriş yalnız Sm3 fiyatıyladır: kWh gösterilirken hücreler yalnız okunur */
+  function kwhTablo(o, kwh) {
+    if (!kwh) return o;
+    const sayi = (s) => s.tip === 'num' || s.tip === 'ro', al = o.al;
+    return Object.assign({}, o, {
+      sutunlar: o.sutunlar.map((s) => (sayi(s) ? Object.assign({}, s, { tip: 'ro', d: 6 }) : s)),
+      al: (r, s) => { const v = al(r, s); return s.tip === 'ro' ? GT.birim.kwh(v) : v; },
+    });
+  }
+
   // ---------- Botaş birim fiyatları ----------
-  function botasFiyat(kap, ay) {
+  function botasFiyat(kap, ay, dr) {
     const h = GT.h, a = GT.S.ana;
     const d = GT.store.donem(ay);
     const onceki = u.ayKaydir(ay, -1);
@@ -105,12 +116,10 @@
     kap.appendChild(ara);
     const g = u.el('<div></div>');
     kap.appendChild(g);
-    // v42 (kullanıcı istedi): kWh seçiliyken fiyatların kWh karşılığı da görünür; giriş her zaman Sm3 üzerinden
-    const kwhSut = GT.birim.kwhMi() || GT.birim.iki() ? [{ b: 'Fiyat (kWh)', k: 'kf1', tip: 'ro', d: 6, aciklama: 'Sm3 fiyatı ÷ 10,64' }, { b: 'Fiyat + ÖTV (kWh)', k: 'ktop', tip: 'ro', d: 6, aciklama: 'Sm3 fiyatı ÷ 10,64' }] : [];
     const kayit = (kat) => d && d.botasFiyat[kat];
     // v33 (kullanıcı istedi): bu fiyatın Botaş faturasındaki satır adı (v43'te başlığı "Fatura satırı")
     const kat2 = (kat) => Array.from(new Set((a.botasSatirlari || []).filter((t) => t.kat === kat).map((t) => t.satir))).join(' · ');
-    GT.grid.ciz(g, {
+    GT.grid.ciz(g, kwhTablo({
       satirlar: a.kategoriler,
       sutunlar: [
         { b: 'Kullanım amacı', k: 'ad', tip: 'roText', w: 200, fmt: (v) => u.amac(v).ad },
@@ -122,19 +131,16 @@
         { b: '2. fiyat', k: 'f2', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto'), yazAyni: (r) => !kayit(r.ad) },
         { b: '2. ÖTV', k: 'o2', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto'), yazAyni: (r) => !kayit(r.ad) },
         { b: 'Fiyat + ÖTV', k: 'top', tip: 'ro', d: 6 },
-      ].concat(kwhSut, [
         { b: `Önceki ay (${u.ayKisa(onceki)})`, k: 'onc', tip: 'ro', d: 6 },
         { b: 'Değişim', k: 'deg', tip: 'roText' },
         { b: 'Kaynak', k: 'kaynak', tip: 'roText' },
-      ]),
+      ],
       al(r, s) {
         if (s.k === 'ad' || s.k === 'tip') return r[s.k];
         if (s.k === 'kat2') return kat2(r.ad);
         const f = h.botasFiyat(ay, r.ad);
         if (['f1', 'o1', 'f2', 'o2'].includes(s.k)) return f.yok ? null : f[s.k];
         if (s.k === 'top') return f.f1 + f.o1;
-        if (s.k === 'kf1') return f.yok ? null : GT.birim.kwh(f.f1);
-        if (s.k === 'ktop') return f.yok ? null : GT.birim.kwh(f.f1 + f.o1);
         const o = h.botasFiyat(onceki, r.ad);
         if (s.k === 'onc') return o.yok ? null : o.f1;
         if (s.k === 'deg') return o.yok || !o.f1 ? '' : u.fmtYuzde(f.f1 / o.f1 - 1);
@@ -147,9 +153,9 @@
         dd.botasFiyat[r.ad][s.k] = v === null ? (s.k === 'f2' || s.k === 'o2' ? null : 0) : v;
       },
       degisti: () => GT.store.donemDegisti(ay),
-    });
-    const satir = (r) => { const f = h.botasFiyat(ay, r.ad), o = h.botasFiyat(onceki, r.ad), n = (v, x) => GT.tarife.ic.paySayi(v, 6, x); return f.yok ? null : { tip: '', h: [{ y: u.amac(r.ad).ad, kalin: true }, n(f.f1, Object.assign({ kalin: true }, GT.paylas.degisim(f.f1, o.yok ? null : o.f1, 2))), n(f.o1), n(f.f1 + f.o1, { kalin: true }), typeof f.f2 === 'number' && f.f2 ? n(f.f2) : '–', o.yok ? '–' : n(o.f1)] }; };
-    return () => ({ ust: GT.ozet.baslik(), baslik: 'Botaş birim fiyatları', vurgu: u.ayAd(ay), alt: `${GT.birim.ad()} · KDV hariç`, oranAltta: true, dosya: 'botas-birim-fiyat-' + ay, birimler: GT.birim.iki() ? ['TL/Sm3', 'TL/kWh'] : null,
+    }, dr.kwh));
+    const satir = (r) => { const f = h.botasFiyat(ay, r.ad), o = h.botasFiyat(onceki, r.ad), n = (v, x) => GT.tarife.ic.paySayi(GT.birim.al(v), 6, x); return f.yok ? null : { tip: '', h: [{ y: u.amac(r.ad).ad, kalin: true }, n(f.f1, Object.assign({ kalin: true }, GT.paylas.degisim(f.f1, o.yok ? null : o.f1, 2))), n(f.o1), n(f.f1 + f.o1, { kalin: true }), typeof f.f2 === 'number' && f.f2 ? n(f.f2) : '–', o.yok ? '–' : n(o.f1)] }; };
+    return () => ({ ust: GT.ozet.baslik(), baslik: 'Botaş birim fiyatları', vurgu: u.ayAd(ay), alt: `${GT.birim.ad()} · KDV hariç`, oranAltta: true, dosya: 'botas-birim-fiyat-' + ay, birimler: null,
       bolumler: [{ kolonlar: ['Kullanım amacı', 'Botaş fiyatı', 'ÖTV', 'Fiyat + ÖTV', '2. fiyat', u.ayKisa(onceki)].map((x) => ({ ad: x })), satirlar: a.kategoriler.map(satir).filter(Boolean) }], not: '▲▼ önceki aya göre. 2. fiyat: ay içinde fiyat değiştiyse.' });
   }
 
@@ -184,7 +190,7 @@
     const satirlar = a.lokasyonlar.filter((l) => (l.aktif !== false || (d && typeof d.hizmet[l.id] === 'number')) && (!dr.sirket || l.sirket === dr.sirket) && (!dr.ted || l.ted === dr.ted));
     const g = u.el('<div></div>');
     kap.appendChild(g);
-    GT.grid.ciz(g, {
+    GT.grid.ciz(g, kwhTablo({
       satirlar, bos: 'Lokasyon yok',
       sutunlar: [
         { b: 'Lokasyon', k: 'lokasyon', tip: 'roText', w: 150 },
@@ -221,10 +227,10 @@
         if (v === null) delete dd.hizmet[l.id]; else dd.hizmet[l.id] = v;
       },
       degisti: () => GT.store.donemDegisti(ay),
-    });
+    }, dr.kwh));
     return () => {
-      const n = (v, x) => GT.tarife.ic.paySayi(v, 4, x), sir = Array.from(new Set(satirlar.map((l) => l.sirket)));
-      return { ust: GT.ozet.baslik(), baslik: 'LNG / CNG hizmet birim fiyatları', vurgu: [dr.sirket, dr.ted].filter(Boolean).join(' · ') || 'Bütün lokasyonlar', alt: `${u.ayAd(ay)} · ${GT.birim.ad()} · KDV hariç`, oranAltta: true, dosya: 'hizmet-birim-fiyat-' + ay, birimler: GT.birim.iki() ? ['TL/Sm3', 'TL/kWh'] : null,
+      const n = (v, x) => GT.tarife.ic.paySayi(GT.birim.al(v), GT.birim.bas(4), x), sir = Array.from(new Set(satirlar.map((l) => l.sirket)));
+      return { ust: GT.ozet.baslik(), baslik: 'LNG / CNG hizmet birim fiyatları', vurgu: [dr.sirket, dr.ted].filter(Boolean).join(' · ') || 'Bütün lokasyonlar', alt: `${u.ayAd(ay)} · ${GT.birim.ad()} · KDV hariç`, oranAltta: true, dosya: 'hizmet-birim-fiyat-' + ay, birimler: null,
         bolumler: [{ kolonlar: [{ ad: 'Lokasyon' }, { ad: 'Tedarikçi', sol: true }, { ad: 'Gaz', sol: true }, { ad: u.ayKisa(ay) }, { ad: u.ayKisa(onceki) }, { ad: 'Kaynak', sol: true }],
           satirlar: sir.flatMap((s) => [{ tip: 'grup', h: [s, '', '', '', '', ''] }].concat(satirlar.filter((l) => l.sirket === s).map((l) => { const c = h.hizmet(ay, l.id), o = h.hizmet(onceki, l.id); return { tip: 'alt', h: [l.lokasyon, l.ted || '', l.gaz || '', c.h ? n(c.h, Object.assign({ kalin: true }, GT.paylas.degisim(c.h, o.h || null, 2))) : '–', o.h ? n(o.h) : '–', c.manuel ? 'Elle' : c.eksik ? '–' : 'TÜFE'] }; }))) }],
         not: `${u.ayAd(h.tufeKaynakAy(ay))} TÜFE ${t === null ? 'girilmedi' : u.fmtYuzde(t)}. ▲▼ önceki aya göre.` };
@@ -236,7 +242,7 @@
     ciz(kap, ay) {
       const app = GT.app, dr = durum();
       const bas = app.baslik(kap, 'Fiyatlar', `${u.ayAd(ay)} · Botaş fiyatları, LNG/CNG hizmet ve sistem kullanım bedelleri · TÜFE ayrı sayfada`, [GT.kontrol.dugme(ay), { yazi: '📉 TÜFE →', tik: () => app.git('tufe') }]);
-      const sek = u.el('<div class="sekmeler"><button data-s="botas">Botaş birim fiyatları</button><button data-s="hizmet">Hizmet birim fiyatları (LNG/CNG)</button><button data-s="gecmis">Botaş fiyat geçmişi</button><button data-s="bedel">Hizmet bedelleri: LNG/CNG ve SKB</button><button data-s="il">İl bazlı fiyatlar</button></div>');
+      const sek = u.el('<div class="sekmeler"><button data-s="botas">Botaş birim fiyatları giriş</button><button data-s="hizmet">LNG/CNG Hizmet fiyatı giriş</button><button data-s="gecmis">Botaş fiyat geçmişi</button><button data-s="bedel">SKB / Hizmet bedelleri</button><button data-s="il">Dağıtım Şirketi Bazlı tüm fiyatlar</button></div>');
       if (dr.sekme === 'skb') dr.sekme = 'bedel'; // v41'deki adı
       if (!sek.querySelector(`[data-s="${dr.sekme}"]`)) dr.sekme = 'botas';
       sek.querySelector(`[data-s="${dr.sekme}"]`).classList.add('aktif');
@@ -247,12 +253,13 @@
       kap.appendChild(alan);
       const giris = dr.sekme === 'botas' || dr.sekme === 'hizmet';
       if (giris) {
-        // v42 (kullanıcı istedi): fiyatın yazdığı yerde tepede Sm3 | kWh
-        const bs = u.el(`<div class="tg-ust-birim"><span class="kucuk soluk">${GT.birim.kwhMi() ? 'kWh karşılığı da gösteriliyor; giriş Sm3 fiyatıyla yapılır' : 'Birim'}</span>${GT.birim.dugme()}</div>`);
-        bs.addEventListener('click', (e) => { const b = e.target.closest('[data-birim]'); if (b) { GT.birim.sec(b.dataset.birim); app.ciz(); } });
+        // v44 (kullanıcı istedi): üstte yalnız çevirme simgesi; tablodaki Sm3 rakamları yerinde kWh olur, sütun eklenmez
+        const bs = u.el(`<div class="tg-ust-birim">${dr.kwh ? `<span class="kucuk soluk">Sm3 fiyatı ÷ ${u.fmt(GT.birim.KATSAYI, 2)}${app.salt ? '' : ' · giriş Sm3 fiyatıyla yapılır'}</span>` : ''}${u.birimRozet(dr.kwh ? 'kwh' : 'fiyat')}<button type="button" class="cevir-btn" data-cevir title="${dr.kwh ? 'Rakamları yeniden Sm3 fiyatı olarak göster' : 'Tablodaki Sm3 fiyatlarını kWh fiyatına çevir (÷ 10,64)'}">${GT.birim.cevirSimge}${dr.kwh ? 'Sm3 göster' : 'kWh göster'}</button></div>`);
+        bs.querySelector('[data-cevir]').onclick = () => { dr.kwh = !dr.kwh; app.ciz(); const b = document.querySelector('#icerik [data-cevir]'); if (b) b.focus({ preventScroll: true }); };
         alan.appendChild(bs);
       }
-      const paylas = dr.sekme === 'botas' ? botasFiyat(alan, ay) : dr.sekme === 'gecmis' ? GT.tarife.fiyatSayfasi(alan, ay) : dr.sekme === 'bedel' ? GT.tarife.hizmetSayfasi(alan, ay) : dr.sekme === 'il' ? GT.tarife.ilSayfasi(alan, ay) : hizmet(alan, ay, dr);
+      const girisPaylas = (f) => () => GT.birim.ile(dr.kwh ? 'kwh' : 'sm3', f); // paylaşılan tablo ekrandaki birimdedir
+      const paylas = dr.sekme === 'botas' ? girisPaylas(botasFiyat(alan, ay, dr)) : dr.sekme === 'gecmis' ? GT.tarife.fiyatSayfasi(alan, ay) : dr.sekme === 'bedel' ? GT.tarife.hizmetSayfasi(alan, ay) : dr.sekme === 'il' ? GT.tarife.ilSayfasi(alan, ay) : girisPaylas(hizmet(alan, ay, dr));
       // v42 (kullanıcı istedi): sağ üstte, ekranda görünenin tamamını paylaşan düğme
       if (paylas) bas.querySelector('.araclar').appendChild(GT.paylas.buton(paylas, 'Sayfayı paylaş'));
     },
