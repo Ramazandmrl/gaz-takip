@@ -24,14 +24,14 @@
     // fiyatı bilinen (girilmiş ya da önceki aylardan devralınan) bütün kademeler; hiç fiyatı olmayan kullanılmıyordur
     for (const k of S.ana.kategoriler || []) {
       if (h.botasFiyat(ay, k.ad).yok) continue;
-      l.push({ id: 'bf|' + k.ad, grup: 'botas', ad: u.amac(k.ad).ad, alt: k.tip || '', tamam: !!(d && d.botasFiyat && d.botasFiyat[k.ad]), sayfa: 'fiyatlar', satir: u.amac(k.ad).ad, filtre: { sekme: 'botas' } });
+      l.push({ id: 'bf|' + k.ad, grup: 'botas', ad: u.amac(k.ad).ad, alt: k.tip || '', tamam: !!(d && d.botasFiyat && d.botasFiyat[k.ad]), sayfa: 'fiyatlar', satir: u.amac(k.ad).ad, filtre: { sekme: 'botas', kwh: false } });
     }
     // başlangıç değeri olmayan aktif lokasyonlar (TÜFE ile hesaplanamaz, elle girilmeli)
     for (const x of S.ana.lokasyonlar || []) {
       if (x.aktif === false) continue;
       const c = h.hizmet(ay, x.id);
       if (!(c.eksik || h.hizmet(pm, x.id).eksik)) continue;
-      l.push({ id: 'hz|' + x.id, grup: 'hizmet', ad: x.lokasyon || String(x.id), alt: [x.ted, x.sirket].filter(Boolean).join(' · '), tamam: !c.eksik && c.h > 0, sayfa: 'fiyatlar', satir: x.lokasyon, filtre: { sekme: 'hizmet', sirket: '', ted: x.ted || '' } });
+      l.push({ id: 'hz|' + x.id, grup: 'hizmet', ad: x.lokasyon || String(x.id), alt: [x.ted, x.sirket].filter(Boolean).join(' · '), tamam: !c.eksik && c.h > 0, sayfa: 'fiyatlar', satir: x.lokasyon, filtre: { sekme: 'hizmet', sirket: '', ted: x.ted || '', kwh: false } });
     }
     return l;
   }
@@ -117,8 +117,8 @@
     if (islem === 'git') {
       const id = b.dataset.id;
       const it = id === 'grup:tufe' ? kalemler(H.ay).find((x) => x.grup === 'tufe')
-        : id === 'grup:botas' ? { sayfa: 'fiyatlar', filtre: { sekme: 'botas' } }
-          : id === 'grup:hizmet' ? { sayfa: 'fiyatlar', filtre: { sekme: 'hizmet', sirket: '', ted: '' } }
+        : id === 'grup:botas' ? { sayfa: 'fiyatlar', filtre: { sekme: 'botas', kwh: false } }
+          : id === 'grup:hizmet' ? { sayfa: 'fiyatlar', filtre: { sekme: 'hizmet', sirket: '', ted: '', kwh: false } }
             : kalemler(H.ay).find((x) => x.id === id);
       if (it) git(it, H);
     }
