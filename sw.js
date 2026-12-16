@@ -1,13 +1,13 @@
 /* Gaz Takip Programı - çevrimdışı çalışma için uygulama dosyalarını önbelleğe alır.
    Veriler önbelleğe alınmaz (IndexedDB + GitHub). Yeni sürüm yayınlarken SURUM değerini artırın. */
-const SURUM = 'gaz-takip-v41';
+const SURUM = 'gaz-takip-v42';
 const DOSYALAR = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/util.js', './js/fark.js', './js/xlsx.js', './js/store.js', './js/github.js', './js/qr.js', './js/baglan.js', './js/kurulum.js','./js/hesap.js', './js/grid.js', './js/app.js', './js/paylas.js', './js/kontrol.js', './js/hatirlat.js', './js/ozet.js', './js/trend.js', './js/tarife.js', './js/odeme-aylik.js',
+  './js/util.js', './js/fark.js', './js/xlsx.js', './js/store.js', './js/github.js', './js/qr.js', './js/baglan.js', './js/kurulum.js','./js/hesap.js', './js/grid.js', './js/app.js', './js/paylas.js', './js/kontrol.js', './js/hatirlat.js', './js/ozet.js', './js/trend.js', './js/tarife.js', './js/tarife-hizmet.js', './js/tarife-defter.js', './js/odeme-aylik.js',
   './js/views/panel.js', './js/views/analiz.js', './js/views/odemeler.js', './js/views/botas.js', './js/views/cng.js', './js/views/revize.js',
   './js/views/fiyatlar.js', './js/views/icmal.js', './js/views/rapor.js', './js/views/sunum.js', './js/views/takip.js', './js/views/tanimlar.js', './js/views/ayarlar.js',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
-  './fonts/Montserrat-wght.ttf', './fonts/CourierPrime-Regular.ttf', './fonts/CourierPrime-Bold.ttf',
+  './fonts/Montserrat-wght.ttf', './fonts/CourierPrime-Regular.ttf', './fonts/CourierPrime-Bold.ttf', './fonts/ElYazisi.ttf', './ses/skb-tufe.mp3',
 ];
 
 self.addEventListener('install', (e) => {
@@ -22,7 +22,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request).then((r) => {
-      if (r.ok) { const kopya = r.clone(); caches.open(SURUM).then((c) => c.put(e.request, kopya)); }
+      if (r.status === 200) { const kopya = r.clone(); caches.open(SURUM).then((c) => c.put(e.request, kopya)); }
       return r;
     }).catch(() => caches.match(e.request).then((r) => r || caches.match('./index.html')))
   );
