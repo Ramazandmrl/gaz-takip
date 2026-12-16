@@ -5,6 +5,7 @@
 
   function dosyaAdi(p) {
     if (p === GT.store.ANA) return 'Tanımlar ve TÜFE';
+    if (p === GT.store.TARIFE) return 'Fiyat geçmişi ve sistem kullanım bedelleri';
     const m = p.match(/donem\/(.+)\.json$/);
     return m ? u.ayAd(m[1]) : p;
   }
