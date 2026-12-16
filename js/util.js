@@ -169,8 +169,8 @@
         tur: tl | sm3 | fiyat | oran | adet; ek: yanındaki kısa açıklama (ör. "KDV dahil"); tam: true tam rakam, false milyon,
         'iki' ikisi birlikte yazılır ve kabın "tam-acik" sınıfı (000 düğmesi) hangisinin görüneceğini seçer */
     birimRozet(tur, ek = '', tam = false) {
-      const ad = { tl: 'TL', sm3: 'Sm3', fiyat: 'TL/Sm3', oran: '%', adet: 'adet', liste: 'Liste' }[tur] || tur;
-      const uzun = { tl: 'Tutar (TL)', sm3: 'Miktar (Sm3)', fiyat: 'Birim fiyat (TL/Sm3)', oran: 'Oran (%)', adet: 'Sayı (adet)', liste: 'Liste (tutar yok)' }[tur] || ad;
+      const ad = { tl: 'TL', sm3: 'Sm3', fiyat: 'TL/Sm3', kwh: 'TL/kWh', oran: '%', adet: 'adet', liste: 'Liste' }[tur] || tur;
+      const uzun = { tl: 'Tutar (TL)', sm3: 'Miktar (Sm3)', fiyat: 'Birim fiyat (TL/Sm3)', kwh: 'Birim fiyat (TL/kWh) = TL/Sm3 ÷ 10,64', oran: 'Oran (%)', adet: 'Sayı (adet)', liste: 'Liste (tutar yok)' }[tur] || ad;
       const olcekli = tur === 'tl' || tur === 'sm3';
       let alt = u.esc(ek);
       if (olcekli) {
