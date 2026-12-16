@@ -934,7 +934,14 @@
     const kisa = (a) => `${ay3(a)} ${a.slice(0, 4)}`;
     return {
       ay, yil, aylar, son, dahil: otvDahil(), M: birimAl(false),
-      notYaz: (f) => (f.v === null ? '' : f.hepAyni ? 'dönem boyunca değişmedi' : `son değişim ${kisa(f.beri)} ${f.onc === null ? '' : degisim(f.v, f.onc)}`),
+      // v41 (kullanıcı istedi: değişim net anlaşılsın): değişimin günü ve oranı, yanında son 12 ayın oranı; fiyat geçmişi yoksa programdaki aylardan
+      notYaz: (f, id, alan) => {
+        if (f.v === null) return '';
+        const T = GT.tarife, x = T && id ? T.kisaOzet(id, son, alan, f.v) : null;
+        const or = (v) => (T.oranKisa(v) ? `<b class="${v > 0 ? 'artis' : 'azalis'}">${T.oranKisa(v)}</b>` : '<b class="ayn">aynı</b>');
+        if (x) return `<span class="hb-dgs"><span>${u.esc(x.tarih)}${x.f === null ? ' ilk kayıt' : ' ' + or(x.f)}</span>${x.y1 === null ? '' : `<span>12 ayda ${or(x.y1)}</span>`}</span>`;
+        return f.hepAyni ? 'dönem boyunca değişmedi' : `son değişim ${kisa(f.beri)} ${f.onc === null ? '' : degisim(f.v, f.onc)}`;
+      },
     };
   }
   /** Tutar satırı (milyon TL; üzerine gelince tam TL) */
@@ -949,11 +956,11 @@
       grup: 0, ad: 'Gaz birim fiyatı', aciklama: 'Konut ve serbest tüketici, altında ÖTV; son değişim', birim: (c) => u.birimRozet('fiyat', c.dahil ? 'ÖTV dahil' : 'ÖTV hariç'),
       ciz(c) {
         const G = GT.grafik, ak = G.anaKademeler();
-        const fiyatlar = ak.map((k) => { const f = G.fiyatOzet(k.id, c.son, c.dahil ? 'top' : 'f1'); return hbOge({ hb: 'fiyat', kad: k.id, ad: u.esc(k.ad), deger: fiyat4(f.v), birim: 'TL/Sm3', not: c.notYaz(f), ipucu: `${k.ad}: yalnız bu kademenin fiyat değişimleri${c.dahil ? ' (ÖTV dahil)' : ''}` }); }).join('');
+        const fiyatlar = ak.map((k) => { const f = G.fiyatOzet(k.id, c.son, c.dahil ? 'top' : 'f1'); return hbOge({ hb: 'fiyat', kad: k.id, ad: u.esc(k.ad), deger: fiyat4(f.v), birim: 'TL/Sm3', not: c.notYaz(f, k.id, c.dahil ? 'top' : 'f1'), ipucu: `${k.ad}: yalnız bu kademenin fiyat değişimleri${c.dahil ? ' (ÖTV dahil)' : ''}` }); }).join('');
         // ÖTV (v25): "ÖTV" Konut gibi satır adı, altında hangi kademeler olduğu; bütün kademelerde aynıysa tek satır
         const kadTum = G.kademeSirasi().filter((id) => G.fiyatAl(id, c.son) !== null);
         const tek = kadTum.length && kadTum.every((id) => G.ayniFiyat(G.fiyatAl(id, c.son, 'o1'), G.fiyatAl(kadTum[0], c.son, 'o1')));
-        const otv = (tek ? [{ id: kadTum[0], ad: 'tüm kademeler' }] : ak).map((k) => { const f = G.fiyatOzet(k.id, c.son, 'o1'); return hbOge({ hb: 'otv', kad: tek ? '' : k.id, ad: 'ÖTV', alt: u.esc(k.ad), deger: fiyat4(f.v), birim: 'TL/Sm3', not: c.notYaz(f), sinif: 'otv', ipucu: 'ÖTV\'nin aylara göre değişimi' }); }).join('');
+        const otv = (tek ? [{ id: kadTum[0], ad: 'tüm kademeler' }] : ak).map((k) => { const f = G.fiyatOzet(k.id, c.son, 'o1'); return hbOge({ hb: 'otv', kad: tek ? '' : k.id, ad: 'ÖTV', alt: u.esc(k.ad), deger: fiyat4(f.v), birim: 'TL/Sm3', not: c.notYaz(f, k.id, 'o1'), sinif: 'otv', ipucu: 'ÖTV\'nin aylara göre değişimi' }); }).join('');
         return fiyatlar + otv;
       },
       ac: (c, kad) => GT.grafik.fiyatDetay(c.son, c.dahil ? 'dahil' : 'haric', kad),
