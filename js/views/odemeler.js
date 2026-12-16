@@ -154,7 +154,7 @@
         if (!['hepsi', 'odeme', 'kademe', 'ff', 'aylar'].includes(D.b)) D.b = 'hepsi';
         if (D.b === 'ff' && !rv.satirlar.length) D.b = 'hepsi';
         const gor = (b) => D.b === 'hepsi' || D.b === b;
-        const gruplar = [{ ad: 'Göster', anahtar: 'b', l: [{ v: 'hepsi', y: 'Hepsi' }, { v: 'odeme', y: 'Ödeme ve taksitler' }, { v: 'kademe', y: 'Dönem faturası (kademe)' }, { v: 'ff', y: 'Fiyat farkı', kapali: !rv.satirlar.length, ipucu: rv.satirlar.length ? 'Önceki ayın düzeltmesi (revize)' : 'Bu ay fiyat farkı yok' }, { v: 'aylar', y: 'Son 12 ay' }] }];
+        const gruplar = [{ ad: 'Göster', anahtar: 'b', l: [{ v: 'hepsi', y: 'Hepsi' }, { v: 'odeme', y: 'Ödeme ve taksitler' }, { v: 'kademe', y: 'Dönem faturası (kullanım amacı)' }, { v: 'ff', y: 'Fiyat farkı', kapali: !rv.satirlar.length, ipucu: rv.satirlar.length ? 'Önceki ayın düzeltmesi (revize)' : 'Bu ay fiyat farkı yok' }, { v: 'aylar', y: 'Son 12 ay' }] }];
         let html = '';
         const bolumler = [];
         // 1) ödeme ve taksitler
@@ -178,21 +178,21 @@
         // 2) dönem faturası: kademe kırılımı
         if (gor('kademe')) {
           const L = dn.satirlar.filter((x) => Math.abs(x.sm3) > 0.5 || Math.abs(x.matrah) > 0.005);
-          const bas = '<th>Kademe</th><th class="sol">Tip</th><th>Sm3</th><th>Birim fiyat<small>TL/Sm3 · KDV hariç</small></th><th>Matrah<small>KDV hariç</small></th><th>Tutar<small>KDV dahil</small></th>';
-          const govde = L.length ? L.map((x) => `<tr><th>${u.esc(x.kat)}</th><td class="sol">${u.esc(x.tip || '')}</td><td>${sm0(x.sm3)}</td><td>${x.sm3 ? f4(x.matrah / x.sm3) : '–'}</td><td${neg(x.matrah)}>${tl2(x.matrah)}</td><td${neg(x.kdvli)}>${tl2(x.kdvli)}</td></tr>`).join('') : '<tr><td colspan="6" class="bos">Bu ay dönem faturası yok</td></tr>';
+          const bas = '<th>Kullanım amacı</th><th class="sol">Tip</th><th>Sm3</th><th>Birim fiyat<small>TL/Sm3 · KDV hariç</small></th><th>Matrah<small>KDV hariç</small></th><th>Tutar<small>KDV dahil</small></th>';
+          const govde = L.length ? L.map((x) => `<tr><th>${u.esc(u.amac(x.kat).ad)}</th><td class="sol">${u.esc(x.tip || '')}</td><td>${sm0(x.sm3)}</td><td>${x.sm3 ? f4(x.matrah / x.sm3) : '–'}</td><td${neg(x.matrah)}>${tl2(x.matrah)}</td><td${neg(x.kdvli)}>${tl2(x.kdvli)}</td></tr>`).join('') : '<tr><td colspan="6" class="bos">Bu ay dönem faturası yok</td></tr>';
           const ayak = `<tr class="genel"><th>Toplam</th><td></td><td>${sm0(dn.sm3)}</td><td>${dn.sm3 ? f4((dn.matrah - u.sum(dn.satirlar.filter((x) => x.tip === 'Taşıma'), (x) => x.matrah)) / dn.sm3) : '–'}</td><td>${tl2(dn.matrah)}</td><td>${tl2(dn.kdvli)}</td></tr>`;
-          html += bolumBas('Dönem faturası · kademe kırılımı', 'Sm3 toplamı ve ortalama fiyat taşıma hariç') + KD.tabloHtml(bas, govde, 'od-dt', ayak);
-          bolumler.push({ baslik: 'Dönem faturası · kademe kırılımı', kolonlar: [{ ad: 'Kademe' }, { ad: 'Tip', sol: true }, { ad: 'Sm3' }, { ad: 'Birim fiyat (TL/Sm3)' }, { ad: 'Matrah' }, { ad: 'KDV dahil' }],
-            satirlar: L.map((x) => ({ h: [x.kat, x.tip || '', sm0(x.sm3), x.sm3 ? f4(x.matrah / x.sm3) : '–', tl2(x.matrah), tl2(x.kdvli)] })).concat([{ tip: 'toplam', h: ['Toplam', '', sm0(dn.sm3), '', tl2(dn.matrah), tl2(dn.kdvli)] }]) });
+          html += bolumBas('Dönem faturası · kullanım amacına göre', 'Sm3 toplamı ve ortalama fiyat taşıma hariç') + KD.tabloHtml(bas, govde, 'od-dt', ayak);
+          bolumler.push({ baslik: 'Dönem faturası · kullanım amacına göre', kolonlar: [{ ad: 'Kullanım amacı' }, { ad: 'Tip', sol: true }, { ad: 'Sm3' }, { ad: 'Birim fiyat (TL/Sm3)' }, { ad: 'Matrah' }, { ad: 'KDV dahil' }],
+            satirlar: L.map((x) => ({ h: [u.amac(x.kat).ad, x.tip || '', sm0(x.sm3), x.sm3 ? f4(x.matrah / x.sm3) : '–', tl2(x.matrah), tl2(x.kdvli)] })).concat([{ tip: 'toplam', h: ['Toplam', '', sm0(dn.sm3), '', tl2(dn.matrah), tl2(dn.kdvli)] }]) });
         }
         // 3) fiyat farkı (revize): önceki ayın fiyatıyla düzeltilen Sm3
         if (gor('ff') && rv.satirlar.length) {
-          const bas = `<th>Kademe</th><th>Sm3 düzeltme</th><th>Fiyat<small>${u.esc(u.ayAd(rv.fiyatAy))} · TL/Sm3</small></th><th>Matrah</th><th>Tutar<small>KDV dahil</small></th>`;
-          const govde = rv.satirlar.map((x) => `<tr><th>${u.esc(x.kat)}</th><td${neg(x.s)}>${sm0(x.s)}</td><td>${f4(x.fiyat)}</td><td${neg(x.matrah)}>${tl2(x.matrah)}</td><td${neg(x.kdvli)}>${tl2(x.kdvli)}</td></tr>`).join('');
+          const bas = `<th>Kullanım amacı</th><th>Sm3 düzeltme</th><th>Fiyat<small>${u.esc(u.ayAd(rv.fiyatAy))} · TL/Sm3</small></th><th>Matrah</th><th>Tutar<small>KDV dahil</small></th>`;
+          const govde = rv.satirlar.map((x) => `<tr><th>${u.esc(u.amac(x.kat).ad)}</th><td${neg(x.s)}>${sm0(x.s)}</td><td>${f4(x.fiyat)}</td><td${neg(x.matrah)}>${tl2(x.matrah)}</td><td${neg(x.kdvli)}>${tl2(x.kdvli)}</td></tr>`).join('');
           const ayak = `<tr class="alt-satir"><th>Botaş fiyat farkı (+)</th><td></td><td></td><td></td><td>${tl2(rv.pos)}</td></tr><tr class="alt-satir"><th>Enerya fiyat farkı (−)</th><td></td><td></td><td></td><td${neg(rv.neg)}>${tl2(rv.neg)}</td></tr><tr class="genel"><th>Net fiyat farkı</th><td>${sm0(rv.sm3)}</td><td></td><td>${tl2(rv.matrah)}</td><td${neg(rv.net)}>${tl2(rv.net)}</td></tr>`;
           html += bolumBas('Fiyat farkı (revize)', `önceki ay (${u.ayAd(rv.fiyatAy)}) fiyatıyla düzeltilen Sm3; artı Botaş'a, eksi Enerya'ya`) + KD.tabloHtml(bas, govde, 'od-dt', ayak);
-          bolumler.push({ baslik: 'Fiyat farkı (revize)', kolonlar: [{ ad: 'Kademe' }, { ad: 'Sm3 düzeltme' }, { ad: 'Fiyat (TL/Sm3)' }, { ad: 'Matrah' }, { ad: 'KDV dahil' }],
-            satirlar: rv.satirlar.map((x) => ({ h: [x.kat, sm0(x.s), f4(x.fiyat), tl2(x.matrah), tl2(x.kdvli)] })).concat([{ tip: 'alt', h: ['Botaş fiyat farkı (+)', '', '', '', tl2(rv.pos)] }, { tip: 'alt', h: ['Enerya fiyat farkı (−)', '', '', '', tl2(rv.neg)] }, { tip: 'toplam', h: ['Net fiyat farkı', sm0(rv.sm3), '', tl2(rv.matrah), tl2(rv.net)] }]) });
+          bolumler.push({ baslik: 'Fiyat farkı (revize)', kolonlar: [{ ad: 'Kullanım amacı' }, { ad: 'Sm3 düzeltme' }, { ad: 'Fiyat (TL/Sm3)' }, { ad: 'Matrah' }, { ad: 'KDV dahil' }],
+            satirlar: rv.satirlar.map((x) => ({ h: [u.amac(x.kat).ad, sm0(x.s), f4(x.fiyat), tl2(x.matrah), tl2(x.kdvli)] })).concat([{ tip: 'alt', h: ['Botaş fiyat farkı (+)', '', '', '', tl2(rv.pos)] }, { tip: 'alt', h: ['Enerya fiyat farkı (−)', '', '', '', tl2(rv.neg)] }, { tip: 'toplam', h: ['Net fiyat farkı', sm0(rv.sm3), '', tl2(rv.matrah), tl2(rv.net)] }]) });
         }
         // 4) son 12 ay
         if (gor('aylar')) {
@@ -331,7 +331,7 @@
     const k = u.el(`<div class="kart od-ff" role="button" tabindex="0" aria-label="Fiyat farkı ödemeleri: ayrıntı"><h3>Fiyat farkı ödemeleri <span class="ku-birim">${rz}</span> <span class="soluk kucuk">Botaş ve LNG / CNG · ${u.esc(u.ayAd(ay))} alışları</span><span class="araclar"></span></h3>
       <div class="od-cipler"><span class="od-cip"><small>Botaş net</small><b${neg(V.bT.G)}>${tl2(V.bT.G)}</b></span><span class="od-cip"><small>LNG / CNG</small><b${neg(V.cT)}>${tl2(V.cT)}</b></span><span class="od-cip vurgu"><small>Toplam fiyat farkı</small><b>${tl2(V.bT.G + V.cT)}</b></span></div>
       <div class="ff-iki"><div class="ff-bolum"><h4>Botaş fiyat farkı</h4>${bTablo}</div><div class="ff-bolum"><h4>LNG / CNG fiyat farkı</h4>${cTablo}</div></div>
-      <div class="ku-ipucu">tıklayınca ayrıntı: Botaş şirket → kademe · LNG / CNG tedarikçi → il → lokasyon ›</div></div>`);
+      <div class="ku-ipucu">tıklayınca ayrıntı: Botaş şirket → kullanım amacı · LNG / CNG tedarikçi → il → lokasyon ›</div></div>`);
     k.querySelector('.araclar').appendChild(GT.paylas.buton(() => fiyatFarkiModel(ay)));
     const ac = (e) => {
       if (e.target.closest('.paylas')) return;
@@ -383,7 +383,7 @@
         const bos = '<span class="agac-bos" aria-hidden="true"></span>';
         // Botaş: şirket → kademe (düzeltilen Sm3 ve önceki ayın fiyatı)
         if (D.k !== 'cng') {
-          const bas = '<th>Şirket → kademe</th><th>Sm3 düzeltme</th><th>Fiyat<small>TL/Sm3</small></th><th>Botaş (+)</th><th>Enerya (−)</th><th>Net</th>';
+          const bas = '<th>Şirket → kullanım amacı</th><th>Sm3 düzeltme</th><th>Fiyat<small>TL/Sm3</small></th><th>Botaş (+)</th><th>Enerya (−)</th><th>Net</th>';
           let govde = '';
           const ms = [];
           for (const s of V.botas) {
@@ -391,15 +391,15 @@
             govde += `<tr class="agac-t grup-satir" data-k="${u.esc(k)}"><th>${rv.satirlar.length ? dug(ac) : bos}<i class="renk-nokta" style="--renk:${u.sirketRenk(s.sirket)}"></i><span class="agac-ad">${u.esc(s.sirket)}</span></th><td${neg(rv.sm3)}>${sm0(rv.sm3)}</td><td></td><td>${tl2(s.E)}</td><td${neg(s.F)}>${tl2(s.F)}</td><td${neg(s.G)}><b>${tl2(s.G)}</b></td></tr>`;
             ms.push({ tip: 'grup', h: [{ y: s.sirket, nokta: u.sirketRenk(s.sirket) }, sm0(rv.sm3), '', tl2(s.E), tl2(s.F), tl2(s.G)] });
             for (const x of rv.satirlar) {
-              govde += `<tr class="agac-i" data-k="${u.esc(k + '/' + x.kat)}" data-yol="${u.esc(k)}"${ac ? '' : ' hidden'}><th>${bos}<span class="agac-ad">${u.esc(x.kat)}</span></th><td${neg(x.s)}>${sm0(x.s)}</td><td>${f4(x.fiyat)}</td><td>${x.kdvli > 0 ? tl2(x.kdvli) : ''}</td><td${neg(x.kdvli)}>${x.kdvli < 0 ? tl2(x.kdvli) : ''}</td><td${neg(x.kdvli)}>${tl2(x.kdvli)}</td></tr>`;
-              if (ac) ms.push({ tip: 'alt', h: ['   ' + x.kat, sm0(x.s), f4(x.fiyat), x.kdvli > 0 ? tl2(x.kdvli) : '', x.kdvli < 0 ? tl2(x.kdvli) : '', tl2(x.kdvli)] });
+              govde += `<tr class="agac-i" data-k="${u.esc(k + '/' + x.kat)}" data-yol="${u.esc(k)}"${ac ? '' : ' hidden'}><th>${bos}<span class="agac-ad">${u.esc(u.amac(x.kat).ad)}</span></th><td${neg(x.s)}>${sm0(x.s)}</td><td>${f4(x.fiyat)}</td><td>${x.kdvli > 0 ? tl2(x.kdvli) : ''}</td><td${neg(x.kdvli)}>${x.kdvli < 0 ? tl2(x.kdvli) : ''}</td><td${neg(x.kdvli)}>${tl2(x.kdvli)}</td></tr>`;
+              if (ac) ms.push({ tip: 'alt', h: ['   ' + u.amac(x.kat).ad, sm0(x.s), f4(x.fiyat), x.kdvli > 0 ? tl2(x.kdvli) : '', x.kdvli < 0 ? tl2(x.kdvli) : '', tl2(x.kdvli)] });
             }
           }
           const ayak = `<tr class="genel"><th>Botaş toplamı</th><td></td><td></td><td>${tl2(V.bT.E)}</td><td${neg(V.bT.F)}>${tl2(V.bT.F)}</td><td${neg(V.bT.G)}>${tl2(V.bT.G)}</td></tr>`;
           const fa = V.botas.length ? h.botasRevize(ay, V.botas[0].sirket).fiyatAy : u.ayKaydir(ay, -1);
-          html += bolumBas('Botaş fiyat farkı', `şirket → kademe · ${u.ayAd(fa)} fiyatıyla düzeltilen Sm3 · artı Botaş'a, eksi Enerya'ya`) + (V.botas.length ? KD.tabloHtml(bas, govde, 'agac-tablo od-dt od-ff-tablo', ayak) : '<div class="ku-bos">Bu ay Botaş fiyat farkı yok</div>');
+          html += bolumBas('Botaş fiyat farkı', `şirket → kullanım amacı · ${u.ayAd(fa)} fiyatıyla düzeltilen Sm3 · artı Botaş'a, eksi Enerya'ya`) + (V.botas.length ? KD.tabloHtml(bas, govde, 'agac-tablo od-dt od-ff-tablo', ayak) : '<div class="ku-bos">Bu ay Botaş fiyat farkı yok</div>');
           ms.push({ tip: 'toplam', h: ['Botaş toplamı', '', '', tl2(V.bT.E), tl2(V.bT.F), tl2(V.bT.G)] });
-          bolumler.push({ baslik: 'Botaş fiyat farkı', kolonlar: [{ ad: 'Şirket / kademe' }, { ad: 'Sm3 düzeltme' }, { ad: 'Fiyat (TL/Sm3)' }, { ad: 'Botaş (+)' }, { ad: 'Enerya (−)' }, { ad: 'Net' }], satirlar: ms });
+          bolumler.push({ baslik: 'Botaş fiyat farkı', kolonlar: [{ ad: 'Şirket / kullanım amacı' }, { ad: 'Sm3 düzeltme' }, { ad: 'Fiyat (TL/Sm3)' }, { ad: 'Botaş (+)' }, { ad: 'Enerya (−)' }, { ad: 'Net' }], satirlar: ms });
         }
         // LNG / CNG: tedarikçi → il → lokasyon (ya da il → tedarikçi → lokasyon)
         if (D.k !== 'botas') {
