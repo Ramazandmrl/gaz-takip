@@ -58,30 +58,65 @@
 </cellXfs></styleSheet>`;
 
   /**
+   * Serbest stil (v50: Paylaş › Excel, tablo ekrandaki renkleriyle gitsin): hücre { v, st: { k: kalın, r: yazı rengi, z: zemin,
+   * b: sayı biçimi, h: 'left'|'right'|'center', g: girinti, p: punto, c: çerçeve rengi, u: üst çizgi rengi, s: satırlara böl } }
+   */
+  function stilDefteri() {
+    const xf = new Map(), font = [], dolgu = [], cerceve = [], bicim = [];
+    const renk = (r) => 'FF' + String(r).replace('#', '').toUpperCase();
+    const sira = (l, s, ilk) => { let i = l.indexOf(s); if (i < 0) i = l.push(s) - 1; return ilk + i; };
+    return {
+      no(st) {
+        const f = sira(font, `<font>${st.k ? '<b/>' : ''}<sz val="${st.p || 10}"/><color rgb="${renk(st.r || '#000000')}"/><name val="Arial"/></font>`, 3);
+        const d = st.z ? sira(dolgu, `<fill><patternFill patternType="solid"><fgColor rgb="${renk(st.z)}"/><bgColor indexed="64"/></patternFill></fill>`, 4) : 0;
+        const kenar = (ad, r, kalin) => (r ? `<${ad} style="${kalin ? 'medium' : 'thin'}"><color rgb="${renk(r)}"/></${ad}>` : `<${ad}/>`);
+        const c = st.c || st.u ? sira(cerceve, `<border>${kenar('left', st.c)}${kenar('right', st.c)}${st.u ? kenar('top', st.u, true) : kenar('top', st.c)}${kenar('bottom', st.c)}<diagonal/></border>`, 2) : 0;
+        const b = st.b ? sira(bicim, st.b, 168) : 0;
+        const x1 = `<xf numFmtId="${b}" fontId="${f}" fillId="${d}" borderId="${c}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${st.h || 'left'}" vertical="center"${st.g ? ` indent="${st.g}"` : ''}${st.s ? ' wrapText="1"' : ''}/></xf>`;
+        if (!xf.has(x1)) xf.set(x1, 8 + xf.size);
+        return xf.get(x1);
+      },
+      xml() {
+        if (!xf.size) return stylesXml;
+        const ekle = (t, ad, n, ek) => t.replace(`<${ad} count="${n}">`, `<${ad} count="${n + ek.length}">`).replace(`</${ad}>`, () => ek.join('') + `</${ad}>`);
+        let t = ekle(stylesXml, 'numFmts', 4, bicim.map((b, i) => `<numFmt numFmtId="${168 + i}" formatCode="${x(b)}"/>`));
+        t = ekle(t, 'fonts', 3, font); t = ekle(t, 'fills', 4, dolgu); t = ekle(t, 'borders', 2, cerceve);
+        return ekle(t, 'cellXfs', 8, Array.from(xf.keys()));
+      },
+    };
+  }
+
+  /**
    * sayfalar: [{ ad, satirlar: [[hücre...]], genislik: [n...], baslikSatiri: 0 }]
    * hücre: sayı | metin | null | { v, s: 'baslik'|'sayi'|'kalinSayi'|'kalin'|'sayi4'|'yuzde'|'sayi6', f: formül }
    *   v36: f verilirse hücre formüllüdür (İngilizce işlev adları, virgül ayırıcı, = olmadan: 'F5*H5'); v son hesaplanan değer.
    *   Formül varsa Excel dosyayı açınca hepsini yeniden hesaplar. sf.filtre === false: başlık satırına süzgeç konmaz.
+   *   v50: sf.yukseklik { satır: punto }, sf.izgara === false (kılavuz çizgileri gizli), sf.sigdir (yazdırınca sayfa enine sığar).
    */
   function olustur(sayfalar) {
     const dosyalar = [];
     const adlar = [];
     let formulVar = false;
+    const defter = stilDefteri();
     sayfalar.forEach((sf, i) => {
       let ad = String(sf.ad || 'Sayfa' + (i + 1)).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31);
       while (adlar.includes(ad)) ad = ad.slice(0, 28) + '_' + i;
       adlar.push(ad);
       let xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
       const bs = sf.baslikSatiri === undefined ? 0 : sf.baslikSatiri;
-      if (bs !== null && bs >= 0 && sf.satirlar.length > bs + 1) xml += `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${bs + 1}" topLeftCell="A${bs + 2}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`;
+      if (sf.sigdir) xml += '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>';
+      const izgara = sf.izgara === false ? ' showGridLines="0"' : '';
+      if (izgara && !(bs !== null && bs >= 0 && sf.satirlar.length > bs + 1)) xml += `<sheetViews><sheetView${izgara} workbookViewId="0"/></sheetViews>`;
+      if (bs !== null && bs >= 0 && sf.satirlar.length > bs + 1) xml += `<sheetViews><sheetView${izgara} workbookViewId="0"><pane ySplit="${bs + 1}" topLeftCell="A${bs + 2}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`;
       if (sf.genislik && sf.genislik.length) xml += '<cols>' + sf.genislik.map((w, j) => `<col min="${j + 1}" max="${j + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>';
       xml += '<sheetData>';
       sf.satirlar.forEach((satir, r) => {
-        xml += `<row r="${r + 1}">`;
+        const yuk = sf.yukseklik && sf.yukseklik[r];
+        xml += `<row r="${r + 1}"${yuk ? ` ht="${yuk}" customHeight="1"` : ''}>`;
         (satir || []).forEach((h, c) => {
           if (h === null || h === undefined || h === '') return;
           let v = h, s = null;
-          if (typeof h === 'object' && !(h instanceof Date)) { v = h.v; s = STIL[h.s] || 0; }
+          if (typeof h === 'object' && !(h instanceof Date)) { v = h.v; s = h.st ? defter.no(h.st) : STIL[h.s] || 0; }
           const ref = kolon(c) + (r + 1);
           if (r === bs && s === null) s = STIL.baslik;
           if (typeof h === 'object' && h && h.f) {
@@ -92,7 +127,7 @@
             xml += `<c r="${ref}" s="${s}"><v>${v}</v></c>`;
           } else if (v !== null && v !== undefined && v !== '') {
             xml += `<c r="${ref}" s="${s || 0}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
-          }
+          } else if (h.st) xml += `<c r="${ref}" s="${s}"/>`;
         });
         xml += '</row>';
       });
@@ -114,7 +149,7 @@
       { ad: '_rels/.rels', veri: rels },
       { ad: 'xl/workbook.xml', veri: wb },
       { ad: 'xl/_rels/workbook.xml.rels', veri: wbRels },
-      { ad: 'xl/styles.xml', veri: stylesXml },
+      { ad: 'xl/styles.xml', veri: defter.xml() },
       ...dosyalar,
     ]);
   }
