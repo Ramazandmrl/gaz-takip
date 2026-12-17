@@ -6,7 +6,7 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 46;
+  GT.SURUM = 47;
 
   const MENU = [
     { ad: 'panel', yazi: 'Ana Sayfa', ik: '🏠', mobil: true },
@@ -20,7 +20,7 @@
     { ad: 'kontrol', yazi: 'Veri Kontrolü', kisa: 'Veri kontrolü', ik: '🔎', grup: 'Takip', popup: true, ipucu: 'Eksik giriş, olağan dışı miktar ve Kayıt ↔ Ödemeler mutabakatı' },
     // Fiyat–Miktar Etkisi menüden kaldırıldı (kullanıcı istedi; sayfa #/analiz adresiyle hâlâ açılır)
     { ad: 'fiyatlar', yazi: 'Fiyatlar', ik: '📈', grup: 'Tanımlar & Giriş', ipucu: 'Botaş birim fiyatları ve LNG/CNG hizmet birim fiyatları' },
-    { ad: 'tufe', yazi: 'TÜFE', ik: '📉', grup: 'Tanımlar & Giriş', ipucu: 'TÜFE ve Yİ-ÜFE, açıklanınca Güncelle düğmesiyle internetten alma, TÜFE\'nin kullanıldığı yerler' },
+    { ad: 'tufe', yazi: 'TÜFE', ik: '📉', grup: 'Tanımlar & Giriş', ipucu: 'TÜFE ve Yİ-ÜFE ayları, yılları ve ayları karşılaştırma, Güncelle, Excel\'den yükleme, TÜFE\'nin kullanıldığı yerler' },
     { ad: 'tanimlar', yazi: 'Tanımlar', ik: '🗂️', grup: 'Tanımlar & Giriş', ipucu: 'Kullanıcılar, şirketler, tedarikçiler, lokasyonlar ve hesap ayarları' },
     { ad: 'ayarlar', yazi: 'Ayarlar & Yedek', kisa: 'Ayarlar', ik: '⚙️', grup: 'Sistem' },
   ];
@@ -173,7 +173,7 @@
         const tay = String(f.yol[1].k).replace(/^ay:/, '');
         if (!/^\d{4}-\d{2}$/.test(tay)) continue;
         const etki = u.ayKaydir(tay, gec);
-        if (app.kilitli(etki)) return `${u.ayAd(tay)} TÜFE kaydı (${u.ayAd(etki)} hizmet bedelini etkiler) kilitli`;
+        if (etki >= GT.h.ilkAy() && app.kilitli(etki)) return `${u.ayAd(tay)} TÜFE kaydı (${u.ayAd(etki)} hizmet bedelini etkiler) kilitli`;
       }
       if (a.takipKilit && farklar.some((f) => ['takipSutunlari', 'takipKonu', 'takipKisiler', 'takipAtama'].includes(f.yol[0]))) return 'Kapanış takip konuları ve tanımları kilitli';
     }
