@@ -35,12 +35,17 @@
     const ka = h.tufeKaynakAy(ay);
     if (h.tufeUygulanan(ay) === null) ekle('hata', 'fiyat', `${u.ayAd(ka)} TÜFE endeksi girilmemiş; ${u.ayAd(ay)} hizmet bedelleri artışsız hesaplanıyor.`, 'tufe');
     if (ay === cari) {
-      const aciklandi = (a) => new Date() >= u.ayTarih(u.ayKaydir(a, 1), 3); // TÜİK ayın 3'ünde açıklar
+      const aciklandi = GT.endeks.aciklandi; // TÜİK ayın 3'ünde (hafta sonuysa pazartesi) açıklar
       const sonraki = u.ayKaydir(ay, 1), ks = h.tufeKaynakAy(sonraki);
       if (h.tufeDegisim(ks) === null && aciklandi(ks)) ekle('uyari', 'fiyat', `${u.ayAd(sonraki)} açılmadan önce ${u.ayAd(ks)} TÜFE endeksi girilmeli; hizmet bedelleri bu oranla artacak.`, 'tufe');
-      const sa = u.ayKaydir(u.buAy(), new Date().getDate() >= 3 ? -1 : -2);
+      let sa = u.ayKaydir(u.buAy(), -1);
+      if (!aciklandi(sa)) sa = u.ayKaydir(sa, -1);
       if (sa > ks && h.tufeDegisim(sa) === null) ekle('bilgi', 'fiyat', `${u.ayAd(sa)} TÜFE'si açıklandı, henüz girilmedi; ${u.ayAd(u.ayKaydir(sa, gec))} hizmet bedeli için gerekecek.`, 'tufe');
     }
+    // v45: uygulanan TÜFE, TÜİK'in açıkladığı oranla aynı mı? (yanlış baz yılıyla girilen endeks de burada yakalanır)
+    const tk = h.tufeDegisim(ka), tr = GT.endeks.resmiOran(ka);
+    if (tk !== null && Math.abs(tk) > 0.3) ekle('hata', 'fiyat', `${u.ayAd(ka)} TÜFE değişimi ${u.fmtYuzde(tk)} çıkıyor; endeks yanlış baz yılıyla girilmiş olabilir.`, 'tufe');
+    else if (tk !== null && tr !== null && u.yuvarla(tk, 4) !== tr) ekle('uyari', 'fiyat', `${u.ayAd(ka)} TÜFE değişimi programda ${u.fmtYuzde(tk)}, TÜİK'te ${u.fmtYuzde(tr)}.`, 'tufe');
     if (!(d && d.botasFiyat && Object.keys(d.botasFiyat).length)) {
       const k0 = (S.ana.kategoriler || [])[0];
       const kaynak = k0 ? h.botasFiyat(ay, k0.ad).kaynak : null;
