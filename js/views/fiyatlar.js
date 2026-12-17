@@ -1,7 +1,6 @@
-/* Tanımlar & Giriş bölümünde iki ayrı sayfa (kullanıcı istedi):
-   - Fiyatlar: Botaş birim fiyatları, lokasyon hizmet bedelleri, (v40) Botaş fiyat geçmişi (tarife.js), (v42) hizmet bedelleri:
-     LNG/CNG hizmet ve sistem kullanım bedeli (tarife-hizmet.js), (v43, v44) dağıtım şirketi bazlı tüm fiyatlar ve konut kademe sınırı (tarife-il.js)
-   - TÜFE: TÜFE endeksleri (n-2 kuralı) */
+/* Fiyatlar sayfası (TÜFE ayrı sayfadadır: views/tufe.js):
+   - Botaş birim fiyatları, lokasyon hizmet bedelleri, (v40) Botaş fiyat geçmişi (tarife.js), (v42) hizmet bedelleri:
+     LNG/CNG hizmet ve sistem kullanım bedeli (tarife-hizmet.js), (v43, v44) dağıtım şirketi bazlı tüm fiyatlar ve konut kademe sınırı (tarife-il.js) */
 (function () {
   'use strict';
   const GT = window.GT, u = GT.u;
@@ -12,74 +11,6 @@
     if (d.sirket === undefined) d.sirket = '';
     if (d.ted === undefined) d.ted = '';
     return d;
-  }
-
-  // ---------- TÜFE ----------
-  function tufe(kap, ay) {
-    const h = GT.h, a = GT.S.ana, ayr = a.ayarlar;
-    const gec = ayr.tufeGecikme === undefined ? 2 : ayr.tufeGecikme;
-    const ka = h.tufeKaynakAy(ay), t = h.tufeUygulanan(ay);
-    kap.appendChild(u.el(`<div class="uyari-kutu mavi"><b>Kural (n-${gec}):</b> Bir ayın hizmet birim fiyatı, önceki ayın hizmet birim fiyatının ${gec} ay önceki TÜFE değişimi kadar artırılmasıyla bulunur.<br>
-      Örnek: <span class="formul">${u.ayAd(ay)} hizmet = ${u.ayAd(u.ayKaydir(ay, -1))} hizmet × (1 + ${u.ayAd(ka)} TÜFE ${t === null ? '?' : u.fmtYuzde(t)})</span> = × ${t === null ? '?' : u.fmt(1 + t, 4)}<br>
-      Aylık değişim = endeks ÷ önceki ay endeksi − 1 (${ayr.tufeYuvarlama ?? 4} ondalığa yuvarlanır). Değişimi doğrudan yüzde olarak da girebilirsiniz (örn. 1,84).</div>`));
-    // sıradaki adım: girilen son TÜFE hangi aya uygulanıyor, sırada hangisi var (TÜİK ayın 3'ünde açıklar)
-    const girilen = a.tufe.filter((x) => h.tufeDegisim(x.ay) !== null).map((x) => x.ay).sort();
-    if (girilen.length) {
-      const son = girilen[girilen.length - 1], sira = u.ayKaydir(son, 1);
-      const aciklama = u.ayTarih(u.ayKaydir(sira, 1), 3), aciklandi = new Date() >= aciklama;
-      kap.appendChild(u.el(`<div class="uyari-kutu ${aciklandi ? '' : 'mavi'}"><b>Sıradaki adım:</b> girilen son TÜFE <b>${u.ayAd(son)}</b> (${u.fmtYuzde(h.tufeDegisim(son))}); ${u.ayAd(u.ayKaydir(son, gec))} hizmet bedeline uygulanır.
-        Sırada <b>${u.ayAd(sira)}</b> TÜFE'si var: ${aciklandi ? `${u.tarih(aciklama)} tarihinde açıklandı, girilebilir` : `TÜİK ${u.tarih(aciklama)} tarihinde açıklar`}; ${u.ayAd(u.ayKaydir(sira, gec))} hizmet bedeli için gerekir.</div>`));
-    }
-    const ara = u.el('<div class="cizgi-ara"></div>');
-    const ekle = u.el('<button class="btn">＋ Sonraki ayı ekle</button>');
-    ekle.onclick = () => {
-      const son = a.tufe.length ? a.tufe[a.tufe.length - 1].ay : u.ayKaydir(ay, -gec - 1);
-      a.tufe.push({ ay: u.ayKaydir(son, 1), endeks: null });
-      GT.store.anaDegisti(); GT.app.ciz();
-    };
-    const sil = u.el('<button class="btn">Son satırı sil</button>');
-    sil.onclick = async () => {
-      const s = a.tufe[a.tufe.length - 1];
-      if (s && !GT.app.kilitKontrol(u.ayKaydir(s.ay, gec))) return;
-      if (!s || !(await u.onay(`${u.ayAd(s.ay)} TÜFE kaydı silinsin mi?`, { evet: 'Sil', tehlike: true }))) return;
-      a.tufe.pop(); GT.store.anaDegisti(); GT.app.ciz();
-    };
-    ara.append(ekle, sil, u.el('<span class="kucuk soluk">En yeni ay üstte. Excel\'den sütun yapıştırırken sıra da böyle olmalı: en yeni ay en üstte.</span>'));
-    kap.appendChild(ara);
-    a.tufe.sort((x, y) => x.ay.localeCompare(y.ay));
-    const g = u.el('<div></div>');
-    kap.appendChild(g);
-    // TÜFE satırı, etkilediği ay (ay + gecikme) kilitliyse kilitlidir
-    const satirKilit = (r) => GT.app.kilitli(u.ayKaydir(r.ay, gec));
-    GT.grid.ciz(g, {
-      satirlar: a.tufe.slice().reverse(), // v43 (kullanıcı istedi): en yeni ay üstte; kayıttaki sıra değişmez
-      kilitli: false,
-      satirSinif: (r) => (r.ay === ka ? 'grup-bas' : '') + (satirKilit(r) ? ' kilitli-satir' : ''),
-      sutunlar: [
-        { b: 'Ay', k: 'ay', tip: 'roText', fmt: (v) => u.ayAd(v), w: 120, ipucu: (r) => (satirKilit(r) ? `🔒 ${u.ayAd(u.ayKaydir(r.ay, gec))} kilitli olduğu için bu TÜFE kaydı kilitli` : '') },
-        { b: 'TÜFE endeksi', k: 'endeks', tip: 'num', d: 2, duzen: (r) => !satirKilit(r), sinif: (r) => (satirKilit(r) ? 'kilitli' : '') },
-        { b: 'Aylık değişim', k: 'deg', tip: 'roText' },
-        { b: 'Değişim % (elle)', k: 'degisim', tip: 'num', d: 2, duzen: (r) => !satirKilit(r), sinif: (r) => (satirKilit(r) ? 'kilitli' : ''), aciklama: 'Doluysa endeksten hesaplanan değişim yerine kullanılır. Yüzde olarak girin: 1,84' },
-        { b: 'Uygulandığı ay', k: 'uyg', tip: 'roText' },
-        { b: 'Hizmet çarpanı', k: 'carpan', tip: 'roText' },
-      ],
-      al(r, s) {
-        if (s.k === 'ay') return r.ay;
-        if (s.k === 'endeks') return typeof r.endeks === 'number' ? r.endeks : null;
-        if (s.k === 'degisim') return typeof r.degisim === 'number' ? u.yuvarla(r.degisim * 100, 6) : null;
-        const d = h.tufeDegisim(r.ay);
-        if (s.k === 'deg') return d === null ? '' : u.fmtYuzde(d);
-        const uy = u.ayKaydir(r.ay, gec);
-        if (s.k === 'uyg') return u.ayAd(uy);
-        if (s.k === 'carpan') { const x = h.tufeUygulanan(uy); return x === null ? '' : '× ' + u.fmt(1 + x, 4); }
-        return '';
-      },
-      yaz(r, s, v) {
-        if (s.k === 'endeks') r.endeks = v;
-        else if (s.k === 'degisim') { if (v === null) delete r.degisim; else r.degisim = v / 100; }
-      },
-      degisti: () => GT.store.anaDegisti(),
-    });
   }
 
   /** v44 (kullanıcı istedi): giriş tablolarına kWh sütunu eklenmez; üstteki ⇄ simgesi, tablodaki Sm3 rakamlarını yerinde kWh fiyatına çevirir.
@@ -262,17 +193,6 @@
       const paylas = dr.sekme === 'botas' ? girisPaylas(botasFiyat(alan, ay, dr)) : dr.sekme === 'gecmis' ? GT.tarife.fiyatSayfasi(alan, ay) : dr.sekme === 'bedel' ? GT.tarife.hizmetSayfasi(alan, ay) : dr.sekme === 'il' ? GT.tarife.ilSayfasi(alan, ay) : girisPaylas(hizmet(alan, ay, dr));
       // v42 (kullanıcı istedi): sağ üstte, ekranda görünenin tamamını paylaşan düğme
       if (paylas) bas.querySelector('.araclar').appendChild(GT.paylas.buton(paylas, 'Sayfayı paylaş'));
-    },
-  };
-
-  GT.sayfalar.tufe = {
-    ayBagli: true,
-    ciz(kap, ay) {
-      const app = GT.app;
-      app.baslik(kap, 'TÜFE', `${u.ayAd(ay)} · TÜFE endeksleri ve hizmet bedeline uygulanan değişim (n-2 kuralı)`, [GT.kontrol.dugme(ay), { yazi: '📈 Fiyatlar →', tik: () => app.git('fiyatlar') }]);
-      const alan = u.el('<div></div>');
-      kap.appendChild(alan);
-      tufe(alan, ay);
     },
   };
 })();
