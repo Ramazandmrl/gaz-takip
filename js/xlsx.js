@@ -119,8 +119,56 @@
     ]);
   }
 
+  // ---------------- okuma (v47: TÜFE sayfası › Excel'den yükle) ----------------
+  /** Zip içindeki dosyalar: ad → metin veren işlev. Boyutlar sondaki dizinden okunur (Excel ikisini de böyle yazar) */
+  function zipAc(tampon) {
+    const b = new Uint8Array(tampon), d = new DataView(tampon), o = new Map();
+    let s = b.length - 22;
+    while (s >= 0 && d.getUint32(s, true) !== 0x06054b50) s--;
+    if (s < 0) throw new Error('Bu bir Excel (.xlsx) dosyası değil');
+    let p = d.getUint32(s + 16, true);
+    for (let i = d.getUint16(s + 10, true); i > 0 && d.getUint32(p, true) === 0x02014b50; i--) {
+      const tur = d.getUint16(p + 10, true), boy = d.getUint32(p + 20, true), n = d.getUint16(p + 28, true), yer = d.getUint32(p + 42, true);
+      o.set(new TextDecoder().decode(b.subarray(p + 46, p + 46 + n)), async () => {
+        const bas = yer + 30 + d.getUint16(yer + 26, true) + d.getUint16(yer + 28, true), ic = b.subarray(bas, bas + boy);
+        if (tur === 0) return new TextDecoder().decode(ic);
+        return new Response(new Blob([ic]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      });
+      p += 46 + n + d.getUint16(p + 30, true) + d.getUint16(p + 32, true);
+    }
+    return o;
+  }
+  /** .xlsx / .xlsm okur → [{ ad, t1904, satirlar: [[{ v: sayı|metin|doğru/yanlış, f: formüllü mü } | undefined, …], …] }] (satir ve sütun sırası Excel'deki gibi) */
+  async function oku(tampon) {
+    const z = zipAc(tampon), xml = async (ad) => (z.has(ad) ? new DOMParser().parseFromString(await z.get(ad)(), 'application/xml') : null);
+    const al = (e, ad) => [...e.getElementsByTagNameNS('*', ad)], rKimlik = (e) => [...e.attributes].find((x) => x.localName === 'id' && x.name !== 'id');
+    const wb = await xml('xl/workbook.xml'), rel = await xml('xl/_rels/workbook.xml.rels');
+    if (!wb || !rel) throw new Error('Excel dosyasının içi okunamadı');
+    const metin = (e) => al(e, 't').filter((t) => t.parentNode.localName !== 'rPh').map((t) => t.textContent).join('');
+    const ss = await xml('xl/sharedStrings.xml'), ortak = ss ? al(ss, 'si').map(metin) : [];
+    const yol = new Map(al(rel, 'Relationship').map((r) => [r.getAttribute('Id'), r.getAttribute('Target')])), pr = al(wb, 'workbookPr')[0], t1904 = !!pr && /^(1|true)$/.test(pr.getAttribute('date1904') || '');
+    const l = [];
+    for (const sf of al(wb, 'sheet')) {
+      const k = rKimlik(sf), h = k && yol.get(k.value); if (!h) continue;
+      const x = await xml(h[0] === '/' ? h.slice(1) : 'xl/' + h.replace(/^\.\//, '')); if (!x) continue;
+      const satirlar = [];
+      for (const r of al(x, 'row')) {
+        const s = (satirlar[(+r.getAttribute('r') || satirlar.length + 1) - 1] = []);
+        for (const c of al(r, 'c')) {
+          const ref = (c.getAttribute('r') || '').match(/^[A-Z]+/), j = ref ? [...ref[0]].reduce((t, q) => t * 26 + q.charCodeAt(0) - 64, 0) - 1 : s.length;
+          const t = c.getAttribute('t'), ve = [...c.children].find((q) => q.localName === 'v'), ham = ve ? ve.textContent : null;
+          const v = t === 'inlineStr' ? metin(c) : ham === null || t === 'e' ? null : t === 's' ? ortak[+ham] : t === 'str' ? ham : t === 'b' ? ham === '1' : Number(ham);
+          if (v !== null && v !== undefined && v !== '') s[j] = { v, f: [...c.children].some((q) => q.localName === 'f') };
+        }
+      }
+      l.push({ ad: sf.getAttribute('name'), t1904, satirlar });
+    }
+    return l;
+  }
+
   GT.xlsx = {
     olustur,
+    oku,
     indir(dosyaAdi, sayfalar) { GT.u.indir(dosyaAdi.endsWith('.xlsx') ? dosyaAdi : dosyaAdi + '.xlsx', olustur(sayfalar)); },
     /** Basit tablo tanımından sayfa üretir: sutunlar [{b, k|f, tip:'num'|'num4'|'text'}], satirlar, toplam */
     tablo(ad, sutunlar, satirlar, { toplam = false, ust = [] } = {}) {
