@@ -53,7 +53,7 @@
       const a = u.ayKaydir(V.son, -i);
       if (o[a] === undefined) continue;
       n++;
-      if (s.tur === 'oran' ? Math.abs(o[a] - E.degisim(s.seri, a, 1)) < 1.6e-4 : Math.abs(o[a] - (s.seri === 'ufe' ? E.ufe(a) : E.tufe25(a))) < 0.011) ayni++;
+      if (s.tur === 'oran' ? Math.abs(o[a] - E.resmi.degisim(s.seri, a, 1)) < 1.6e-4 : Math.abs(o[a] - (s.seri === 'ufe' ? E.resmi.ufe(a) : E.resmi.tufe25(a))) < 0.011) ayni++;
     }
     return n >= 8 && ayni === n;
   }
@@ -96,9 +96,10 @@
     if (E.resmiMi(a)) { m = E.hazir(a); nereden = oran !== undefined || end !== undefined ? ['TCMB', 'hakediş.org'].filter((x, i) => [oran, end][i] !== undefined) : ['programdaki resmî liste']; } else if (end !== undefined) { m = E.isle({ e03: null, yz: null }, 'e25', end, a); nereden = ['hakediş.org']; if (oran !== undefined) nereden.unshift('TCMB'); } else if (oran !== undefined) { m = E.isle({ e03: null, yz: null }, 'yz', oran * 100, a); nereden = ['TCMB']; }
     if (!m) return null;
     if (oran !== undefined) {
-      const d = E.oranOf(m, a);
+      // önceki ay elle düzeltilmiş olabilir: çelişki, yayımlanan önceki endekse göre aranır
+      const ro = E.resmi.tufe03(u.ayKaydir(a, -1)), d = ro && !ok(m.yz) && ok(m.e03) ? m.e03 / ro - 1 : E.oranOf(m, a);
       if (Math.abs(d - oran) > 2e-4) return { celiski: { oran, endeks: d } };
-      if (u.yuvarla(d, 4) !== oran) m = E.isle(m, 'yz', oran * 100, a); // endeksin yuvarlaması 0,01 puan oynatıyorsa yayımlanan oran geçerlidir
+      if (u.yuvarla(E.oranOf(m, a), 4) !== oran) m = ok(m.e03) ? { e03: m.e03, yz: oran } : E.isle(m, 'yz', oran * 100, a); // endeksin yuvarlaması 0,01 puan oynatıyorsa yayımlanan oran geçerlidir
     }
     let ufe = null;
     if (a > V.son) {
