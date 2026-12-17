@@ -712,6 +712,19 @@ button.tk-ay.secili:hover, button.tk-ay.yilda:hover { background: var(--yazi); }
 .paylas-menu b { font-size: 13px; font-weight: 700; }
 .paylas-menu span { font-family: var(--f-daktilo); font-size: 11.5px; color: var(--soluk); }
 .paylas-menu button:hover span, .paylas-menu button:focus-visible span { color: rgba(244, 240, 231, .78); }
+.paylas-menu { max-height: var(--pm-boy, none); overflow-y: auto; }
+.paylas-menu[popover] { margin: 0; height: auto; }
+.paylas-menu:popover-open { position: fixed; bottom: auto; }
+.paylas-menu.yukari { top: auto; bottom: calc(100% + 4px); }
+.pm-adim { display: flex; flex-direction: column; }
+.pm-adim.gizli { display: none; }
+.paylas-menu button.pm-excel { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; border-top: 1px solid var(--cizgi); border-bottom: 1px solid var(--cizgi); border-radius: 0; margin: 3px 0; padding: 9px 10px; }
+.pm-excel b { grid-column: 1; }
+.pm-excel span { grid-column: 1; }
+.pm-excel i.pm-ok { grid-column: 2; grid-row: 1 / span 2; font-style: normal; font-size: 18px; line-height: 1; }
+.paylas-menu button.pm-geri { flex-direction: row; align-items: center; gap: 8px; border-bottom: 1px solid var(--cizgi); border-radius: 4px 4px 0 0; margin-bottom: 3px; }
+.pm-geri i { font-style: normal; font-size: 17px; line-height: 1; }
+.paylas-menu .xl-ik { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: #1d7044; margin-right: 6px; vertical-align: 1px; }
 .paylas-menu .wa-ik { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #25d366; margin-right: 6px; vertical-align: 1px; }
 /* Telefona bağla (QR) penceresi */
 .qr-bag { max-width: 460px; }
@@ -3996,7 +4009,7 @@ html.tel .tufe-serit button { grid-column: 3; grid-row: 1 / span 3; align-self: 
    Dönem bu sayfanın kendi yıl / ay seçimindedir (2017'den bugüne); üst çubuktaki çalışma ayı burada gizlenir ki iki ayrı ay görünmesin */
 body:has(#icerik[data-sayfa="satis"]) .ay-sec { visibility: hidden; }
 /* Renk anlam taşır: Sm3 = Glacier Blue, TL = Pistachio (kullanıcının renk paletleri). T1 koyu yazı, T2 dolgu, T5 etiket, T6 zemin */
-#icerik[data-sayfa="satis"] { --sm1: #0A1F44; --sm2: #0D3E7C; --sm5: #B9DEFF; --sm6: #EAF6FF; --tl1: #1B3B1A; --tl2: #2E5D2C; --tl5: #C7E9A5; --tl6: #F3FBE6; }
+#icerik[data-sayfa="satis"], #icerik[data-sayfa="tanimlar"] { --sm1: #0A1F44; --sm2: #0D3E7C; --sm3: #1579E6; --sm5: #B9DEFF; --sm6: #EAF6FF; --tl1: #1B3B1A; --tl2: #2E5D2C; --tl5: #C7E9A5; --tl6: #F3FBE6; }
 .bs-secim { display: grid; gap: 8px; margin-bottom: 12px; padding: 12px 16px; border: 1px solid rgba(26, 23, 20, .13); border-radius: 10px; background: rgba(251, 249, 244, .92); }
 .bs-s { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: start; }
 .bs-s .et { padding-top: 6px; font-size: 13px; font-weight: 600; color: var(--soluk); }
@@ -4030,6 +4043,7 @@ body:has(#icerik[data-sayfa="satis"]) .ay-sec { visibility: hidden; }
 .bs-kutular .k-top { border-radius: 0 10px 10px 0; background: var(--tl2); color: #fff; }
 .bs-kutular .k-tl + .k-tl::before, .bs-kutular .k-top::before { content: "+"; position: absolute; left: -12px; top: 50%; z-index: 1; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #cfe0bd; color: var(--tl2); font: 700 16px/23px "Segoe UI", system-ui, sans-serif; text-align: center; }
 .bs-kutular .k-top::before { content: "="; }
+/* eski icmal yılları: TL yok, toplamın üç parçası açık mavi */
 .bs-kutular span { font-size: 13px; }
 .bs-kutular > div > span { display: block; }
 .bs-kutular .k-sm3 > span, .bs-kutular .k-sm3 em, .bs-kutular .k-sm3 b small, .bs-kutular .k-sm3 .kr { color: var(--sm5); }
@@ -4109,3 +4123,24 @@ body:has(#icerik[data-sayfa="satis"]) .ay-sec { visibility: hidden; }
 @media (max-width: 1280px) { .bs-kutular { grid-template-columns: repeat(3, minmax(0, 1fr)); } .bs-kutular .k-sm3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; grid-column: 1 / -1; margin: 0 0 10px; padding: 8px 18px; } }
 @media (max-width: 640px) { .bs-s .ayr { display: none; } .bs-s { grid-template-columns: minmax(0, 1fr); gap: 4px; } .bs-km { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 1000px) { .bs-kutular { grid-template-columns: minmax(0, 1fr); } .bs-kutular .k-tl { border: 1px solid #cfe0bd; border-bottom: 0; border-radius: 0; } .bs-kutular .k-sm3 + .k-tl { border-radius: 10px 10px 0 0; } .bs-kutular .k-top { border-radius: 0 0 10px 10px; } .bs-kutular .k-tl + .k-tl::before, .bs-kutular .k-top::before { left: auto; right: 18px; top: -12px; margin: 0; } }
+
+/* Tanımlar › Kar merkezleri ve Tüketim limitleri (v50) */
+.km-ara input[type="search"], .lim-ara { min-height: 34px; padding: 5px 11px; border: 1px solid var(--cizgi); border-radius: 7px; background: #fff; font: 400 14px "Segoe UI", system-ui, sans-serif; }
+.km-cip { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+.km-cip .kd-cip small { margin-left: 2px; font-weight: 400; opacity: .75; }
+.km-grid table { width: auto; }
+.lim-kural ul { margin: 6px 0; padding-left: 18px; }
+.lim-kural li + li { margin-top: 2px; }
+.lim-kural p { margin: 0; }
+.lim-t td.lim-ilce { max-width: 300px; white-space: normal; font-size: 12.5px; line-height: 1.35; color: #4a443b; }
+.lim-t .lim-yeni { background: var(--sm6); }
+.lim-t td.lim-yeni { font-weight: 600; color: var(--sm1); }
+.lim-t td .kd { display: block; font-weight: 400; }
+.lim-t tr.lim-biz th { box-shadow: inset 3px 0 0 var(--sm3); }
+.lim-not { margin: 8px 0 0; max-width: 1000px; font-size: 13px; line-height: 1.45; color: #4a443b; }
+.lim-il .bs-sar { max-height: 70vh; overflow: auto; }
+.lim-il thead th { position: sticky; top: 0; z-index: 2; }
+.lim-il thead th:first-child { z-index: 3; }
+@media (min-width: 900px) { #icerik[data-sayfa="tanimlar"] .sekmeler { flex-wrap: wrap; overflow: visible; row-gap: 0; } }
+.es-kart .es-uzun { max-width: 520px; white-space: normal; line-height: 1.4; color: #4a443b; }
+.es-kart tr.es-yeni > * { border-top: 1px solid #b9ae98; }
