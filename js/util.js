@@ -184,7 +184,7 @@
       while (satirlar.length && satirlar[satirlar.length - 1] === '') satirlar.pop();
       return satirlar.map((s) => s.split('\t'));
     },
-    toast(mesaj, tip) {
+    toast(mesaj, tip, sure) {
       let kutu = document.getElementById('toastlar');
       if (!kutu) { kutu = document.createElement('div'); kutu.id = 'toastlar'; document.body.appendChild(kutu); }
       const t = document.createElement('div');
@@ -193,7 +193,7 @@
       kutu.appendChild(t);
       setTimeout(() => t.classList.add('gor'), 10);
       // uzun yönerge (ör. "WhatsApp'ta sohbeti seçip Ctrl+V") okunabilsin diye daha uzun kalır
-      setTimeout(() => { t.classList.remove('gor'); setTimeout(() => t.remove(), 300); }, tip === 'hata' ? 6000 : String(mesaj).length > 60 ? 5200 : 3200);
+      setTimeout(() => { t.classList.remove('gor'); setTimeout(() => t.remove(), 300); }, sure || (tip === 'hata' ? 6000 : String(mesaj).length > 60 ? 5200 : 3200));
     },
     /** Birim rozeti (v25, kullanıcı istedi): rakamların ne olduğu ilk bakışta anlaşılsın ("TL", "Sm3", "TL/Sm3", "%").
         tur: tl | sm3 | fiyat | oran | adet; ek: yanındaki kısa açıklama (ör. "KDV dahil"); tam: true tam rakam, false milyon,
