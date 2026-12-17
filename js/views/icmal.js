@@ -126,7 +126,7 @@
 
     if (dg.length) {
       const sut = [{ b: 'Şirket', k: 'sirket' }, { b: 'Tedarikçi', k: 'ted' }, { b: 'Sm3', k: 'sm3', tip: 'num', d: 0 }, { b: '621 hesap', k: 'k621' }, { b: '621 · gaz bedeli', k: 'h621', tip: 'num' }, { b: '740 hesap', k: 'k740' }, { b: '740 · hizmet bedeli', k: 'h740', tip: 'num' }, { b: 'Toplam', k: 'toplam', tip: 'num' }];
-      const k2 = u.el(`<div class="kart"><h3>LNG / CNG maliyet dağılımı <span class="soluk kucuk">621 gaz bedeli · 740 hizmet bedeli · KDV hariç TL</span></h3>${GT.grid.tabloHtml(sut, dg, { toplam: 'Toplam' })}
+      const k2 = u.el(`<div class="kart kf-dagilim"><h3>LNG / CNG maliyet dağılımı <span class="soluk kucuk">621 gaz bedeli · 740 hizmet bedeli · KDV hariç TL</span></h3>${GT.grid.tabloHtml(sut, dg, { toplam: 'Toplam' })}
         <p class="pn-not">Hizmet bedeli = Sm3 × lokasyonun hizmet birim fiyatı (TÜFE ile güncellenir). Gaz bedeli = fatura tutarı − hizmet bedeli.</p></div>`);
       k2.querySelector('.grid-sar').classList.add('uzun');
       kap.appendChild(k2);
