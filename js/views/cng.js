@@ -215,11 +215,12 @@
     ayBagli: true,
     ciz(kap, ay) {
       const app = GT.app, h = GT.h, dr = durum();
-      app.baslik(kap, 'LNG / CNG alışları', `${u.ayAd(ay)} · birim fiyat = Botaş fiyatı + ÖTV + hizmet bedeli · hizmet bedeline ${h.tufeUygulanan(ay) === null ? 'TÜFE uygulanmadı' : u.fmtYuzde(h.tufeUygulanan(ay)) + ' TÜFE (' + u.ayAd(h.tufeKaynakAy(ay)) + ')'} `, [
+      app.baslik(kap, 'LNG / CNG alışları', `${u.ayAd(ay)} · birim fiyat = Botaş fiyatı + ÖTV + hizmet bedeli`, [
         GT.kontrol.dugme(ay),
         { duzen: true, yazi: '＋ Lokasyon', tik: () => { app.durum.tanimlar = { sekme: 'lokasyonlar' }; app.git('tanimlar'); } },
         { yazi: '⬇ Excel', tik: () => excel(ay) },
       ]);
+      kap.appendChild(GT.endeks.serit(ay)); // v46: hizmet bedeline uygulanan TÜFE
       const ust = u.el('<section class="yari ust-yari"></section>');
       kap.appendChild(ust);
       ozetBolumu(ust, ay);
