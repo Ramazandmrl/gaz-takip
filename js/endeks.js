@@ -103,7 +103,7 @@
       return { e03: t === '25' ? yuvarla(v * E.K, 2) : v, yz: null, taban: t };
     }
     if (v === null) return { e03: m.e03, yz: null };
-    const d = v / 100, hes = oran(o, m.e03);
+    const d = yuvarla(v / 100, 8), hes = oran(o, m.e03);
     // endeks zaten yazılıysa korunur; oran yalnız yuvarlama kadar farklıysa elle girilen oran geçerli olur
     if (hes !== null && Math.abs(hes - d) <= 0.0002) return { e03: m.e03, yz: yuvarla(hes, 4) === yuvarla(d, 4) ? null : d };
     return { e03: o ? yuvarla(o * (1 + d), 2) : null, yz: d };
