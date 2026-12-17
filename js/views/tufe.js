@@ -6,6 +6,7 @@
      Kapanmış (kilitli) bir ayın hesabını değiştirecek kayıtta ayrıca onay sorulur (E.islet). Resmî değer her zaman geri gelebilir.
    - "SKB" etiketi iki ay önceki TÜFE'de (SKB değerlemesi), "GB" etiketi cari ayın TÜFE'sinde (güvence bedeli değerlemesi).
    - Excel'den yükle ve Excel şablonu: js/tufe-excel.js.
+   v48: SKB ve GB aynı renkte küçük simge; "kullanıldığı ay" iki sütun oldu (SKB için endeks, GB için endeks); tablolar sıkılaştı.
    Hesap ve veri: js/endeks.js, js/endeks-veri.js. Telefonda yalnız görüntüleme. */
 (function () {
   'use strict';
@@ -99,7 +100,7 @@
 
   function alanlar(ay) {
     const app = GT.app, H = GT.h, o = O(), salt = !!app.salt, duz = !salt && !!o.kilit;
-    const ka = H.tufeKaynakAy(ay), bek = E.bekleyen(H.tufeKaynakAy(app.sonAy())), sonK = E.sonGirilen() || '', ilkKul = u.ayKaydir(H.ilkAy(), -E.gecikme());
+    const ka = H.tufeKaynakAy(ay), bek = E.bekleyen(H.tufeKaynakAy(app.sonAy())), sonK = E.sonGirilen() || '', ilkKul = '2017-09'; // SKB Kasım 2017'den beri iki ay önceki TÜFE ile değerlenir (EPDK tarifeleriyle denetlendi); öncesinde ÜFE kullanılmış
     const bekler = (a) => a > sonK || bek.includes(a); // programa henüz girilmemiş TÜFE ayı
     const acikMi = (seri, a) => duz && !!o.acik[`${seri}|${a}`];
     const aylar = []; for (let a = [E.son, sonK, bek[bek.length - 1], ay].sort().pop(); a >= '1994-01'; a = u.ayKaydir(a, -1)) aylar.push(a);
@@ -113,24 +114,26 @@
     function ayBas(seri, a) {
       const ac = acikMi(seri, a), ad = u.ayAd(a), r = E.elleMi(seri, a);
       const kl = duz ? `<button type="button" class="te-rk${ac ? ' acik' : ''}" data-kilit="${seri}|${a}" aria-pressed="${ac}" aria-label="${u.esc(`${ad} ${AD[seri]}: ${ac ? 'açık, kilitle' : 'kilitli, aç'}`)}" title="${ac ? 'Açık. Kaydedip kilitlemek için tıklayın' : `Kilitli. ${u.esc(ad)} ${AD[seri]} rakamını değiştirmek için açın`}">${KILIT(ac, 15)}</button>` : '';
-      return `<th data-ad="${u.esc(ad)}"><span class="te-ayh">${kl}<span>${u.esc(ad)}</span>${seri === 'tufe' ? (a === ka ? CIP.skb : '') + (a === ay ? CIP.gb : '') : ''}${r !== null ? `<i class="te-elle" title="Elle değiştirildi. TÜİK'in rakamı: ${en(r)}">elle</i>` : ''}</span></th>`;
+      return `<th data-ad="${u.esc(ad)}"><span class="te-ayh">${kl}<span>${u.esc(ad)}</span>${seri === 'tufe' ? (a === ka ? CIP.skb : '') + (a === ay ? CIP.gb : '') : ''}${r !== null ? `<i class="te-elle" title="Elle değiştirildi. TÜİK'in rakamı: ${en(r)}" aria-label="elle değiştirildi">✎</i>` : ''}</span></th>`;
     }
+    /** Bu ayın endeksi hangi ayda kullanılır: SKB'de iki ay sonra, GB'de aynı ay */
+    const kulTd = (a, ek) => { const v = a >= ilkKul; return `<td class="te-kul${a === ka ? ' simdi' : ''}">${v ? u.esc(u.ayKisa(u.ayKaydir(a, E.gecikme()))) : ''}</td><td class="te-kul${a === ay ? ' simdi' : ''}">${v ? u.esc(u.ayKisa(a)) : ''}${ek}</td>`; };
     function satir(seri, a) {
       const T = seri === 'tufe', ac = acikMi(seri, a), bk = T ? bekler(a) : !ok(E.ufe(a)), yeni = bekler(a) || (a > E.son && bk), hazir = T && bk ? E.hazir(a) : null;
       const b = bilgi(seri, a, ac ? girisi(seri, a) : T && bk ? hazir || { e03: null, yz: null } : null);
       const s = [T && a === ka ? 'secili' : '', T && a === ay ? 'cari' : '', ac ? 'te-acik' : '', yeni ? 'te-yeni' : '', a.slice(5) === '12' ? 'te-yb' : ''].filter(Boolean).join(' ');
-      const et = T ? 'data-satir' : 'data-usatir', kul = T && a >= ilkKul ? u.ayAd(u.ayKaydir(a, E.gecikme())) : '', kulTd = T ? `<td class="te-kul">${u.esc(kul)}` : '';
+      const et = T ? 'data-satir' : 'data-usatir', kul = (x = '') => (T ? kulTd(a, x) : '');
       if (!ac && bk && !ok(b.e03)) {
         const g = E.aciklama(a), t = E.aciklandi(a) ? (salt ? 'açıklandı, girilmedi' : 'açıklandı; Güncelle\'ye basın') : `${g.getDate()} ${u.AYLAR[g.getMonth()]} ${u.gunAd(g)} açıklanacak`;
-        return `<tr class="${s}" ${et}="${a}">${ayBas(seri, a)}<td class="te-bk" colspan="${T ? 4 : 3}">${t}</td>${T ? kulTd + '</td>' : ''}</tr>`;
+        return `<tr class="${s}" ${et}="${a}">${ayBas(seri, a)}<td class="te-bk" colspan="${T ? 4 : 3}">${t}</td>${kul()}</tr>`;
       }
       const ro = E.resmiOran(a), fark = T && !bk && !ac && ro !== null && H.tufeDegisim(a) !== null && u.yuvarla(b.d, 4) !== ro ? `<b class="te-fark" title="TCMB'de ${yz(ro)}">⚠ TCMB ${yz(ro)}</b>` : '';
       const ilk = E.onceki(a, seri) === null; // serinin ilk ayında aylık değişim yoktur
-      return `<tr class="${s}" ${et}="${a}">${ayBas(seri, a)}${ac && !ilk ? kutu(seri, a, 'yz', ok(b.d) ? b.d * 100 : null, 'aylık değişim, yüzde') : hc(b.d, yz, 'te-o')}${hc(b.yil, yz, '', 'yil')}${T ? (ac && a >= '2005-01' ? kutu(seri, a, 'e25', b.e25, 'endeksi, 2025=100') : hc(b.e25, en)) : ''}${ac ? kutu(seri, a, 'e03', b.e03, T && a >= '2003-01' ? 'endeksi, 2003=100' : 'endeksi') : hc(b.e03, en)}${T ? kulTd + fark + '</td>' : ''}</tr>`;
+      return `<tr class="${s}" ${et}="${a}">${ayBas(seri, a)}${ac && !ilk ? kutu(seri, a, 'yz', ok(b.d) ? b.d * 100 : null, 'aylık değişim, yüzde') : hc(b.d, yz, 'te-o')}${hc(b.yil, yz, '', 'yil')}${T ? (ac && a >= '2005-01' ? kutu(seri, a, 'e25', b.e25, 'endeksi, 2025=100') : hc(b.e25, en)) : ''}${ac ? kutu(seri, a, 'e03', b.e03, T && a >= '2003-01' ? 'endeksi, 2003=100' : 'endeksi') : hc(b.e03, en)}${kul(fark)}</tr>`;
     }
     /** Açık satırın altındaki satır: ne olacağı ve düğmeler. Öbür endekste boş durur, satırlar aynı hizada kalır */
     function altSatir(seri, a) {
-      const kol = seri === 'tufe' ? 6 : 4, ac = acikMi(seri, a);
+      const kol = seri === 'tufe' ? 7 : 4, ac = acikMi(seri, a);
       if (!ac && !acikMi(seri === 'tufe' ? 'ufe' : 'tufe', a)) return '';
       if (!ac) return `<tr class="te-alt te-bosalt"><td colspan="${kol}"></td></tr>`;
       const k = `${seri}|${a}`, r = E.elleMi(seri, a);
@@ -149,16 +152,16 @@
     /** Yılın özet satırı: aralık (ya da yılın son) ayının endeksi ve yıllık oranı; süren yılda yılbaşından beri artış */
     function yilSatiri(seri, y) {
       const T = seri === 'tufe', l = aylar.filter((a) => a.slice(0, 4) === y && ok(E.deger(seri, a)) && !(T && bekler(a) && !E.hazir(a))), s = l[0];
-      if (!s) return `<tr class="yil" data-yil="${y}"><th>${y}</th><td colspan="${T ? 5 : 3}"></td></tr>`;
-      const n = u.ayFark(`${+y - 1}-12`, s), b = bilgi(seri, s), yari = s.slice(5) !== '12' ? `<small>${n} ayda</small> ${yz(E.degisim(seri, s, n))}` : '';
-      return `<tr class="yil" data-yil="${y}"><th>${y}${T && y < '2003' ? '<small>1994=100</small>' : ''}</th><td>${yari}</td>${hc(b.yil, yz, 'te-o')}${T ? hc(b.e25, en) : ''}${hc(b.e03, en)}${T ? '<td class="te-kul"></td>' : ''}</tr>`;
+      if (!s) return `<tr class="yil" data-yil="${y}"><th>${y}</th><td colspan="${T ? 6 : 3}"></td></tr>`;
+      const n = u.ayFark(`${+y - 1}-12`, s), b = bilgi(seri, s), yari = s.slice(5) !== '12' ? yz(E.degisim(seri, s, n)) : '';
+      return `<tr class="yil" data-yil="${y}"><th>${y}${T && y < '2003' ? '<small>1994=100</small>' : yari ? `<small>ilk ${n} ay</small>` : ''}</th><td${yari ? ` title="${y} yılının ilk ${n} ayındaki toplam artış"` : ''}>${yari}</td>${hc(b.yil, yz, 'te-o')}${T ? hc(b.e25, en) : ''}${hc(b.e03, en)}${T ? '<td class="te-kul"></td><td class="te-kul"></td>' : ''}</tr>`;
     }
     const govde = (seri) => yillar.map((y) => (yilVar ? yilSatiri(seri, y) : '') + (ayVar ? aylar.filter((a) => a.slice(0, 4) === y).map((a) => satir(seri, a) + altSatir(seri, a)).join('') : '')).join('');
     const kart = (seri, alt, bas, not) => { const t = E.sonAy(seri); return u.el(`<section class="te-kart liste ${seri}" aria-label="${AD[seri]}"><header><div class="te-ad"><h3>${AD[seri]}</h3><span>${alt}</span></div>
         <dl><div><dt>${u.esc(u.ayKisa(t))} aylık</dt><dd>${yz(E.aylik(seri, t))}</dd></div><div><dt>yıllık</dt><dd>${yz(E.yillik(seri, t))}</dd></div></dl><span class="te-pay"></span></header>
         <div class="tablo-kap"><table class="tufe-tablo te-tablo${duz ? ' duzen' : ''}"><thead><tr><th>${AD[seri]}</th>${bas}</tr></thead><tbody>${govde(seri)}</tbody></table></div><p class="te-not">${not}</p></section>`); };
-    const kT = kart('tufe', 'Tüketici fiyatları', '<th>Aylık</th><th>Yıllık</th><th>Endeks<small><i>yeni, </i>2025=100</small></th><th>Endeks<small><i>ilk, </i>2003=100</small></th><th class="sol te-kul">SKB ve hizmet<small>kullanıldığı ay</small></th>',
-      'Yıl satırı yılın son ayını gösterir. TÜİK, Ocak 2026\'da endeksi yeniden 100\'den başlattı: iki endeks de sürdürülür, aylık ve yıllık oran ikisinde aynıdır. 2002 ve öncesi 1994=100 endeksidir.');
+    const kT = kart('tufe', 'Tüketici fiyatları', '<th>Aylık</th><th>Yıllık</th><th>Endeks<small><i>yeni, </i>2025=100</small></th><th>Endeks<small><i>ilk, </i>2003=100</small></th><th class="te-kul" title="LNG / CNG hizmet bedeli de aynı ayın endeksini kullanır">SKB için endeks<small>kullanılacağı ay</small></th><th class="te-kul">GB için endeks<small>kullanılacağı ay</small></th>',
+      'Bir ayın endeksi SKB\'de ve LNG/CNG hizmet bedelinde iki ay sonra, GB\'de aynı ay kullanılır. Yıl satırı yılın son ayını gösterir. TÜİK, Ocak 2026\'da endeksi yeniden 100\'den başlattı: iki endeks de sürdürülür, aylık ve yıllık oran ikisinde aynıdır. 2002 ve öncesi 1994=100 endeksidir.');
     const kU = kart('ufe', 'Üretici fiyatları', '<th>Aylık</th><th>Yıllık</th><th>Endeks<small>2003=100</small></th>', 'Yurt içi üretici fiyat endeksi. Bilgi içindir, hesaba girmez. 2005 ve öncesi TÜİK\'in geriye doğru hesapladığı seridir.');
 
     // tabloların üstündeki tek satır: yılları / ayları kapat, yıla git (dar ekranda ayrıca TÜFE | Yİ-ÜFE seçimi)
@@ -247,10 +250,10 @@
     const PAY = 24;
     const bolum = (seri) => {
       const T = seri === 'tufe', st = [], l = aylar.filter((a) => ok(E.deger(seri, a)) && !(T && bekler(a) && !E.hazir(a)));
-      const h = (a, ad, yil) => { const b = bilgi(seri, a); return T ? [ad, yil ? '' : { y: yz(b.d), kalin: true }, yz(b.yil), en(b.e25), en(b.e03), !yil && a >= ilkKul ? u.ayAd(u.ayKaydir(a, E.gecikme())) : ''] : [ad, yil ? '' : { y: yz(b.d), kalin: true }, yz(b.yil), en(b.e03)]; };
+      const h = (a, ad, yil) => { const b = bilgi(seri, a); return T ? [ad, yil ? '' : { y: yz(b.d), kalin: true }, yz(b.yil), en(b.e25), en(b.e03), ...(!yil && a >= ilkKul ? [u.ayAd(u.ayKaydir(a, E.gecikme())), u.ayAd(a)] : ['', ''])] : [ad, yil ? '' : { y: yz(b.d), kalin: true }, yz(b.yil), en(b.e03)]; };
       if (ayVar) for (const a of l.slice(0, PAY)) st.push({ tip: T && a === ka ? 'vurgu' : '', h: h(a, u.ayAd(a) + (T && bekler(a) ? ' *' : '') + (T && a === ka ? ' · SKB' : '') + (T && a === ay ? ' · GB' : '')) });
       if (yilVar) for (const y of yillar) { const a = l.find((x) => x.slice(0, 4) === y); if (a) st.push({ tip: 'grup', h: h(a, y, true) }); }
-      return { kolonlar: T ? [{ ad: 'Ay' }, { ad: 'Aylık' }, { ad: 'Yıllık' }, { ad: 'Endeks', alt: '2025=100' }, { ad: 'Endeks', alt: '2003=100' }, { ad: 'SKB ve hizmet', alt: 'kullanıldığı ay', sol: true }] : [{ ad: 'Ay' }, { ad: 'Aylık' }, { ad: 'Yıllık' }, { ad: 'Endeks', alt: '2003=100' }], satirlar: st };
+      return { kolonlar: T ? [{ ad: 'Ay' }, { ad: 'Aylık' }, { ad: 'Yıllık' }, { ad: 'Endeks', alt: '2025=100' }, { ad: 'Endeks', alt: '2003=100' }, { ad: 'SKB için endeks', alt: 'kullanılacağı ay', sol: true }, { ad: 'GB için endeks', alt: 'kullanılacağı ay', sol: true }] : [{ ad: 'Ay' }, { ad: 'Aylık' }, { ad: 'Yıllık' }, { ad: 'Endeks', alt: '2003=100' }], satirlar: st };
     };
     const not = (seri) => [ayVar ? `Son ${PAY} ay${yilVar ? ' ve bütün yıllar (yılın son ayı)' : ''}.` : 'Yılın son ayı.', seri === 'tufe' ? `SKB ve LNG/CNG hizmet bedelinde ${E.gecikme()} ay önceki ayın, GB'de cari ayın TÜFE'si kullanılır.${bek.some((a) => E.resmiMi(a)) ? ' * açıklandı, programa henüz işlenmedi.' : ''}` : '', 'Kaynak: TÜİK.'].filter(Boolean).join(' ');
     for (const [k, seri] of [[kT, 'tufe'], [kU, 'ufe']]) k.querySelector('.te-pay').appendChild(GT.paylas.buton(() => ({ ust: GT.ozet.baslik(), baslik: AD[seri], alt: seri === 'tufe' ? 'Tüketici fiyatları · TÜİK' : 'Yurt içi üretici fiyatları · TÜİK', bolumler: [bolum(seri)], not: not(seri), dosya: `${seri === 'tufe' ? 'tufe' : 'yi-ufe'}-${ay}` })));
