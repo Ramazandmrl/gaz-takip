@@ -6,7 +6,7 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 44;
+  GT.SURUM = 45;
 
   const MENU = [
     { ad: 'panel', yazi: 'Ana Sayfa', ik: '🏠', mobil: true },
@@ -20,7 +20,7 @@
     { ad: 'kontrol', yazi: 'Veri Kontrolü', kisa: 'Veri kontrolü', ik: '🔎', grup: 'Takip', popup: true, ipucu: 'Eksik giriş, olağan dışı miktar ve Kayıt ↔ Ödemeler mutabakatı' },
     // Fiyat–Miktar Etkisi menüden kaldırıldı (kullanıcı istedi; sayfa #/analiz adresiyle hâlâ açılır)
     { ad: 'fiyatlar', yazi: 'Fiyatlar', ik: '📈', grup: 'Tanımlar & Giriş', ipucu: 'Botaş birim fiyatları ve LNG/CNG hizmet birim fiyatları' },
-    { ad: 'tufe', yazi: 'TÜFE', ik: '📉', grup: 'Tanımlar & Giriş', ipucu: 'TÜFE endeksleri ve hizmet bedeline uygulanan değişim (n-2)' },
+    { ad: 'tufe', yazi: 'TÜFE', ik: '📉', grup: 'Tanımlar & Giriş', ipucu: 'Bütün yılların TÜFE ve Yİ-ÜFE endeksleri, yeni ay girişi ve hizmet bedeline uygulanan değişim (n-2)' },
     { ad: 'tanimlar', yazi: 'Tanımlar', ik: '🗂️', grup: 'Tanımlar & Giriş', ipucu: 'Kullanıcılar, şirketler, tedarikçiler, lokasyonlar ve hesap ayarları' },
     { ad: 'ayarlar', yazi: 'Ayarlar & Yedek', kisa: 'Ayarlar', ik: '⚙️', grup: 'Sistem' },
   ];
@@ -327,6 +327,16 @@
   }
   function menuIsaretle() {
     u.$$('#yanMenu a, #altMenu a').forEach((a) => a.classList.toggle('aktif', a.dataset.s === app.sayfa));
+    // v45: TÜİK ayın 3'ünde açıkladı ama programa girilmediyse TÜFE'nin yanında hangi ayın beklediği yazar; girilince boşalır
+    const tm = u.$('#yanMenu a[data-s="tufe"]');
+    if (tm) {
+      let e = tm.querySelector('.menu-bekler');
+      if (!e) { e = document.createElement('small'); e.className = 'menu-bekler'; tm.appendChild(e); }
+      const b = !app.salt && GT.S && GT.S.ana ? GT.endeks.bekleyen()[0] : null, eksik = !!b && GT.endeks.aciklandi(b);
+      e.hidden = !eksik;
+      e.textContent = eksik ? `${u.ayKisa(b)} girilmedi` : '';
+      e.title = eksik ?`${u.ayAd(b)} TÜFE'si açıklandı, programa girilmedi` : '';
+    }
     // seçili sayfa kısa ekranda menünün görünen kısmında kalsın
     const y = u.$('#yanMenu'), a = y && y.querySelector('a.aktif');
     if (a && a.offsetParent) { if (a.offsetTop < y.scrollTop + 16) y.scrollTop = a.offsetTop - 16; else if (a.offsetTop + a.offsetHeight > y.scrollTop + y.clientHeight - 16) y.scrollTop = a.offsetTop + a.offsetHeight - y.clientHeight + 16; }
@@ -521,46 +531,55 @@
       <p>Yeni muhasebe dönemi açılır. Botaş birim fiyatları önceki aydan devralınır, hizmet bedelleri TÜFE ile otomatik güncellenir.</p>
       <div class="form">
         <label>Açılacak ay<input type="month" name="ay" value="${onerilen}"></label>
-        <label><span>TÜFE endeksi (<span class="tufeAd"></span>)</span><input type="text" name="endeks" inputmode="decimal" placeholder="örn. 4481,03"></label>
+        <label><span><span class="tufeAd"></span> TÜFE (endeks ya da %)</span><input type="text" name="endeks" inputmode="decimal" autocomplete="off" placeholder="142,33 ya da %1,11"></label>
       </div>
       <div class="tufeBilgi uyari-kutu mavi" style="margin-top:12px"></div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" name="takip" checked> Kapanış takip listesini önceki aydan (boş olarak) oluştur</label>
     </div>`);
+    // v45: kayıt yoksa TÜİK'in açıkladığı değer hazır gelir; kutuya 2025=100 ya da 2003=100 endeksi veya aylık oran yazılabilir
+    let hazirYazi = '';
+    const bilgi = () => {
+      const ay = icerik.querySelector('[name=ay]').value;
+      if (!/^\d{4}-\d{2}$/.test(ay)) return;
+      const ka = tufeAy(ay), E = GT.endeks, metin = icerik.querySelector('[name=endeks]').value.trim(), m = metin ? E.coz(metin, ka) : null, d = m ? E.oranOf(m, ka) : null;
+      icerik.querySelector('.tufeBilgi').innerHTML = `${u.ayAd(ay)} hizmet bedeli = ${u.ayAd(u.ayKaydir(ay, -1))} hizmet bedeli × (1 + <b>${u.ayAd(ka)}</b> TÜFE değişimi).<br>`
+        + (metin === hazirYazi && GT.h.tufeDegisim(ka) !== null ? `Kayıtlı ${u.ayAd(ka)} TÜFE değişimi: <b>${u.fmtYuzde(GT.h.tufeDegisim(ka))}</b>`
+          : metin && typeof d === 'number' ? `${metin === hazirYazi ? `TÜİK'in açıkladığı ${u.ayAd(ka)} değeri` : m.tur === 'yz' ? 'Yazılan aylık oran' : `Yazılan ${m.taban === '25' ? '2025' : '2003'}=100 endeksi`}: aylık değişim <b>${u.fmtYuzde(d)}</b>${Math.abs(d) > 0.15 ? ' <b style="color:var(--artis)">Olağan dışı; rakamı kontrol edin.</b>' : ''}`
+            : metin ? 'Yazılan değer sayı değil.'
+              : E.aciklandi(ka) ? `${u.ayAd(ka)} TÜFE'si henüz girilmemiş. Şimdi girebilir ya da sonra "TÜFE" sayfasından ekleyebilirsiniz.` : `${u.ayAd(ka)} TÜFE'si ${u.tarih(E.aciklama(ka))} tarihinde açıklanacak; sonra "TÜFE" sayfasından ekleyebilirsiniz.`);
+    };
     const guncelle = () => {
       const ay = icerik.querySelector('[name=ay]').value;
       if (!/^\d{4}-\d{2}$/.test(ay)) return;
-      const ka = tufeAy(ay);
-      const kayit = GT.h.tufeKayit(ka);
+      const ka = tufeAy(ay), kayit = GT.h.tufeKayit(ka), hz = GT.endeks.hazir(ka);
       icerik.querySelector('.tufeAd').textContent = u.ayAd(ka);
-      const inp = icerik.querySelector('[name=endeks]');
-      inp.value = kayit && kayit.endeks ? u.fmt(kayit.endeks, 2) : '';
-      const onceki = u.ayKaydir(ka, -1);
-      icerik.querySelector('.tufeBilgi').innerHTML = `${u.ayAd(ay)} hizmet bedeli = ${u.ayAd(u.ayKaydir(ay, -1))} hizmet bedeli × (1 + <b>${u.ayAd(ka)}</b> TÜFE değişimi).<br>`
-        + (kayit ? `Kayıtlı ${u.ayAd(ka)} TÜFE değişimi: <b>${u.fmtYuzde(GT.h.tufeDegisim(ka))}</b>` : `${u.ayAd(ka)} TÜFE endeksi henüz girilmemiş (değişim ${u.ayAd(onceki)} endeksine göre hesaplanır). Şimdi girebilir ya da daha sonra "TÜFE" sayfasından ekleyebilirsiniz.`);
+      hazirYazi = kayit && kayit.endeks ? u.fmt(kayit.endeks, 2) : hz ? u.fmt(hz.e03, 2) : '';
+      icerik.querySelector('[name=endeks]').value = hazirYazi;
+      bilgi();
     };
     const sonuc = await u.modal({
       baslik: 'Yeni ay aç', icerik,
-      acilinca: (ic) => { guncelle(); ic.querySelector('[name=ay]').addEventListener('change', guncelle); },
+      acilinca: (ic) => { guncelle(); ic.querySelector('[name=ay]').addEventListener('change', guncelle); ic.querySelector('[name=endeks]').addEventListener('input', bilgi); },
       butonlar: [{ yazi: 'Vazgeç', deger: null }, {
         yazi: 'Ayı aç', tip: 'ana',
         dogrula: (ic) => {
           const ay = ic.querySelector('[name=ay]').value;
           if (!/^\d{4}-\d{2}$/.test(ay)) { u.toast('Geçerli bir ay seçin', 'hata'); return false; }
           const e = ic.querySelector('[name=endeks]').value;
-          if (e && Number.isNaN(u.parseNum(e))) { u.toast('TÜFE endeksi sayı olmalı', 'hata'); return false; }
+          const m = e.trim() ? GT.endeks.coz(e, tufeAy(ay)) : null, d = m ? GT.endeks.oranOf(m, tufeAy(ay)) : null;
+          if (e.trim() && !m) { u.toast('TÜFE endeksi ya da oranı sayı olmalı', 'hata'); return false; }
+          if (typeof d === 'number' && Math.abs(d) > 0.3) { u.toast(`TÜFE değişimi ${u.fmtYuzde(d)} çıkıyor; yazılan rakamı kontrol edin`, 'hata'); return false; }
           return true;
         },
-        deger: (ic) => ({ ay: ic.querySelector('[name=ay]').value, endeks: u.parseNum(ic.querySelector('[name=endeks]').value), takip: ic.querySelector('[name=takip]').checked }),
+        deger: (ic) => ({ ay: ic.querySelector('[name=ay]').value, tufe: ic.querySelector('[name=endeks]').value.trim(), takip: ic.querySelector('[name=takip]').checked }),
       }],
     });
     if (!sonuc) { app.ayDoldur(); return; }
-    const { ay, endeks, takip } = sonuc;
-    if (typeof endeks === 'number') {
-      const ka = tufeAy(ay);
-      const t = GT.S.ana.tufe;
-      const k = t.find((x) => x.ay === ka);
-      if (k) { if (k.endeks !== endeks) { k.endeks = endeks; delete k.degisim; GT.store.anaDegisti(); } }
-      else { t.push({ ay: ka, endeks }); t.sort((a, b) => a.ay.localeCompare(b.ay)); GT.store.anaDegisti(); }
+    const { ay, tufe, takip } = sonuc;
+    if (tufe) {
+      const ka = tufeAy(ay), k = GT.h.tufeKayit(ka), m = GT.endeks.coz(tufe, ka);
+      // değiştirilmeyen kayıt (ve varsa elle girilmiş oranı) olduğu gibi kalır
+      if (m && !(k && k.endeks && u.fmt(k.endeks, 2) === tufe)) { GT.endeks.yaz(ka, m); GT.store.anaDegisti(); }
     }
     const varMi = !!GT.S.donem[ay];
     const d = GT.store.donem(ay, true);
