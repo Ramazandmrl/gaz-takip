@@ -1,6 +1,7 @@
 /* Gaz Takip Programı - Botaş Satışları sayfası (v49, kullanıcı istedi)
    Tahakkuk raporlarından şirket kodu bazında: toplam Sm3, Kar Merkezi Sm3, Ana Hesap / SKB Ana Hesap TL, Hesap Sınıfı,
    Tarife Tipi Sm3, 2. Kademe ve Taşıma abone detayı, Belge Tarihi gün toplamları. Veri: js/satis.js
+   v50 (kullanıcı istedi): 2004 – Nisan 2017 yıl sonu gaz icmallerinden (yalnız Sm3), yeni yılların düzeninde, ayrı sınıf açmadan; kar merkezi kodlarının yanında SAP'deki adları; ana hesap ve SKB hesapları 1–6. kademe altında.
    Renk anlam taşır (kullanıcının renk paletleri): Sm3 = Glacier Blue, TL = Pistachio. Kutuda, sütun başlığında, ölçü düğmesinde aynı. */
 (function () {
   'use strict';
@@ -20,10 +21,12 @@
   const secili = (d) => (d.kod ? [d.kod] : d.grup ? X.veri().kod.filter((k) => X.sirketGrup(k) === d.grup) : X.veri().kod);
   const kodlar = (d, don = donem(d)) => { if (d.kod) return [d.kod]; const v = X.kodlar(don); return secili(d).filter((k) => v.includes(k)); };
   const ad = (k) => X.sirketAd(k);
+  const kaynak = (d) => { const e = X.eksikler(donem(d), kodlar(d)).ic; return !e.length ? 'Tahakkuk raporlarından' : e.reduce((s, x) => s + x[1].length, 0) === X.aylar(donem(d)).reduce((s, a) => s + kodlar(d).filter((k) => X.veri().ay[a][k]).length, 0) ? 'Yıl sonu gaz icmallerinden' : 'Tahakkuk raporlarından ve gaz icmallerinden'; };
   const top4 = (m) => { const t = [0, 0, 0, 0]; for (const v of m.values()) v.forEach((x, i) => { t[i] += x; }); return t; };
   const ekle4 = (a, b) => b.forEach((x, i) => { a[i] += x; });
-  /** Sütun başlığındaki dipnot: (1) kaynağı yalnız Sm3 veren ay var, (2) SKB payı hesaplanan ay var. Açıklaması uyarilar() içinde */
-  const dip = (don, kl, sh = true) => { const e = X.eksikler(don, kl); return (e.oz.length ? '(1)' : '') + (sh && e.sh.length ? '(2)' : ''); };
+  /** Sütun başlığındaki dipnot: (1) kaynağı yalnız Sm3 veren ay var, (2) SKB payı hesaplanan ay var, (3) eski icmalden gelen ay var.
+      Açıklaması uyarilar() içinde */
+  const dip = (don, kl, sh = true) => { const e = X.eksikler(don, kl); return (e.oz.length ? '(1)' : '') + (sh && e.sh.length ? '(2)' : '') + (e.ic.length ? '(3)' : ''); };
 
   // ---------------------------------------------------------------------
   //  Tablo tanımı: { baslik, alt, kol: [{ ad, b: birim, sol, alt }], sat: [{ tip, h: [sayı | yazı | { y, k }], tik, ac }], not }
@@ -73,11 +76,11 @@
   /** Sm3 sütunları: dört tarife tipi; eski raporlardaki ötekiler (boş, EKMEK ÜRETİCİLERİ…) birden çoksa tek "Diğer" sütununda.
       Tarife Tipi sekmesinde hepsi ayrı satırdır. Yalova ve Çorlu'da hiç olmayan tip (Taşıma) sütun açmaz */
   const tarifeler = (g, d) => {
-    const ana = X.TARIFE.filter((t) => g.has(t) || !d.kod || !(X.veri().bas || {})[d.kod]), bas = [...g.keys()].filter((t) => !X.TARIFE.includes(t));
+    const ana = X.TARIFE.filter((t) => g.has(t) || !d.kod || !X.marmara(d.kod)), bas = [...g.keys()].filter((t) => !X.TARIFE.includes(t));
     return ana.map((t) => ({ ad: X.tarifeAd(t), l: [t] })).concat(bas.length ? [{ ad: bas.length > 1 ? 'Diğer' : X.tarifeAd(bas[0]), l: bas }] : []);
   };
   /** Dönemin bütün aylarında kaynak yalnız Sm3 veriyor (Yalova, Çorlu) */
-  const yalnizSm3 = (d) => !!d.kod && X.aylar(donem(d), [d.kod]).length === X.eksikler(donem(d), [d.kod]).oz.length;
+  const yalnizSm3 = (d) => X.yalnizSm3(donem(d), kodlar(d));
 
   /** Özet: şirket kodu başına toplam Sm3, tarife tipleri ve TL */
   function ozetTablo(d) {
@@ -121,7 +124,6 @@
     const k = kodlar(d), tek = !!d.kod, g = X.grup(donem(d), k, alan), oi = o.oi || OLCU[d.olcu][1];
     let l = [...g].map(([a, m]) => ({ a, m, t: top4(m) }));
     if (o.ayikla) l = l.filter((x) => o.ayikla(x));
-    if (alan === 'hs' && yalnizSm3(d)) l = [];
     l.sort(o.sira || ((x, y) => y.t[oi] - x.t[oi] || y.t[1] - x.t[1]));
     // hesap tablolarında kaynağı yalnız Sm3 olan ay hiç yok; ötekilerde yalnız TL'si yok
     const dn = (i, kl) => (i > 1 || o.oi ? dip(donem(d), kl, i > 1) : '');
@@ -144,8 +146,15 @@
   const tarifeTablo = (d) => grupTablo(d, 'tt', { baslik: 'Tarife tipine göre', xl: 'Tarife Tipi', kolon: 'Tarife tipi', ad: X.tarifeAd, alt: (a) => (X.tarifeAd(a) === a ? '' : a), sira: (x, y) => ((X.TARIFE.indexOf(x.a) + 9) % 9) - ((X.TARIFE.indexOf(y.a) + 9) % 9) });
   const sinifTablo = (d) => grupTablo(d, 'hs', { baslik: 'Hesap sınıfına göre', xl: 'Hesap Sınıfı', kolon: 'Hesap sınıfı', ad: (a) => a || '(hesap sınıfı yazılmamış)' });
   const hesapSira = (x, y) => (x.a || 'z').localeCompare(y.a || 'z');
-  const anaTablo = (d) => grupTablo(d, 'ah', { baslik: 'Ana Hesap', xl: 'Ana Hesap', kolon: 'Ana hesap', alt: X.hesapAd, oi: 2, tekOlcu: [1, 2], sira: hesapSira });
-  const skbTablo = (d) => grupTablo(d, 'sah', { baslik: 'SKB Ana Hesap', xl: 'SKB Ana Hesap', kolon: 'SKB ana hesap', ad: (a) => a || 'SKB hesabı yok', alt: (a) => (a ? X.hesapAd(a) : (X.veri().bas || {})[d.kod] ? '' : 'taşıma'), oi: 3, tekOlcu: [1, 3], sira: hesapSira, ayikla: (x) => x.a || Math.abs(x.t[3]) > 0.004 });
+  /** Hesaplar EPDK kademesine göre 1–6 başlığı altında; başlık satırı o kademenin toplamı */
+  function kademeli(t) {
+    const g = new Map(), son = t.sat[t.sat.length - 1];
+    for (const s of t.sat.slice(0, -1)) { const n = X.hesapKademe(s.h[0].y); if (!g.has(n)) g.set(n, []); g.get(n).push(s); }
+    t.sat = [...g].sort((a, b) => a[0] - b[0]).flatMap(([n, l]) => [{ tip: 'grup', h: [n ? `${n}. Kademe` : 'Kademesiz', ...son.h.slice(1).map((_, i) => l.reduce((x, s) => x + s.h[i + 1], 0))] }, ...l.map((s) => ({ tip: 'alt', h: s.h }))]).concat([son]);
+    return t;
+  }
+  const anaTablo = (d) => kademeli(grupTablo(d, 'ah', { baslik: 'Ana Hesap', xl: 'Ana Hesap', kolon: 'Kademe / ana hesap', alt: X.hesapTur, oi: 2, tekOlcu: [1, 2], sira: hesapSira }));
+  const skbTablo = (d) => kademeli(grupTablo(d, 'sah', { baslik: 'SKB Ana Hesap', xl: 'SKB Ana Hesap', kolon: 'Kademe / SKB ana hesap', alt: X.hesapTur, oi: 3, tekOlcu: [1, 3], sira: hesapSira, ayikla: (x) => !!x.a }));
   /** Kar merkezi: her şirketin kendi kar merkezleri; şirket başlığı altında */
   function kmTablo(d, kod) {
     const g = X.grup(donem(d), [kod], 'km'), l = [...g].map(([a, m]) => ({ a, t: top4(m) })).sort((x, y) => y.t[1] - x.t[1]);
@@ -153,7 +162,7 @@
     return {
       baslik: `${kod} ${ad(kod)} · kar merkezleri`, xl: 'Kar Merkezi', kod,
       kol: [{ ad: 'Kar merkezi', sol: true }, { ad: 'Miktar', b: 'Sm3' }, { ad: 'Tutar', b: 'TL', dip: dip(donem(d), [kod]) }, { ad: 'SKB Tutar', b: 'TL', dip: dip(donem(d), [kod]) }],
-      sat: l.map((x) => ({ h: [x.a || '(boş)', x.t[1], x.t[2], x.t[3]] })).concat([{ tip: 'toplam', h: ['Toplam', t[1], t[2], t[3]] }]),
+      sat: l.map((x) => ({ h: [X.kmAd(x.a), x.t[1], x.t[2], x.t[3]] })).concat([{ tip: 'toplam', h: ['Toplam', t[1], t[2], t[3]] }]),
     };
   }
   function kmHepsi(d) {
@@ -168,7 +177,7 @@
     const say = { '': l.length }; l.forEach((x) => { say[x.tt] = (say[x.tt] || 0) + 1; });
     if (d.tur) l = l.filter((x) => x.tt === d.tur);
     const q = d.ara.trim().toLocaleLowerCase('tr');
-    if (q) l = l.filter((x) => `${x.soz} ${x.ad} ${x.hs} ${x.km} ${ad(x.kod)}`.toLocaleLowerCase('tr').includes(q));
+    if (q) l = l.filter((x) => `${x.soz} ${x.ad} ${x.hs} ${x.km.y} ${x.km.k} ${ad(x.kod)}`.toLocaleLowerCase('tr').includes(q));
     const uzun = donem(d).length !== 7, tp = l.reduce((a, x) => [a[0] + x.s, a[1] + x.t, a[2] + x.b], [0, 0, 0]);
     return {
       say, adet: l.length, baslik: '2. Kademe ve Taşıma detayı', xl: '2. Kademe ve Taşıma',
@@ -203,14 +212,14 @@
   function sec(x) { Object.assign(D(), x); if ('kod' in x || 'yil' in x || 'ay' in x) D().hepsi = false; GT.app.ciz(); }
   const kapsam = (d) => `${donemAd(donem(d))} · ${d.kod ? `${d.kod} ${ad(d.kod)}` : d.grup ? `${d.grup} şirketleri` : 'bütün şirket kodları'}`;
   const dosyaEk = (d) => (d.kod ? '-' + d.kod : d.grup ? '-' + d.grup.replace(/\s+/g, '-').replace(/ü/g, 'u').replace(/Ü/g, 'U').replace(/ı/g, 'i').replace(/ş/g, 's') : '');
-  const model = (d, l, baslik, sinir) => ({ ust: GT.ozet.baslik(), baslik, vurgu: kapsam(d), alt: l.length === 1 && l[0].alt ? l[0].alt : 'Tahakkuk raporlarından', bolumler: l.map((t) => bolum(t, sinir)), not: uyariYazi(d), dosya: `botas-satis-${donem(d) || 'tum'}${dosyaEk(d)}` });
+  const model = (d, l, baslik, sinir) => ({ ust: GT.ozet.baslik(), baslik, vurgu: kapsam(d), alt: l.length === 1 && l[0].alt ? l[0].alt : kaynak(d), bolumler: l.map((t) => bolum(t, sinir)), not: uyariYazi(d), dosya: `botas-satis-${donem(d) || 'tum'}${dosyaEk(d)}` });
   const doluMu = (t) => t.sat.some((s) => s.tip !== 'toplam');
   /** Kart: başlık + (ölçü seçimi) + Paylaş + tablo */
   function kart(d, t, o = {}) {
     const k = u.el(`<section class="kart bs-kart${o.sinif ? ' ' + o.sinif : ''}"><div class="bs-bas"><h3>${o.renk ? `<i class="bs-nk" style="background:${o.renk}"></i>` : ''}${u.esc(t.baslik)}</h3>${t.olculu ? `<div class="bs-olcu" role="group" aria-label="Gösterilen rakam">${Object.entries(OLCU).map(([x, [a]]) => `<button type="button" class="${x === 'sm3' ? 'o-sm3' : 'o-tl'}" data-o="${x}" aria-pressed="${d.olcu === x}">${a}</button>`).join('')}</div>` : ''}<span class="bs-pay"></span></div></section>`);
     const ol = k.querySelector('.bs-olcu'); if (ol) ol.onclick = (e) => { const b = e.target.closest('[data-o]'); if (b) sec({ olcu: b.dataset.o }); };
     k.querySelector('.bs-pay').appendChild(GT.paylas.buton(() => model(d, [t], t.baslik, o.sinir)));
-    k.appendChild(doluMu(t) ? tablo(t, o) : u.el(`<p class="bs-bos">${yalnizSm3(d) || !o.bos ? 'Bu dönemin kaynak dosyasında bu bilgi yok: yalnız kar merkezi ve tarife tipine göre Sm3 var.' : o.bos}</p>`));
+    k.appendChild(doluMu(t) ? tablo(t, o) : u.el(`<p class="bs-bos">${yalnizSm3(d) || !o.bos ? 'Bu dönemin kaynak dosyasında bu bilgi yok: yalnız Sm3 var.' : o.bos}</p>`));
     return k;
   }
 
@@ -241,7 +250,11 @@
     for (const [a, g, kl] of e.yarim) l.push(`${u.ayAd(a)} raporu ${gunYaz(g)} tarihine kadar (${d.kod ? d.kod : kim(kl)}); ayın kalan günleri klasörde yok.`);
     for (const [kl, al] of ardarda(e.yok)) { const var2 = tum.filter((k) => !kl.includes(k) && X.veri().ay[al[0]][k]); l.push(kl.length > 4 && var2.length && var2.length < 4 ? `${aralik(al)}: klasörde yalnız ${adlar(var2)} raporu var.` : `${aralik(al)}: ${adlar(kl)} raporu klasörde yok.`); }
     for (const [a, n, kl] of e.tas) l.push(`${u.ayAd(a)} raporunda ${n} Taşıma sözleşmesinin Sm3'ü yok denecek kadar az, tutarı normal (${adlar(kl)}): Taşıma miktarı eksik görünüyor.`);
-    for (const [kl, al] of ardarda(e.oz)) l.push(`(1) ${adlar(kl)} · ${aralik(al)}: kaynak dosya yalnız Sm3 veriyor; TL, hesap, hesap sınıfı, gün ve abone bilgisi yok.`);
+    for (const [kl, al] of ardarda(e.oz)) l.push(`(1) ${adlar(kl)} · ${aralik(al)}: kaynak dosya yalnız Sm3 veriyor; TL, hesap, gün ve abone bilgisi yok; hesap sınıfı Konut yazıldı.`);
+    if (e.ic.length) {
+      const al = e.ic.map((x) => x[0]), bol = ardarda(al.map((a) => [a, []])).map(([, q]) => aralik(q)).join(', ');
+      l.push(`(3) ${bol}: tahakkuk raporu yok, rakamlar yıl sonu gaz icmallerinden; yalnız Sm3 var. Abone satışı Konut'a (ticari de içinde), Sanayi ve Serbest tüketici 2. Kademe'ye yazıldı.${al.some((a) => a.endsWith('-01') && a < '2016') ? ' İcmalin Ocak satışından düştüğü önceki Aralık tahakkuku geri eklendi.' : ''} Ayrıntı: Tanımlar › Satış eşleştirme.`);
+    }
     for (const [kl, al] of ardarda(e.sh)) l.push(`(2) ${adlar(kl)} · ${aralik(al)}: fatura listesinde SKB ayrı yazılmamış. SKB payı tarifeden hesaplandı; Tutar + SKB toplamı listedeki tutardır.`);
     return l;
   }
@@ -273,7 +286,7 @@
   }
   /** Seçilen dönemde raporu olmayan şirket: boş tablolar yerine nedeni ve son raporlu ayı */
   function raporYok(d) {
-    const l = X.aylar('', secili(d)), son = l[l.length - 1], kim = d.kod ? `${d.kod} ${ad(d.kod)}` : `${d.grup} şirketleri`, ilk = secili(d).map((k) => (X.veri().bas || {})[k] || '').sort()[0], b = u.el(`<section class="kart bs-kart bs-yok"><h3>${u.esc(kim)} · ${u.esc(donemAd(donem(d)))} raporu klasörde yok</h3><p>${ilk > donem(d) ? `${d.kod ? 'Bu şirketin' : 'Bu şirketlerin'} raporları ${u.ayAd(l[0])} ayından başlıyor.` : `Klasördeki son raporu ${u.ayAd(son)}.`}</p><button type="button" class="btn ana">${u.ayAd(son)} raporunu aç</button></section>`);
+    const l = X.aylar('', secili(d)), son = l[l.length - 1], kim = d.kod ? `${d.kod} ${ad(d.kod)}` : `${d.grup} şirketleri`, ilk = secili(d).map(X.ilkAy).sort()[0], b = u.el(`<section class="kart bs-kart bs-yok"><h3>${u.esc(kim)} · ${u.esc(donemAd(donem(d)))} raporu klasörde yok</h3><p>${ilk > donem(d) ? `${d.kod ? 'Bu şirketin' : 'Bu şirketlerin'} raporları ${u.ayAd(l[0])} ayından başlıyor.` : `Klasördeki son raporu ${u.ayAd(son)}.`}</p><button type="button" class="btn ana">${u.ayAd(son)} raporunu aç</button></section>`);
     b.querySelector('button').onclick = () => sec({ yil: son.slice(0, 4), ay: son.slice(5) });
     return b;
   }
@@ -297,7 +310,6 @@
       const iz = u.el('<div class="bs-iz"><div></div><div></div></div>'), [a, b] = iz.children;
       const dolu = (...l) => l.filter(doluMu).map((t) => kart(d, t));
       a.append(...dolu(tarifeTablo(d), kmTablo(d, d.kod), anaTablo(d), skbTablo(d)));
-      if (yalnizSm3(d)) { b.append(kart(d, zamanTablo(d))); kap.append(iz); return; }
       b.append(...dolu(sinifTablo(d)));
       kap.append(iz, kart(d, zamanTablo(d)));
     },
@@ -318,7 +330,7 @@
   };
   /** Seçilen dönem ve şirketin bütün tabloları tek Excel dosyasında */
   function excel(d) {
-    const ust = `${kapsam(d)} · Tahakkuk raporlarından`, dh = Object.assign({}, d, { tur: '', ara: '' });
+    const ust = `${kapsam(d)} · ${kaynak(d)}`, dh = Object.assign({}, d, { tur: '', ara: '' });
     const l = [ozetTablo(d), zamanTablo(d), kmHepsi(d), anaTablo(d), skbTablo(d), sinifTablo(d), tarifeTablo(d), detTablo(dh), gunTablo(Object.assign({}, d, { acik: new Proxy({}, { get: () => true }) }))];
     GT.xlsx.indir(`Botas-Satislari-${donem(d) || 'butun-yillar'}${dosyaEk(d)}`, l.map((t) => xlSayfa(t, t.alt ? `${ust} · ${t.alt}` : ust, uyariYazi(d))));
     u.toast('Excel dosyası indirildi: ' + l.length + ' sayfa', 'ok');
@@ -350,7 +362,7 @@
       // açılışta üstteki çalışma ayı; o ayın raporu yoksa son raporlu ay
       if (d.ustAy !== app.ay) { d.ustAy = app.ay; const a = X.aylar(app.ay).length ? app.ay : X.aylar().pop(); d.yil = a.slice(0, 4); d.ay = a.slice(5); }
       if (!CIZ[d.sekme]) d.sekme = 'ozet';
-      app.baslik(kap, 'Botaş Satışları', `${u.esc(donemAd(donem(d)))} · tahakkuk raporlarından, şirket kodu bazında`, [{ yazi: '⬇ Excel', ipucu: 'Seçilen dönem ve şirketin bütün tabloları tek Excel dosyasında', tik: () => excel(d) }]);
+      app.baslik(kap, 'Botaş Satışları', `${u.esc(donemAd(donem(d)))} · ${kaynak(d).replace('T', 't').replace('Y', 'y')}, şirket kodu bazında`, [{ yazi: '⬇ Excel', ipucu: 'Seçilen dönem ve şirketin bütün tabloları tek Excel dosyasında', tik: () => excel(d) }]);
       kap.appendChild(secimKart(d));
       if (!X.aylar(donem(d), secili(d)).length) { kap.appendChild(raporYok(d)); return; }
       const uy = uyariKutu(d); if (uy) { const dt = uy.querySelector('details'); if (dt) dt.ontoggle = () => { d.notAcik = dt.open; }; kap.appendChild(uy); }
