@@ -1,10 +1,15 @@
 /* Gaz Takip Programı - tabloları renkli paylaşma
-   Paylaş menüsünde üç seçenek var (kullanıcı istedi; başka seçenek yok):
+   Paylaş menüsü (v50, kullanıcı istedi: "önceki versiyona geri gel, her yerde"; Excel'e basınca WhatsApp ve e-posta seçeneği):
    - Tablo kopyala: renkli HTML tablo (e-posta / Outlook, Excel, Word, Teams'e yapıştırınca renkleriyle gelir)
      + aynı kopyada WhatsApp biçimli düz metin (*kalın*)
    - Resim kopyala: programın kâğıt / siyah / kırmızı renkleriyle PNG, sade ve okunaklı boyutta
    - WhatsApp: masaüstünde resim panoya kopyalanır ve WhatsApp açılır (sohbeti seçip Ctrl+V);
      telefonda resim paylaşım ekranıyla WhatsApp'a gönderilir
+   - E-posta: tablo panoya kopyalanır, yeni e-posta açılır (Ctrl+V)
+   - Excel: ikinci adımda WhatsApp / E-posta / Kaydet. Telefonda dosya paylaşım ekranıyla gider. Masaüstünde Edge, Excel dosyasını
+     Windows paylaşım penceresine vermez (denendi: NotAllowedError, yalnız resim / PDF geçer); o yüzden e-postada Excel ekli
+     ileti taslağı (.eml) iner, WhatsApp'ta Excel iner ve uygulama açılır
+   - Resmi indir, Paylaş… (Windows / telefon paylaşım penceresi, resim)
 
    Model: { ust, baslik, alt, bolumler: [{ baslik, kolonlar: [{ ad, sol, alt }], satirlar: [{ tip, h: [hücre…] }] }], not, dosya,
             vurgu: 'neye bakıldığı' (kırmızı, başlığın altında), ozellik: [[ad, değer]] (sayfa paylaşımı: ekrandaki seçimler),
@@ -481,16 +486,93 @@
   };
 
   // ---------------------------------------------------------------------
-  //  Paylaş menüsü: Tablo kopyala · Resim kopyala · WhatsApp
+  //  Excel dosyası (v50): paylaşılan tablonun aynısı; aynı başlık, renkler ve satır türleri, rakamlar gerçek sayı.
+  //  Hücredeki ikinci rakam (kWh) ve değişim oranı yanında kendi sütununda yer alır
+  // ---------------------------------------------------------------------
+  const BIRIM = /^(mn|milyon|bin)?\s*(TL\/Sm3|TL\/kWh|TL|Sm3|kWh|adet)?$/i;
+  /** Gösterilen rakamı ("1.234,56", "%2,50", "▲ %1,2", "12,50 mn TL") sayıya ve aynı görünen Excel biçimine çevirir; rakam değilse null */
+  function sayiCoz(y) {
+    const p = String(y === null || y === undefined ? '' : y).trim().match(/^([▲▼])?\s*([+\-−])?\s*(%)?\s*([+\-−])?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?\s*(%)?(?:\s+(\S.{0,11}))?$/);
+    if (!p) return null;
+    const [, ok, is1, y1, is2, tam, kus, y2, birim] = p, rakam = tam.replace(/\./g, '');
+    if ((rakam.length > 1 && rakam[0] === '0') || rakam.length + (kus || '').length > 15 || (birim && !BIRIM.test(birim))) return null;
+    const yuzde = !!(y1 || y2), isaret = is1 || is2;
+    let v = Number(rakam + (kus ? '.' + kus : ''));
+    if (yuzde) v = Number((v / 100).toFixed((kus || '').length + 2));
+    if ((isaret && isaret !== '+') || (ok === '▼' && !isaret)) v = -v;
+    const g = (yuzde ? '%' : '') + (tam.includes('.') || rakam.length < 4 ? '#,##0' : '0') + (kus ? '.' + '0'.repeat(kus.length) : '') + (birim ? ` "${birim}"` : '');
+    return { v, b: ok ? `"▲ "${g};"▼ "${g};${g}` : isaret === '+' ? `+${g};-${g};${g}` : `${g};-${g}` };
+  }
+  P.sayiCoz = sayiCoz;
+  /** Paylaşım modelinden Excel sayfası (GT.xlsx.olustur girdisi) */
+  P.excel = function (m) {
+    temaSec(m);
+    const satirlar = [], yukseklik = {}, gen = [], T = tablolar(m);
+    const yazi = (t, st, boy) => { if (boy) yukseklik[satirlar.length] = boy; satirlar.push(t ? [{ v: t, st: Object.assign({ r: R.murekkep }, st) }] : []); };
+    if (m.ust) yazi(buyuk(m.ust), { k: 1, r: R.soluk, p: 9 });
+    yazi(buyuk(m.baslik), { k: 1, p: 14 }, 22);
+    if (m.vurgu) yazi(m.vurgu, { k: 1, p: 11, r: R.vurguYazi }, 18);
+    if (m.alt) yazi(m.alt, { r: R.altYazi });
+    for (const [a, d] of m.ozellik || []) yazi(`${a}: ${d}`, { r: R.altYazi });
+    let basSatir = null;
+    for (const b of T) {
+      yazi('');
+      if (b.baslik) yazi(buyuk(b.baslik), { k: 1, r: R.vurguYazi });
+      // sütunlar: rakam · ikinci rakam (kWh) · değişim
+      const kol = [];
+      b.kolonlar.forEach((k, j) => {
+        const c = b.satirlar.map((s) => hucre(s.h[j])), sol = sola(k, j), ad = k.ad + (k.alt ? ` (${k.alt})` : '');
+        const iki = c.some((x) => x.y2), d = c.some((x) => x.d), y = !d || c.some((x) => x.y);
+        if (y) kol.push({ j, ne: 'y', sol, ad: ad + (iki && m.birimler ? ` (${m.birimler[0]})` : '') });
+        if (iki) kol.push({ j, ne: 'y2', sol, ad: `${ad} (${m.birimler ? m.birimler[1] : 'kWh'})` });
+        if (d) kol.push({ j, ne: 'd', sol: sol && !y, ad: y ? `${ad} · değişim` : ad });
+      });
+      basSatir = satirlar.length;
+      const satirSay = kol.map((k) => {
+        const en = Math.max(...String(k.ad).split(/\s+/).map((x) => x.length), 0);
+        return { en, boy: String(k.ad).length };
+      });
+      satirlar.push(kol.map((k) => ({ v: buyuk(k.ad), st: { k: 1, r: '#ffffff', z: R.murekkep, h: k.sol ? 'left' : 'right', c: R.basCizgi, s: 1 } })));
+      let z = 0;
+      const enler = kol.map((k, i) => Math.max(7, satirSay[i].en * 1.25));
+      for (const s of b.satirlar) {
+        const tip = s.tip || '';
+        let zemin = R.govde, renk = R.murekkep, kalin = false;
+        if (tip === 'grup') { zemin = R.grup; kalin = true; z = 0; } else if (tip === 'oran') { zemin = R.altZemin; kalin = true; z = 0; } else if (tip === 'toplam') { zemin = R.toplam; kalin = true; } else if (tip === 'vurgu') { zemin = R.vurgu; renk = R.vurguYazi; kalin = true; z++; } else { zemin = z % 2 ? R.zebra : R.govde; z++; }
+        satirlar.push(kol.map((k, i) => {
+          const c = hucre(s.h[k.j]), ham = c[k.ne], sayi = sayiCoz(ham), oran = k.ne === 'd' ? c.dTip : c.oran;
+          const st = { z: c.vurgu ? R.vurgu : zemin, c: R.cizgi, h: k.sol ? 'left' : 'right', r: oran ? oranRengi(oran) : k.ne === 'y2' ? R.kwh : c.vurgu ? R.vurguYazi : c.soluk ? R.pasif : renk };
+          if (kalin || c.kalin || c.vurgu || oran) st.k = 1;
+          if (tip === 'alt' && k.j === 0 && k.ne === 'y') st.g = 1;
+          if (tip === 'toplam') st.u = R.murekkep; else if (s.ust) st.u = R.basCizgi;
+          if (sayi) st.b = sayi.b;
+          enler[i] = Math.max(enler[i], String(ham || '').length * (st.k ? 1.12 : 1) + (st.g ? 3 : 1.5));
+          return { v: sayi ? sayi.v : ham || '', st };
+        }));
+      }
+      enler.forEach((e, i) => { gen[i] = Math.max(gen[i] || 0, Math.min(60, Math.ceil(e + 1))); });
+      // başlık satırı: ad sütuna sığmıyorsa satırlara bölünür, yüksekliği ona göre
+      kol.forEach((k, i) => { k.kat = bolSatir(buyuk(k.ad), gen[i] * 0.82, (t) => t.length).length; });
+      yukseklik[basSatir] = 8 + 13 * Math.max(...kol.map((k) => k.kat));
+    }
+    yazi('');
+    if (m.not) for (const s of bolSatir(m.not, 110, (t) => t.length)) yazi(s, { r: R.soluk, p: 9 });
+    yazi(`Gaz Takip Programı · ${tarihYazi()}`, { r: R.silik, p: 9 });
+    return { ad: m.baslik, satirlar, yukseklik, genislik: gen, baslikSatiri: T.length === 1 && T[0].satirlar.length > 20 ? basSatir : null, filtre: false, izgara: false, sigdir: true };
+  };
+
+  // ---------------------------------------------------------------------
+  //  Paylaş menüsü: Tablo · Resim · WhatsApp · E-posta · Excel (WhatsApp / E-posta / Kaydet) · Resmi indir · Paylaş…
   // ---------------------------------------------------------------------
   const dosyaAdi = (m) => String(m.dosya || m.baslik || 'gaz-takip').toLocaleLowerCase('tr').replace(/[çğıöşü]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[h]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const XLSX_TUR = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   /** Resmi panoya yazar. Blob yerine söz (Promise) verilir: yazma tıklamanın hemen içinde başlar (Safari / iPhone bunu ister) */
   async function resimPanoya(soz) {
     try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': soz })]); return true; } catch (e) { return false; }
   }
   /** Telefon / tablet: WhatsApp'a paylaşım ekranıyla gönderilir; masaüstünde panoya kopyalanıp uygulama açılır */
   const mobil = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
-  /** Bağlantıyı açar (uygulama adresi ya da wa.me); son adres sınama için saklanır */
+  /** Bağlantıyı açar (uygulama adresi, mailto ya da wa.me); son adres sınama için saklanır */
   P.sonAdres = null;
   function adresAc(adres, yeniSekme) {
     P.sonAdres = adres;
@@ -501,6 +583,53 @@
     document.body.appendChild(a); a.click(); a.remove();
   }
   const kisaYazi = (m) => `${m.baslik}${m.alt ? ' · ' + m.alt : ''}`;
+  const paylasir = (dosya) => { try { return !!(dosya && navigator.share && navigator.canShare && navigator.canShare({ files: [dosya] })); } catch (e) { return false; } };
+  /** Paylaşım penceresi. 'oldu' | 'vazgecti' | 'olmadi' (cihaz bu dosya türünü paylaştırmıyor) */
+  async function pencere(veri) {
+    try { await navigator.share(veri); return 'oldu'; } catch (e) { return e && e.name === 'AbortError' ? 'vazgecti' : 'olmadi'; }
+  }
+  const resimPaylasimi = () => paylasir(new File([new Blob(['x'], { type: 'image/png' })], 'a.png', { type: 'image/png' }));
+
+  /** E-posta taslağı (.eml): açılınca gönderilmemiş ileti olarak gelir (X-Unsent), Excel ektedir, tablo iletinin içindedir */
+  async function iletiTaslagi(m, xlsx, ad) {
+    const b64 = (bayt) => { let s = ''; for (let i = 0; i < bayt.length; i += 0x8000) s += String.fromCharCode.apply(null, bayt.subarray(i, i + 0x8000)); return btoa(s); };
+    const kod = (t) => b64(new TextEncoder().encode(t)), satir = (s) => s.replace(/.{76}(?=.)/g, '$&\r\n');
+    // konu: her parçası en çok 75 karakterlik kodlu sözcükler (harf ortadan bölünmez)
+    const konu = []; let p = '';
+    for (const h of kisaYazi(m)) { if (new TextEncoder().encode(p + h).length > 42) { konu.push(p); p = ''; } p += h; }
+    konu.push(p);
+    const say = tablolar(m).reduce((t, b) => t + b.satirlar.length, 0);
+    const govde = `<html><body style="font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:14px"><p>Merhaba,</p><p>${u.esc(kisaYazi(m))} tablosu ektedir.</p>${say <= 80 ? P.html(m) : ''}<p>&nbsp;</p></body></html>`;
+    const sinir = '=_gaz_takip_' + Date.now().toString(36);
+    return new Blob([[
+      `Subject: ${konu.map((k) => `=?UTF-8?B?${kod(k)}?=`).join('\r\n ')}`, 'X-Unsent: 1', 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${sinir}"`, '',
+      `--${sinir}`, 'Content-Type: text/html; charset="utf-8"', 'Content-Transfer-Encoding: base64', '', satir(kod(govde)),
+      `--${sinir}`, `Content-Type: ${XLSX_TUR}; name="${ad}.xlsx"`, 'Content-Transfer-Encoding: base64', `Content-Disposition: attachment; filename="${ad}.xlsx"`, '', satir(b64(new Uint8Array(await xlsx.arrayBuffer()))),
+      `--${sinir}--`, '',
+    ].join('\r\n')], { type: 'message/rfc822' });
+  }
+
+  /** Excel dosyasını gönderir ya da kaydeder: yol = 'whatsapp' | 'eposta' | 'kaydet' */
+  async function excelIslem(yol, m) {
+    const ad = dosyaAdi(m), blob = GT.xlsx.olustur([P.excel(m)]);
+    if (yol === 'kaydet') { u.indir(ad + '.xlsx', blob); u.toast('Excel dosyası kaydedildi (İndirilenler).', 'ok'); return; }
+    if (mobil()) {
+      // telefonda dosyanın kendisi paylaşım ekranına gider: WhatsApp / Mail orada seçilir
+      const dosya = new File([blob], ad + '.xlsx', { type: XLSX_TUR });
+      if (paylasir(dosya) && await pencere({ files: [dosya], title: kisaYazi(m) }) !== 'olmadi') return;
+      u.indir(ad + '.xlsx', blob);
+      u.toast(`Bu telefon Excel'i doğrudan göndermiyor; dosya indirildi. ${yol === 'whatsapp' ? 'WhatsApp' : 'E-posta'} içinde ataçla ekleyin.`, 'uyari', 9000);
+      return;
+    }
+    if (yol === 'eposta') {
+      u.indir(ad + '.eml', await iletiTaslagi(m, blob, ad));
+      u.toast('E-posta taslağı indi. İndirilenlerde "Dosyayı aç"a basın: ileti, Excel ekli ve gönderilmeye hazır açılır.', 'ok', 11000);
+      return;
+    }
+    u.indir(ad + '.xlsx', blob);
+    adresAc('whatsapp://send?text=' + encodeURIComponent(kisaYazi(m)));
+    u.toast('Excel indi, WhatsApp açılıyor. Sohbeti seçin; dosyayı İndirilenler\'den sohbete sürükleyin ya da ataç › Belge ile ekleyin.', 'ok', 11000);
+  }
 
   /** hazir: menü açılınca başlatılan resim { soz, blob } (yoksa burada üretilir) */
   P.islem = async function (tur, m, hazir) {
@@ -509,6 +638,13 @@
       u.toast(ok ? 'Tablo kopyalandı. E-posta, Excel veya Word\'e Ctrl+V ile yapıştırın.' : 'Kopyalanamadı', ok ? 'ok' : 'hata');
       return;
     }
+    if (tur === 'eposta') {
+      const ok = await u.kopyala(P.html(m), P.metin(m));
+      adresAc('mailto:?subject=' + encodeURIComponent(kisaYazi(m)));
+      u.toast(ok ? (mobil() ? 'Tablo kopyalandı. Açılan e-postaya yapıştırın.' : 'Tablo kopyalandı. Açılan e-postanın içine Ctrl+V ile yapıştırın.') : 'Tablo kopyalanamadı', ok ? 'ok' : 'hata', 7000);
+      return;
+    }
+    if (/^excel-/.test(tur)) { await excelIslem(tur.slice(6), m); return; }
     const soz = hazir && hazir.soz ? hazir.soz : P.resim(m);
     if (tur === 'resim') {
       if (await resimPanoya(soz)) { u.toast('Resim kopyalandı. Göndermek istediğiniz yerde Ctrl+V ile yapıştırın.', 'ok'); return; }
@@ -518,20 +654,18 @@
       u.toast('Bu tarayıcı resmi panoya alamadı; resim indirildi.', 'uyari');
       return;
     }
+    if (tur === 'indir' || tur === 'paylas' || (tur === 'whatsapp' && mobil())) {
+      const blob = (hazir && hazir.blob) || await soz;
+      if (!blob) { u.toast('Resim oluşturulamadı', 'hata'); return; }
+      if (tur === 'indir') { u.indir(dosyaAdi(m) + '.png', blob); u.toast('Resim kaydedildi (İndirilenler).', 'ok'); return; }
+      const dosya = new File([blob], dosyaAdi(m) + '.png', { type: 'image/png' });
+      if (paylasir(dosya) && await pencere({ files: [dosya], text: kisaYazi(m) }) !== 'olmadi') return;
+      // resim paylaşılamıyorsa: tablo WhatsApp yazısı olarak gider / resim indirilir
+      if (tur === 'whatsapp') adresAc('https://wa.me/?text=' + encodeURIComponent(P.metin(m)), true);
+      else { u.indir(dosyaAdi(m) + '.png', blob); u.toast('Paylaşım penceresi açılamadı; resim indirildi.', 'uyari'); }
+      return;
+    }
     if (tur === 'whatsapp') {
-      if (mobil()) {
-        const blob = (hazir && hazir.blob) || await soz;
-        const dosya = blob ? new File([blob], dosyaAdi(m) + '.png', { type: 'image/png' }) : null;
-        let paylasir = false;
-        try { paylasir = !!(dosya && navigator.share && navigator.canShare && navigator.canShare({ files: [dosya] })); } catch (e) { paylasir = false; }
-        if (paylasir) {
-          try { await navigator.share({ files: [dosya], text: kisaYazi(m) }); } catch (e) { if (e && e.name !== 'AbortError') u.toast('Paylaşılamadı: ' + e.message, 'hata'); }
-          return;
-        }
-        // resim paylaşılamıyorsa tablo WhatsApp yazısı olarak gider
-        adresAc('https://wa.me/?text=' + encodeURIComponent(P.metin(m)), true);
-        return;
-      }
       const ok = await resimPanoya(soz);
       if (!ok) {
         const blob = await soz;
@@ -544,23 +678,87 @@
   };
 
   let acikMenu = null;
-  const kapat = () => { if (!acikMenu) return; acikMenu.querySelector('.paylas-menu').classList.add('gizli'); acikMenu.querySelector('.paylas-btn').setAttribute('aria-expanded', 'false'); acikMenu = null; };
+  const kapat = () => {
+    if (!acikMenu) return;
+    const m = acikMenu.querySelector('.paylas-menu'); m.classList.add('gizli'); if (USTTE && m.matches(':popover-open')) m.hidePopover();
+    acikMenu.querySelector('.paylas-btn').setAttribute('aria-expanded', 'false'); acikMenu = null;
+  };
   document.addEventListener('click', (e) => { if (acikMenu && !acikMenu.contains(e.target)) kapat(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') kapat(); });
+
+  /** Menü tarayıcının en üst katmanında açılır (popover): içinde bulunduğu kutu ya da pencere menüyü kesmez (v50).
+      Desteklemeyen eski tarayıcıda kutunun içinde açılır */
+  const USTTE = 'popover' in HTMLElement.prototype;
+  /** Menü ekranın dışına taşmaz: altta yer yoksa yukarı açılır, o da yetmezse kendi içinde kayar */
+  function yerlestir(d, menu) {
+    if (USTTE && !menu.matches(':popover-open')) menu.showPopover(); // ekran ölçüsünden önce: kutunun içindeyken telefonda sayfayı genişletip ölçüyü bozuyordu
+    const kok = document.documentElement, bosluk = 8, W = kok.clientWidth, H = Math.min(window.innerHeight, kok.clientHeight);
+    menu.style.right = '0px'; menu.classList.remove('yukari'); menu.style.removeProperty('--pm-boy');
+    if (USTTE) {
+      menu.style.right = 'auto'; menu.style.left = '0px'; menu.style.top = '0px';
+      const z = menu.currentCSSZoom || 1; // büyütülen ana sayfa kutularında (.olcekli) menü de büyür, konum ölçekle yazılır
+      const r = menu.getBoundingClientRect(), b = d.getBoundingClientRect(), asagi = H - b.bottom - 4 - bosluk, yukari = b.top - 4 - bosluk;
+      const ac = r.height > asagi && yukari > asagi, yer = Math.max(170, Math.floor(ac ? yukari : asagi)), boy = Math.min(r.height, yer);
+      if (r.height > yer) menu.style.setProperty('--pm-boy', `${yer / z}px`);
+      menu.style.left = `${Math.max(bosluk, Math.min(b.right, W - bosluk) - r.width) / z}px`;
+      menu.style.top = `${Math.max(bosluk, Math.min(ac ? b.top - 4 - boy : b.bottom + 4, H - bosluk - boy)) / z}px`;
+      return;
+    }
+    const r = menu.getBoundingClientRect();
+    if (r.left < bosluk) menu.style.right = `${r.left - bosluk}px`;
+    else if (r.right > W - bosluk) menu.style.right = `${r.right - (W - bosluk)}px`;
+    let ust = 0, alt = H;
+    for (let e = d.parentElement; e && e !== document.body; e = e.parentElement) {
+      if (getComputedStyle(e).overflowY === 'visible') continue;
+      const k = e.getBoundingClientRect(); ust = Math.max(ust, k.top); alt = Math.min(alt, k.bottom);
+    }
+    const b = d.getBoundingClientRect(), asagi = alt - b.bottom - 4 - bosluk, yukari = b.top - ust - 4 - bosluk;
+    if (r.height <= asagi) return;
+    if (yukari > asagi) menu.classList.add('yukari');
+    const yer = Math.max(asagi, yukari);
+    if (r.height > yer) menu.style.setProperty('--pm-boy', `${Math.max(170, Math.floor(yer))}px`);
+  }
+  /** Sayfa kayınca menü düğmesiyle birlikte gider; düğme ekrandan çıkınca kapanır */
+  const izle = (e) => {
+    if (!acikMenu || !USTTE) return;
+    const m = acikMenu.querySelector('.paylas-menu'); if (e.target && e.target.nodeType === 1 && m.contains(e.target)) return;
+    const b = acikMenu.getBoundingClientRect();
+    if (!acikMenu.isConnected || b.bottom < 0 || b.top > window.innerHeight) kapat(); else { const y = m.scrollTop; yerlestir(acikMenu, m); m.scrollTop = y; }
+  };
+  document.addEventListener('scroll', izle, { capture: true, passive: true });
+  window.addEventListener('resize', izle);
 
   /** Paylaş düğmesi + menüsü. modelFn: tıklanınca o anki tabloyu verir. o.ikon (v30, küçük kutular için): yazısız paylaş
       ikonu; o.ad: ikonun okunan adı ("Denizli: paylaş") */
   const PAY_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   P.buton = function (modelFn, yazi, o = {}) {
-    const ic = o.ikon ? PAY_SVG : `${u.esc(yazi || 'Paylaş')} ▾`;
-    const d = u.el(`<span class="paylas${o.ikon ? ' ikonlu' : ''}"><button type="button" class="btn kucuk paylas-btn${o.ikon ? ' ikon' : ''}" aria-haspopup="menu" aria-expanded="false"${o.ikon ? ` aria-label="${u.esc((o.ad ? o.ad + ': ' : '') + 'paylaş (tablo, resim, WhatsApp)')}"` : ''} title="Tabloyu renkli kopyala, resim olarak kopyala ya da WhatsApp'a gönder">${ic}</button>
-      <span class="paylas-menu gizli" role="menu">
-        <button type="button" role="menuitem" data-p="tablo"><b>Tablo kopyala</b><span>renkli tablo · e-posta, Excel, Word</span></button>
-        <button type="button" role="menuitem" data-p="resim"><b>Resim kopyala</b><span>renkli resim · Ctrl+V ile yapıştırılır</span></button>
-        <button type="button" role="menuitem" data-p="whatsapp"><b><i class="wa-ik" aria-hidden="true"></i>WhatsApp</b><span>${mobil() ? 'resim WhatsApp\'a gönderilir' : 'resim kopyalanır, WhatsApp açılır'}</span></button>
+    const ic = o.ikon ? PAY_SVG : `${u.esc(yazi || 'Paylaş')} ▾`, tel = mobil();
+    const sec = (p, ad, alt, ik = '') => `<button type="button" role="menuitem" data-p="${p}"><b>${ik ? `<i class="${ik}" aria-hidden="true"></i>` : ''}${ad}</b><span>${alt}</span></button>`;
+    const d = u.el(`<span class="paylas${o.ikon ? ' ikonlu' : ''}"><button type="button" class="btn kucuk paylas-btn${o.ikon ? ' ikon' : ''}" aria-haspopup="menu" aria-expanded="false"${o.ikon ? ` aria-label="${u.esc((o.ad ? o.ad + ': ' : '') + 'paylaş (tablo, resim, WhatsApp, e-posta, Excel)')}"` : ''} title="Tablo, resim ya da Excel olarak paylaş: WhatsApp, e-posta">${ic}</button>
+      <span class="paylas-menu gizli" role="menu" popover="manual">
+        <span class="pm-adim" data-adim="ana">
+          ${sec('tablo', 'Tablo kopyala', 'renkli tablo · e-posta, Excel, Word')}
+          ${sec('resim', 'Resim kopyala', tel ? 'renkli resim · yapıştırmaya hazır' : 'renkli resim · Ctrl+V ile yapıştırılır')}
+          ${sec('whatsapp', 'WhatsApp', tel ? 'resim WhatsApp\'a gönderilir' : 'resim kopyalanır, WhatsApp açılır', 'wa-ik')}
+          ${sec('eposta', 'E-posta', 'tablo kopyalanır, e-posta açılır')}
+          <button type="button" role="menuitem" class="pm-excel" data-adim-ac="excel" aria-haspopup="menu"><b><i class="xl-ik" aria-hidden="true"></i>Excel</b><span>WhatsApp, e-posta ya da kaydet</span><i class="pm-ok" aria-hidden="true">›</i></button>
+          ${sec('indir', 'Resmi indir', 'resim dosyası (PNG)')}
+          ${resimPaylasimi() ? sec('paylas', 'Paylaş…', tel ? 'resim · diğer uygulamalar' : 'resim · Windows paylaşım penceresi') : ''}
+        </span>
+        <span class="pm-adim gizli" data-adim="excel">
+          <button type="button" role="menuitem" class="pm-geri" data-adim-ac="ana" aria-label="Geri: paylaşma seçenekleri"><i aria-hidden="true">‹</i><b>Excel dosyası</b></button>
+          ${sec('excel-whatsapp', 'WhatsApp', tel ? 'Excel dosyası gönderilir' : 'Excel iner, WhatsApp açılır', 'wa-ik')}
+          ${sec('excel-eposta', 'E-posta', tel ? 'Excel dosyası gönderilir' : 'Excel ekli e-posta taslağı hazırlanır')}
+          ${sec('excel-kaydet', 'Kaydet', tel ? 'Excel dosyası telefona iner' : 'Excel dosyası bilgisayara iner')}
+        </span>
       </span></span>`);
     const btn = d.querySelector('.paylas-btn'), menu = d.querySelector('.paylas-menu');
     let model = null, hazir = null;
+    const adim = (ad) => {
+      for (const a of menu.querySelectorAll('.pm-adim')) a.classList.toggle('gizli', a.dataset.adim !== ad);
+      yerlestir(d, menu);
+      const ilk = menu.querySelector(ad === 'ana' ? '.pm-adim:not(.gizli) button' : '.pm-adim:not(.gizli) [data-p]'); if (ilk) ilk.focus({ preventScroll: true });
+    };
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (acikMenu === d) { kapat(); return; }
@@ -569,17 +767,14 @@
       try {
         model = modelFn();
         hazir = { soz: P.resim(model), blob: null };
-        hazir.soz.then((b) => { if (hazir) hazir.blob = b; }, () => {});
+        const h = hazir; h.soz.then((b) => { h.blob = b; }, () => {});
       } catch (err) { model = null; hazir = null; }
       menu.classList.remove('gizli'); btn.setAttribute('aria-expanded', 'true'); acikMenu = d;
-      // dar ekranda menü ekran dışına taşmasın
-      menu.style.right = '0px';
-      const r = menu.getBoundingClientRect(), bosluk = 8;
-      if (r.left < bosluk) menu.style.right = `${r.left - bosluk}px`;
-      else if (r.right > window.innerWidth - bosluk) menu.style.right = `${r.right - (window.innerWidth - bosluk)}px`;
-      const ilk = menu.querySelector('button'); if (ilk) ilk.focus({ preventScroll: true });
+      adim('ana');
     });
     menu.addEventListener('click', async (e) => {
+      const gec = e.target.closest('[data-adim-ac]');
+      if (gec) { e.stopPropagation(); adim(gec.dataset.adimAc); return; }
       const b = e.target.closest('[data-p]');
       if (!b) return;
       e.stopPropagation();
