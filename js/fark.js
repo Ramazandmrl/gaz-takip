@@ -92,7 +92,7 @@
   // ---------------- okunur etiketler ----------------
   const BOLUM = {
     botas: 'Botaş', cng: 'LNG/CNG', revize: 'Revize', odeme: 'Ödeme', takip: 'Kapanış', botasFiyat: 'Botaş fiyatı', hizmet: 'Hizmet bedeli',
-    fiyatOzel: 'Özel fiyat', notlar: 'Ay notu', tufe: 'TÜFE', sirketler: 'Şirket', tedarikciler: 'Tedarikçi', lokasyonlar: 'Lokasyon',
+    fiyatOzel: 'Özel fiyat', notlar: 'Ay notu', tufe: 'TÜFE', ufe: 'Yİ-ÜFE', sirketler: 'Şirket', tedarikciler: 'Tedarikçi', lokasyonlar: 'Lokasyon',
     kategoriler: 'Kullanım amacı', botasSatirlari: 'Botaş fatura satırı', listeler: 'Liste', ayarlar: 'Ayar', takipSutunlari: 'Kapanış konusu',
     takipNot: 'Kapanış notu', takipKonu: 'Kapanış konu ayarı', takipKisiler: 'Kapanış kişisi', takipAtama: 'Kapanış sorumlusu', sunumlar: 'Kayıtlı sunum',
     kullanicilar: 'Kullanıcı', revizeKategorileri: 'Revize satırı', cngKategorileri: 'LNG/CNG satırı', donem: 'Dönem Ft',
@@ -123,6 +123,7 @@
       if ((p && typeof p === 'object') || typeof p === 'number') parcalar.push(elemanAdi(s !== undefined ? s : s2) || (typeof p === 'number' ? '#' + (p + 1) : ''));
       else if (i === 0) parcalar.push(BOLUM[p] || p);
       else if (p === 'm') { /* kategori miktarları: kategori adı sonraki parçada */ }
+      else if (p === 'endeks' && yol[0] === 'ufe') parcalar.push('Yİ-ÜFE endeksi');
       else if (i === 1 && yol[0] === 'botasFiyat') parcalar.push(u.amac(p).ad);
       else if (i === 1 && ['botas', 'takip'].includes(yol[0])) parcalar.push(p);
       else if (i && yol[i - 1] === 'm') parcalar.push(u.amac(p).ad);
