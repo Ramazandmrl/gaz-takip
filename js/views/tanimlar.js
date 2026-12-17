@@ -281,6 +281,9 @@
         });
       },
     },
+    karmerkezi: { ad: 'Kar merkezleri', ciz: (kap) => GT.tanimEk.km(kap, { form }) },
+    esleme: { ad: 'Satış eşleştirme', ciz: (kap) => GT.tanimEk.esleme(kap) },
+    limit: { ad: 'Tüketim limitleri', ciz: (kap) => GT.tanimEk.limit(kap) },
     kategoriler: {
       ad: 'Kullanım amaçları',
       ciz(kap) {
@@ -388,7 +391,7 @@
   GT.sayfalar.tanimlar = {
     ciz(kap, ay) {
       const app = GT.app, dr = durum();
-      app.baslik(kap, 'Tanımlar & Sisteme giriş', 'Kullanıcılar, şirketler, tedarikçiler, lokasyonlar ve hesap ayarları');
+      app.baslik(kap, 'Tanımlar & Sisteme giriş', 'Kullanıcılar, şirketler, tedarikçiler, lokasyonlar, kar merkezleri, tüketim limitleri ve hesap ayarları');
       const sek = u.el(`<div class="sekmeler">${Object.entries(SEKMELER).map(([k, s]) => `<button data-s="${k}">${u.esc(s.ad)}</button>`).join('')}</div>`);
       if (!SEKMELER[dr.sekme]) dr.sekme = 'giris';
       sek.querySelector(`[data-s="${dr.sekme}"]`).classList.add('aktif');
