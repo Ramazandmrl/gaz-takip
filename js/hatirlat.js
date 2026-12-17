@@ -126,7 +126,7 @@
   /** O aya ve sayfaya geç, satırı göster ve ilk giriş kutusuna odaklan */
   function git(it, H) {
     const app = GT.app;
-    if (it.tufeAy) tufeSatiriHazirla(it.tufeAy);
+    if (it.tufeAy) { const t = (app.durum.tufe = app.durum.tufe || {}); t.acik = Object.assign({}, t.acik, { [it.tufeAy]: true }); } // v45: satırın kilidi açık gelir; boş kayıt eklenmez
     if (it.filtre) app.durum[it.sayfa] = Object.assign(app.durum[it.sayfa] || {}, it.filtre);
     if (app.ay !== H.ay || app.yil) { app.ay = H.ay; app.yil = null; localStorage.setItem('gt.ay', H.ay); app.ayDoldur(); }
     if (app.sayfa === it.sayfa) app.ciz(); else app.git(it.sayfa);
@@ -134,16 +134,7 @@
     if (window.matchMedia && window.matchMedia('(max-width: 820px)').matches && !H.kucuk) { H.kucuk = true; yaz(H); ciz(); }
     if (it.satir) setTimeout(() => vurgula(it.sayfa, it.satir, 0), 80);
   }
-  /** TÜFE tablosunda girilecek ayın satırı yoksa boş satırı ekler (TÜFE sayfasındaki "＋ Sonraki ayı ekle" gibi; geri alınabilir) */
-  function tufeSatiriHazirla(ka) {
-    const t = GT.S.ana.tufe;
-    if (!Array.isArray(t) || t.some((x) => x.ay === ka)) return;
-    const son = t.length ? t.map((x) => x.ay).sort().pop() : null;
-    let a = son && son < ka ? u.ayKaydir(son, 1) : ka;
-    for (let i = 0; i < 24 && a <= ka; i++, a = u.ayKaydir(a, 1)) if (!t.some((x) => x.ay === a)) t.push({ ay: a, endeks: null });
-    t.sort((x, y) => x.ay.localeCompare(y.ay));
-    GT.store.anaDegisti();
-  }
+
   function vurgula(sayfa, ad, n) {
     const kap = document.querySelector('#icerik');
     const tr = kap && kap.dataset.sayfa === sayfa ? [...kap.querySelectorAll('table tbody tr')].find((r) => { const c = r.querySelector('td.sabit, th'); return c && c.textContent.trim() === ad; }) : null;
