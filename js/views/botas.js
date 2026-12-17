@@ -911,18 +911,20 @@
     const l = (GT.S.ana.tufe || []).filter((t) => t && t.ay).slice().sort((p, q) => (p.ay < q.ay ? 1 : p.ay > q.ay ? -1 : 0)); // v43: en yeni ay başta
     const R = [[{ v: 'TÜFE · aylık değişim ve uygulanan oran', s: 'kalin' }],
       ['Gecikme (ay)', g, null, `Bir ayın TÜFE değişimi ${g} ay sonraki ayın hizmet bedeline uygulanır (örn. Eylül değişimi Kasım birim fiyatında).`],
-      ['Yuvarlama (ondalık)', y, null, y >= 0 ? `Uygulanan oran ${y} ondalığa yuvarlanır (formül: ROUND(aylık değişim; B3)).` : 'Uygulanan oran yuvarlanmaz.'], []];
+      ['Yuvarlama (ondalık)', y, null, y >= 0 ? `Uygulanan oran ${y} ondalığa yuvarlanır (formül: ROUND(aylık değişim; B3)).` : 'Uygulanan oran yuvarlanmaz.'],
+      ['Baz yılı çarpanı', { v: GT.endeks.K, s: 'sayi6' }, null, 'TÜİK Ocak 2026\'da baz yılını 2025=100 yaptı: 2003=100 endeksi = 2025=100 endeksi × çarpan (2003=100 serisinin 2025 ortalaması ÷ 100).']];
     const bs = R.length;
-    R.push(['Ay', 'Ay kodu', 'TÜFE endeksi', 'Aylık değişim', 'Uygulandığı ay', 'Uygulanan oran']);
+    R.push(['Ay', 'Ay kodu', 'TÜFE (2003=100)', 'Aylık değişim', 'Uygulandığı ay', 'Uygulanan oran', 'TÜFE (2025=100)']);
     l.forEach((t, i) => {
       const r = R.length + 1, onceki = l[i + 1]; // bir önceki ay bir alt satırda
       const ardisik = onceki && onceki.ay === u.ayKaydir(t.ay, -1) && typeof onceki.endeks === 'number' && typeof t.endeks === 'number' && onceki.endeks;
       const dv = h.tufeDegisim(t.ay);
       const D = typeof t.degisim === 'number' ? { v: t.degisim, s: 'yuzde' } : ardisik ? { f: `C${r}/C${r + 1}-1`, v: dv, s: 'yuzde' } : null;
       const F = D ? { f: y >= 0 ? `ROUND(D${r},$B$3)` : `D${r}`, v: dv === null ? undefined : y >= 0 ? u.yuvarla(dv, y) : dv, s: 'yuzde' } : null;
-      R.push([u.ayAd(t.ay), t.ay, typeof t.endeks === 'number' ? { v: t.endeks, s: 'sayi' } : null, D, u.ayAd(u.ayKaydir(t.ay, g)), F]);
+      R.push([u.ayAd(t.ay), t.ay, typeof t.endeks === 'number' ? { v: t.endeks, s: 'sayi' } : null, D, u.ayAd(u.ayKaydir(t.ay, g)), F,
+        typeof t.endeks === 'number' ? { f: `ROUND(C${r}/$B$4,2)`, v: u.yuvarla(t.endeks / GT.endeks.K, 2), s: 'sayi' } : null]);
     });
-    return { ad: 'TÜFE', satirlar: R, baslikSatiri: bs, genislik: [16, 10, 16, 16, 18, 18] };
+    return { ad: 'TÜFE', satirlar: R, baslikSatiri: bs, genislik: [20, 12, 18, 16, 18, 18, 18] };
   }
   function allDataSayfa(ay, fy) {
     const h = GT.h, pm = u.ayKaydir(ay, -1), ad = u.ayAd(ay);
