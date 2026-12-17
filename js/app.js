@@ -6,11 +6,13 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 48;
+  GT.SURUM = 49;
 
   const MENU = [
     { ad: 'panel', yazi: 'Ana Sayfa', ik: '🏠', mobil: true },
     { ad: 'odemeler', yazi: 'Ödemeler', ik: '💳', mobil: true },
+    // v49 (kullanıcı istedi): tahakkuk raporlarından satış toplamları; Botaş Alışları'nın hemen üstünde
+    { ad: 'satis', yazi: 'Botaş Satışları', kisa: 'Botaş Satışları', ik: '🧾', ipucu: 'Tahakkuk raporlarından şirket kodu bazında satış: Sm3, kar merkezi, ana hesap, hesap sınıfı, tarife tipi, 2. Kademe ve Taşıma aboneleri, günlük toplam' },
     { ad: 'botas', yazi: 'Botaş Alışları', kisa: 'Botaş', ik: '🔥', mobil: true },
     { ad: 'cng', yazi: 'LNG / CNG Alışları', kisa: 'LNG / CNG', ik: '🚚', mobil: true },
     { ad: 'revize', yazi: 'Revize', ik: '✏️' },
