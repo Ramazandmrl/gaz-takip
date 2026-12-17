@@ -3991,3 +3991,121 @@ html.tel .ts-b.bekler { padding: 0 6px; }
 html.tel .tufe-serit button { grid-column: 3; grid-row: 1 / span 3; align-self: center; white-space: normal; max-width: 86px; min-height: 44px; }
 .tufe-isaret { animation: tufe-isaret 2.6s ease-out; }
 @keyframes tufe-isaret { 0%, 60% { box-shadow: 0 0 0 4px #ffa3ae; } 100% { box-shadow: 0 0 0 4px transparent; } }
+
+/* ---------- v49: Botaş Satışları (js/views/satis.js) ----------
+   Dönem bu sayfanın kendi yıl / ay seçimindedir (2017'den bugüne); üst çubuktaki çalışma ayı burada gizlenir ki iki ayrı ay görünmesin */
+body:has(#icerik[data-sayfa="satis"]) .ay-sec { visibility: hidden; }
+/* Renk anlam taşır: Sm3 = Glacier Blue, TL = Pistachio (kullanıcının renk paletleri). T1 koyu yazı, T2 dolgu, T5 etiket, T6 zemin */
+#icerik[data-sayfa="satis"] { --sm1: #0A1F44; --sm2: #0D3E7C; --sm5: #B9DEFF; --sm6: #EAF6FF; --tl1: #1B3B1A; --tl2: #2E5D2C; --tl5: #C7E9A5; --tl6: #F3FBE6; }
+.bs-secim { display: grid; gap: 8px; margin-bottom: 12px; padding: 12px 16px; border: 1px solid rgba(26, 23, 20, .13); border-radius: 10px; background: rgba(251, 249, 244, .92); }
+.bs-s { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: start; }
+.bs-s .et { padding-top: 6px; font-size: 13px; font-weight: 600; color: var(--soluk); }
+.bs-s > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.bs-s button { min-height: 32px; padding: 4px 11px; border: 1px solid var(--cizgi); border-radius: 7px; background: #fff; font: 600 13.5px "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--yazi); cursor: pointer; white-space: nowrap; }
+.bs-s.sir button { padding: 4px 8px; font-size: 13px; }
+.bs-s .ayr { width: 1px; margin: 4px 4px; background: var(--cizgi); }
+.bs-s button span { font-weight: 400; color: var(--soluk); }
+.bs-s button i:not(.bs-nk) { font-style: normal; color: var(--turuncu); }
+.bs-s button:hover:not(:disabled):not(.on) { border-color: var(--yazi); }
+.bs-s button.on { background: var(--lacivert); border-color: var(--lacivert); color: #fff; }
+.bs-s button.on span { color: #ddd5c3; }
+.bs-s button:disabled { color: #b3a993; background: transparent; border-style: dashed; cursor: default; }
+.bs-s button:focus-visible, .bs-olcu button:focus-visible, .bs-t tr.tik:focus-visible { outline: 2px solid var(--turuncu); outline-offset: 1px; }
+.bs-nk { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; vertical-align: 0; }
+.bs-uyari { margin-bottom: 12px; line-height: 1.45; }
+.bs-uyari ul { margin: 0; padding: 0; list-style: none; }
+.bs-uyari li + li { margin-top: 3px; }
+.bs-uyari summary { cursor: pointer; font-weight: 600; }
+.bs-uyari details[open] summary { margin-bottom: 6px; }
+.bs-uyari.bilgi { background: rgba(251, 249, 244, .92); border-color: var(--cizgi); border-left-color: var(--soluk); color: #4a443b; }
+.bs-dip { margin-left: 2px; font-size: 10.5px; font-weight: 600; line-height: 0; color: var(--uyari); }
+.bs-yok h3 { font-family: var(--f-baslik); font-size: 16px; font-weight: 800; text-transform: none; }
+.bs-yok p { margin: 6px 0 12px; }
+/* Miktar ayrı durur; üç TL kutusu hesap gibi okunur: Tutar + SKB = Toplam */
+.bs-kutular { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
+.bs-kutular > div { position: relative; min-width: 0; padding: 12px 18px; }
+.bs-kutular .k-sm3 { margin-right: 12px; border-radius: 10px; background: var(--sm2); color: #fff; }
+.bs-kutular .k-tl { border: 1px solid #cfe0bd; border-right: 0; background: var(--tl6); color: var(--tl1); }
+.bs-kutular .k-sm3 + .k-tl { border-radius: 10px 0 0 10px; }
+.bs-kutular .k-top { border-radius: 0 10px 10px 0; background: var(--tl2); color: #fff; }
+.bs-kutular .k-tl + .k-tl::before, .bs-kutular .k-top::before { content: "+"; position: absolute; left: -12px; top: 50%; z-index: 1; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #cfe0bd; color: var(--tl2); font: 700 16px/23px "Segoe UI", system-ui, sans-serif; text-align: center; }
+.bs-kutular .k-top::before { content: "="; }
+.bs-kutular span { font-size: 13px; }
+.bs-kutular > div > span { display: block; }
+.bs-kutular .k-sm3 > span, .bs-kutular .k-sm3 em, .bs-kutular .k-sm3 b small, .bs-kutular .k-sm3 .kr { color: var(--sm5); }
+.bs-kutular .k-top > span, .bs-kutular .k-top em, .bs-kutular .k-top b small, .bs-kutular .k-top .kr, .bs-kutular .k-top .bs-dip { color: var(--tl5); }
+.bs-kutular .k-tl > span, .bs-kutular .k-tl em { color: #4d5a43; }
+.bs-kutular .k-tl .kr { color: #5d7350; }
+.bs-kutular .k-tl b small { color: var(--tl2); }
+.bs-kutular b { display: block; margin: 1px 0 2px; font-family: var(--f-baslik); font-size: clamp(15px, 1.28vw, 23px); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bs-kutular b .kr { font-size: .78em; }
+.bs-kutular b small { font-size: .62em; font-weight: 800; }
+.bs-kutular em { display: block; min-height: 18px; font-style: normal; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.bs-kutular em i { font-style: normal; font-weight: 700; white-space: nowrap; }
+.bs-kutular em .hr { display: inline; font-size: inherit; white-space: nowrap; }
+.bs-kutular .bs-dip { font-size: 10px; }
+.kart.bs-kart { width: fit-content; max-width: 100%; min-width: min(100%, 420px); padding: 12px 14px 14px; background: rgba(251, 249, 244, .94); }
+.bs-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 8px; }
+.bs-bas h3 { font-family: var(--f-baslik); font-size: 15px; font-weight: 800; }
+.bs-pay { margin-left: auto; }
+.bs-olcu { display: inline-flex; border: 1px solid var(--cizgi); border-radius: 7px; overflow: hidden; background: #fff; }
+.bs-olcu button { min-height: 30px; padding: 3px 12px; border: 0; background: none; font: 600 13px "Segoe UI", system-ui, sans-serif; color: var(--soluk); cursor: pointer; }
+.bs-olcu button + button { border-left: 1px solid var(--cizgi); }
+.bs-olcu button[aria-pressed="true"] { background: var(--lacivert); color: #fff; }
+.bs-olcu button.o-sm3[aria-pressed="true"] { background: var(--sm2); }
+.bs-olcu button.o-tl[aria-pressed="true"] { background: var(--tl2); }
+.bs-olcu button span { font-weight: 400; opacity: .8; }
+.bs-sar { overflow-x: auto; }
+.bs-t { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.bs-t th, .bs-t td { padding: 4px 10px; border-bottom: 1px solid var(--cizgi2); text-align: right; white-space: nowrap; font-weight: 400; }
+.bs-t .sol { text-align: left; }
+.bs-t thead th { padding: 5px 10px; border-bottom: 2px solid var(--yazi); font-size: 12.5px; font-weight: 700; vertical-align: bottom; color: var(--yazi); }
+/* Sütun ailesi başlıktan okunur: mavi çizgi Sm3, yeşil çizgi TL; toplam sütununda dolu, şirket sütununda açık etiket */
+.bs-t thead th.o-sm3 { border-bottom-color: var(--sm2); background: var(--sm6); }
+.bs-t thead th.o-tl { border-bottom-color: var(--tl2); background: var(--tl6); }
+.bs-t thead th.o-sm3 small.bk { background: var(--sm2); color: #fff !important; }
+.bs-t thead th.o-tl small.bk { background: var(--tl2); color: #fff !important; }
+.bs-t thead th.bs-sut.o-sm3 small.bk { background: var(--sm5); color: var(--sm2) !important; }
+.bs-t thead th.bs-sut.o-tl small.bk { background: var(--tl5); color: var(--tl2) !important; }
+.bs-t .kr { color: var(--soluk); }
+.bs-t tr.toplam .kr, .bs-t tr.grup .kr, .bs-t tr.ara .kr { color: #5c5446; }
+.bs-t tbody tr.ara > * { background: #f1ecdf; border-bottom-color: var(--cizgi); font-weight: 700; }
+.bs-t.sik { font-size: 13px; }
+.bs-t.sik th, .bs-t.sik td { padding-left: 6px; padding-right: 6px; }
+.bs-t.dar { font-size: 12px; }
+.bs-t.dar th, .bs-t.dar td { padding-left: 4px; padding-right: 4px; }
+.bs-t.dar .kd, .bs-t.dar thead th { font-size: 11.5px; }
+.bs-t thead small { display: inline-block; margin-left: 6px; }
+.bs-t thead .kd { display: block; margin-left: 0; }
+.bs-t thead .kd + small { margin-left: 0; }
+.bs-t th:first-child { position: sticky; left: 0; z-index: 1; background: #faf7f0; font-weight: 600; }
+.bs-t .kd { margin-left: 7px; font-size: 12.5px; font-weight: 400; color: var(--soluk); }
+.bs-t td.yok { color: #b3a993; }
+.bs-t tr.grup > * { background: #efe9db; font-weight: 700; }
+.bs-t tr.alt th:first-child { padding-left: 26px; font-weight: 400; }
+.bs-t tr.toplam > * { background: #e6dec9; border-top: 1.5px solid var(--yazi); font-weight: 800; }
+.bs-t tr.secili > * { background: #fbe9e4; font-weight: 700; }
+.bs-t tr.tik { cursor: pointer; }
+.bs-t tbody tr:not(.toplam):hover > * { background: #f3ecdb; }
+/* karta sığan uzun tablolarda başlık satırı kaydırınca üstte kalır */
+.bs-sar.sigar { overflow: visible; }
+.bs-sar.sigar thead th { position: sticky; top: calc(var(--ust) + var(--sa-ust)); z-index: 2; }
+.bs-sar.sigar thead th.sol { background: #faf7f0; }
+.bs-sar.sigar thead th:first-child { z-index: 3; }
+.bs-ok { display: inline-block; width: 15px; color: var(--soluk); }
+.bs-km { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 14px; align-items: start; }
+.bs-km .kart.bs-kart, .bs-iki .kart.bs-kart, .bs-iz .kart.bs-kart { width: auto; min-width: 0; margin-bottom: 0; }
+.bs-iki, .bs-iz { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; margin-bottom: 14px; }
+.bs-iz > div { display: grid; gap: 14px; min-width: 0; }
+.bs-ara { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 10px; }
+.bs-ara input { flex: 0 1 340px; min-height: 32px; padding: 4px 11px; border: 1px solid var(--cizgi); border-radius: 7px; background: #fff; font-size: 13.5px; }
+.bs-det .bs-t td:nth-child(2) { white-space: normal; min-width: 260px; }
+.bs-det .bs-t td, .bs-det .bs-t th { vertical-align: top; }
+.bs-hepsi { margin-top: 10px; }
+.bs-bos { padding: 14px 4px; color: var(--soluk); }
+.bs-bilgi p { max-width: 70ch; line-height: 1.5; }
+@media (max-width: 1280px) { .bs-iki, .bs-iz { grid-template-columns: minmax(0, 1fr); }   .bs-kutular b { font-size: 18px; } }
+/* Dar ekran: miktar üstte boydan boya, altında Tutar + SKB = Toplam */
+@media (max-width: 1280px) { .bs-kutular { grid-template-columns: repeat(3, minmax(0, 1fr)); } .bs-kutular .k-sm3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; grid-column: 1 / -1; margin: 0 0 10px; padding: 8px 18px; } }
+@media (max-width: 640px) { .bs-s .ayr { display: none; } .bs-s { grid-template-columns: minmax(0, 1fr); gap: 4px; } .bs-km { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) { .bs-kutular { grid-template-columns: minmax(0, 1fr); } .bs-kutular .k-tl { border: 1px solid #cfe0bd; border-bottom: 0; border-radius: 0; } .bs-kutular .k-sm3 + .k-tl { border-radius: 10px 10px 0 0; } .bs-kutular .k-top { border-radius: 0 0 10px 10px; } .bs-kutular .k-tl + .k-tl::before, .bs-kutular .k-top::before { left: auto; right: 18px; top: -12px; margin: 0; } }
