@@ -126,7 +126,7 @@
   /** O aya ve sayfaya geç, satırı göster ve ilk giriş kutusuna odaklan */
   function git(it, H) {
     const app = GT.app;
-    if (it.tufeAy) { const t = (app.durum.tufe = app.durum.tufe || {}); t.acik = Object.assign({}, t.acik, { [it.tufeAy]: true }); } // v45: satırın kilidi açık gelir; boş kayıt eklenmez
+    if (it.tufeAy) { const t = (app.durum.tufe = app.durum.tufe || {}); t.sekme = 'liste'; t.ayGiz = false; t.kilit = true; t.acik = Object.assign({}, t.acik, { ['tufe|' + it.tufeAy]: true }); } // v45: satırın kilidi açık gelir; boş kayıt eklenmez
     if (it.filtre) app.durum[it.sayfa] = Object.assign(app.durum[it.sayfa] || {}, it.filtre);
     if (app.ay !== H.ay || app.yil) { app.ay = H.ay; app.yil = null; localStorage.setItem('gt.ay', H.ay); app.ayDoldur(); }
     if (app.sayfa === it.sayfa) app.ciz(); else app.git(it.sayfa);
@@ -137,7 +137,7 @@
 
   function vurgula(sayfa, ad, n) {
     const kap = document.querySelector('#icerik');
-    const tr = kap && kap.dataset.sayfa === sayfa ? [...kap.querySelectorAll('table tbody tr')].find((r) => { const c = r.querySelector('td.sabit, th'); return c && c.textContent.trim() === ad; }) : null;
+    const tr = kap && kap.dataset.sayfa === sayfa ? [...kap.querySelectorAll('table tbody tr')].find((r) => { const c = r.querySelector('td.sabit, th'); return c && (c.dataset.ad || c.textContent.trim()) === ad; }) : null;
     if (!tr) { if (n < 25) setTimeout(() => vurgula(sayfa, ad, n + 1), 100); return; }
     tr.scrollIntoView({ block: 'center' });
     tr.classList.remove('ht-vurgu'); void tr.offsetWidth; tr.classList.add('ht-vurgu');
