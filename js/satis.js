@@ -1,0 +1,144 @@
+/* Gaz Takip Programı - Botaş satışları: veri (v49, kullanıcı istedi)
+   Kaynak: "TAHAKKUK RAPORLARI" klasöründeki aylık SAP tahakkuk raporları (şirket kodu başına bir Excel, 2017'den bugüne).
+   Yalova (7200) ve Çorlu (7100) ayrı düzende: fatura listesi (bütün kırılımlar) ya da yalnız Sm3 yazan aylık özet; 2024'ten bugüne.
+   Raporları veri/_kaynak-satis/guncelle.js okur, toplamları veri/satis.js dosyasına yazar. Dosya yalnız bu bilgisayardadır:
+   içinde 2. Kademe ve Taşıma abonelerinin adı olduğu için senkrona (GitHub, telefon) ve kod deposuna girmez.
+
+   window.GT_SATIS = { surum, kod: ['2000'…], bas: { 7100: '2024-01' } (raporu bu aydan önce aranmayan şirket), sz: { km, ah, sah, hs, tt: [ad…], kisi: [[sözleşme, ad, soyad]…] },
+     ay: { '2026-11': { '2000': { s: [satır, Sm3, Tutar, SKB Tutar], km|ah|sah|hs|tt: [no, satır, Sm3, Tutar, SKB, …],
+           gun: [[gün, satır, Sm3, Tutar, SKB, [tarife no, Sm3, …]]], det: [tarife, kişi, hs, km, Sm3, Tutar, SKB, …],
+           f: rapor dosyası, t: kaydedilme, yarim: ay sonuna gitmeyen raporda son belge tarihi,
+           oz: 1 → kaynak yalnız Sm3 veriyor (TL, hesap, sınıf, gün, abone yok), sh: 1 → SKB payı tarifeden hesaplandı } } } } */
+(function () {
+  'use strict';
+  const GT = window.GT, u = GT.u;
+  const X = (GT.satis = {});
+  let veri = null, bekleyen = null;
+  X.var = () => !!veri;
+  X.veri = () => veri;
+  /** Veri dosyası sayfa ilk açıldığında okunur (açılışı yavaşlatmasın). Yoksa (telefon, internet sitesi) false */
+  X.getir = function () {
+    if (veri) return Promise.resolve(true);
+    if (!GT.tarife.yerel()) return Promise.resolve(false);
+    if (bekleyen) return bekleyen;
+    bekleyen = new Promise((coz) => {
+      const s = document.createElement('script');
+      const bitti = () => {
+        clearTimeout(z); s.remove();
+        const v = window.GT_SATIS; delete window.GT_SATIS;
+        if (v && v.ay && v.sz) veri = v;
+        bekleyen = null; coz(!!veri);
+      };
+      const z = setTimeout(bitti, 60000);
+      s.onload = bitti; s.onerror = bitti;
+      s.src = '../veri/satis.js?t=' + Date.now();
+      document.head.appendChild(s);
+    });
+    return bekleyen;
+  };
+
+  // ---------------------------------------------------------------------
+  //  Adlar
+  // ---------------------------------------------------------------------
+  /** Şirket kodu → programdaki ad(lar): 3200 → "Nevşehir-Niğde" */
+  X.sirketAd = (kod) => {
+    const l = ((GT.S.ana && GT.S.ana.sirketler) || []).filter((s) => String(s.sk) === String(kod)).map((s) => s.ad);
+    return l.join('-') || String(kod);
+  };
+  /** Botaş Alışları'ndaki grup başlıklarıyla aynı kural: grubu boş ya da "Diğer" olan şirket Büyük Marmara'dır */
+  X.sirketGrup = (kod) => { const s = ((GT.S.ana && GT.S.ana.sirketler) || []).find((x) => String(x.sk) === String(kod)); return s && s.grup && s.grup !== 'Diğer' ? s.grup : 'Büyük Marmara'; };
+  X.gruplar = () => [...new Set(veri.kod.map(X.sirketGrup))];
+  X.sirketRenk = (kod) => { const s = ((GT.S.ana && GT.S.ana.sirketler) || []).find((x) => String(x.sk) === String(kod)); return s ? u.sirketRenk(s.ad) : '#6e6556'; };
+  const TT = { 'KNT-EVSEL': 'Konut', MALHIZMET1: '1. Kademe', MALHIZMET2: '2. Kademe', TASIMA: 'Taşıma' };
+  X.tarifeAd = (t) => TT[t] || t || '(boş)';
+  X.TARIFE = Object.keys(TT);
+  /** 6000 + 1 gaz satışı | 2 SKB | 3 taşıma + EPDK kademesi (01-06) + abone türü (raporun HBK sütunundaki harf: M, T, S, O, E) */
+  const TUR = { 1: 'konut', 2: 'ticarethane', 3: 'sanayi', 4: 'OSB', 5: 'elektrik' };
+  X.hesapAd = (h) => {
+    const m = /^6000([123])0([1-9])0([1-5])0$/.exec(h || '');
+    return m ? `${m[2]}. kademe · ${m[1] === '3' ? 'taşıma' : TUR[m[3]]}` : '';
+  };
+  /** Raporda kurumların adı ikiye bölünüp "soyadı" alanından başlar; kişilerde ad + soyad. Birleşik, okunur hâli */
+  const KURUM = /A\.?\s?Ş|LTD|ŞT[İI]|SAN\b|SAN\.|T[İI]C|A\.O|MÜD|BAŞKAN|BELED|OKUL|L[İI]SE|HASTANE|ÜN[İI]V|OTEL|ORGAN[İI]ZE|S[İI]TES[İI]|KOOP|VAKF|DERNE|FABR|[İI]ŞLETME|ANON[İI]M|L[İI]M[İI]TED|KOMUTAN|CEZA|MERKEZ|TUR[İI]ZM|GIDA|[İI]NŞAAT|ENERJ|T\.C/i;
+  X.kisiAd = (k) => {
+    const ad = k[1] || '', soy = k[2] || '';
+    if (!ad || !soy) return ad || soy || '—';
+    return KURUM.test(ad + ' ' + soy) || soy.length > 18 || ad.length > 18 ? `${soy} ${ad}` : `${ad} ${soy}`;
+  };
+
+  // ---------------------------------------------------------------------
+  //  Dönem ve toplama. donem: '2026-11' (ay), '2026' (yıl), '' (bütün yıllar)
+  // ---------------------------------------------------------------------
+  X.aylar = (donem = '', kodlar) => (veri ? Object.keys(veri.ay).filter((a) => (!donem || a.startsWith(donem)) && (!kodlar || kodlar.some((k) => veri.ay[a][k]))).sort() : []);
+  X.yillar = (kodlar) => [...new Set(X.aylar('', kodlar).map((a) => a.slice(0, 4)))].sort().reverse();
+  /** Dönemde aranan şirket kodları: raporları daha sonra başlayan şirket önceki yıllarda listeye girmez */
+  X.kodlar = (donem = '') => { const s = X.aylar(donem).pop() || ''; return veri.kod.filter((k) => !(veri.bas && veri.bas[k] > s)); };
+  const bos = () => [0, 0, 0, 0]; // satır, Sm3, Tutar, SKB Tutar
+  const ekle = (a, n, s, t, b) => { a[0] += n; a[1] += s; a[2] += t; a[3] += b; };
+  /** Seçilen şirketlerin toplamı: [satır, Sm3, Tutar, SKB] */
+  X.toplam = (donem, kodlar) => {
+    const t = bos();
+    for (const a of X.aylar(donem)) for (const k of kodlar) { const d = veri.ay[a][k]; if (d) ekle(t, ...d.s); }
+    return t;
+  };
+  /** Bir sütuna göre toplamlar. alan: km | ah | sah | hs | tt → Map(ad → Map(kod → [satır, Sm3, Tutar, SKB])) */
+  X.grup = (donem, kodlar, alan) => {
+    const g = new Map();
+    for (const a of X.aylar(donem)) for (const k of kodlar) {
+      const d = veri.ay[a][k]; if (!d) continue;
+      const l = d[alan];
+      for (let i = 0; i < l.length; i += 5) {
+        const ad = veri.sz[alan][l[i]];
+        let m = g.get(ad); if (!m) g.set(ad, (m = new Map()));
+        let t = m.get(k); if (!t) m.set(k, (t = bos()));
+        ekle(t, l[i + 1], l[i + 2], l[i + 3], l[i + 4]);
+      }
+    }
+    return g;
+  };
+  /** Belge tarihine göre günler: Map('2026-11-30' → Map(kod → { t: [satır, Sm3, Tutar, SKB], tt: { 'KNT-EVSEL': Sm3 } })) */
+  X.gunler = (donem, kodlar) => {
+    const g = new Map();
+    for (const a of X.aylar(donem)) for (const k of kodlar) {
+      const d = veri.ay[a][k]; if (!d) continue;
+      for (const [gun, n, s, t, b, tt] of d.gun) {
+        const ad = typeof gun === 'number' ? `${a}-${String(gun).padStart(2, '0')}` : gun;
+        let m = g.get(ad); if (!m) g.set(ad, (m = new Map()));
+        let x = m.get(k); if (!x) m.set(k, (x = { t: bos(), tt: {} }));
+        ekle(x.t, n, s, t, b);
+        for (let i = 0; i < tt.length; i += 2) { const q = veri.sz.tt[tt[i]]; x.tt[q] = (x.tt[q] || 0) + tt[i + 1]; }
+      }
+    }
+    return g;
+  };
+  /** 2. Kademe ve Taşıma aboneleri; birden çok ayda sözleşme başına tek satır */
+  X.aboneler = (donem, kodlar) => {
+    const g = new Map();
+    for (const a of X.aylar(donem)) for (const k of kodlar) {
+      const d = veri.ay[a][k]; if (!d) continue;
+      for (let i = 0; i < d.det.length; i += 7) {
+        const [t, n, hs, km, s, tu, b] = d.det.slice(i, i + 7), kisi = veri.sz.kisi[n], q = `${k}|${t}|${kisi[0]}`;
+        let x = g.get(q); if (!x) g.set(q, (x = { kod: k, tt: veri.sz.tt[t], soz: kisi[0], s: 0, t: 0, b: 0, ay: 0, sonAy: '' }));
+        x.s += s; x.t += tu; x.b += b;
+        if (x.sonAy !== a) { x.sonAy = a; x.ay++; }
+        // ad, sınıf ve kar merkezi zamanla değişebilir: en son aydaki yazılır
+        x.ad = X.kisiAd(kisi); x.hs = veri.sz.hs[hs]; x.km = veri.sz.km[km];
+      }
+    }
+    return [...g.values()].sort((x, y) => y.s - x.s || y.t - x.t);
+  };
+  /** Dönemde raporu olmayan, ay sonuna gitmeyen, Taşıma Sm3'ü eksik yazılmış, yalnız Sm3 veren ve SKB'si hesaplanan aylar:
+      { yok: [[ay, [kod…]]], yarim: [[ay, gün, [kod…]]], tas: [[ay, sözleşme sayısı, [kod…]]], oz: [[ay, [kod…]]], sh: [[ay, [kod…]]] } */
+  X.eksikler = (donem, kodlar) => {
+    const yok = [], yarim = [], tas = [], oz = [], sh = [];
+    for (const a of X.aylar(donem)) {
+      const e = kodlar.filter((k) => !veri.ay[a][k] && !(veri.bas && veri.bas[k] > a)); if (e.length) yok.push([a, e]);
+      for (const [ad, l] of [['oz', oz], ['sh', sh]]) { const q = kodlar.filter((k) => veri.ay[a][k] && veri.ay[a][k][ad]); if (q.length) l.push([a, q]); }
+      const y = kodlar.filter((k) => veri.ay[a][k] && veri.ay[a][k].yarim);
+      if (y.length) yarim.push([a, y.map((k) => veri.ay[a][k].yarim).sort().pop(), y]);
+      const t = kodlar.filter((k) => veri.ay[a][k] && veri.ay[a][k].te);
+      if (t.length) tas.push([a, t.reduce((s, k) => s + veri.ay[a][k].te[0], 0), t]);
+    }
+    return { yok, yarim, tas, oz, sh };
+  };
+})();
