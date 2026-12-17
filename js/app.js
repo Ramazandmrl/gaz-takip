@@ -6,7 +6,7 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 45;
+  GT.SURUM = 46;
 
   const MENU = [
     { ad: 'panel', yazi: 'Ana Sayfa', ik: '🏠', mobil: true },
@@ -20,7 +20,7 @@
     { ad: 'kontrol', yazi: 'Veri Kontrolü', kisa: 'Veri kontrolü', ik: '🔎', grup: 'Takip', popup: true, ipucu: 'Eksik giriş, olağan dışı miktar ve Kayıt ↔ Ödemeler mutabakatı' },
     // Fiyat–Miktar Etkisi menüden kaldırıldı (kullanıcı istedi; sayfa #/analiz adresiyle hâlâ açılır)
     { ad: 'fiyatlar', yazi: 'Fiyatlar', ik: '📈', grup: 'Tanımlar & Giriş', ipucu: 'Botaş birim fiyatları ve LNG/CNG hizmet birim fiyatları' },
-    { ad: 'tufe', yazi: 'TÜFE', ik: '📉', grup: 'Tanımlar & Giriş', ipucu: 'Bütün yılların TÜFE ve Yİ-ÜFE endeksleri, yeni ay girişi ve hizmet bedeline uygulanan değişim (n-2)' },
+    { ad: 'tufe', yazi: 'TÜFE', ik: '📉', grup: 'Tanımlar & Giriş', ipucu: 'TÜFE ve Yİ-ÜFE, açıklanınca Güncelle düğmesiyle internetten alma, TÜFE\'nin kullanıldığı yerler' },
     { ad: 'tanimlar', yazi: 'Tanımlar', ik: '🗂️', grup: 'Tanımlar & Giriş', ipucu: 'Kullanıcılar, şirketler, tedarikçiler, lokasyonlar ve hesap ayarları' },
     { ad: 'ayarlar', yazi: 'Ayarlar & Yedek', kisa: 'Ayarlar', ik: '⚙️', grup: 'Sistem' },
   ];
@@ -335,7 +335,7 @@
       const b = !app.salt && GT.S && GT.S.ana ? GT.endeks.bekleyen()[0] : null, eksik = !!b && GT.endeks.aciklandi(b);
       e.hidden = !eksik;
       e.textContent = eksik ? `${u.ayKisa(b)} girilmedi` : '';
-      e.title = eksik ?`${u.ayAd(b)} TÜFE'si açıklandı, programa girilmedi` : '';
+      e.title = eksik ? `${u.ayAd(b)} TÜFE'si açıklandı; TÜFE sayfasında Güncelle'ye basın` : '';
     }
     // seçili sayfa kısa ekranda menünün görünen kısmında kalsın
     const y = u.$('#yanMenu'), a = y && y.querySelector('a.aktif');
@@ -546,7 +546,7 @@
         + (metin === hazirYazi && GT.h.tufeDegisim(ka) !== null ? `Kayıtlı ${u.ayAd(ka)} TÜFE değişimi: <b>${u.fmtYuzde(GT.h.tufeDegisim(ka))}</b>`
           : metin && typeof d === 'number' ? `${metin === hazirYazi ? `TÜİK'in açıkladığı ${u.ayAd(ka)} değeri` : m.tur === 'yz' ? 'Yazılan aylık oran' : `Yazılan ${m.taban === '25' ? '2025' : '2003'}=100 endeksi`}: aylık değişim <b>${u.fmtYuzde(d)}</b>${Math.abs(d) > 0.15 ? ' <b style="color:var(--artis)">Olağan dışı; rakamı kontrol edin.</b>' : ''}`
             : metin ? 'Yazılan değer sayı değil.'
-              : E.aciklandi(ka) ? `${u.ayAd(ka)} TÜFE'si henüz girilmemiş. Şimdi girebilir ya da sonra "TÜFE" sayfasından ekleyebilirsiniz.` : `${u.ayAd(ka)} TÜFE'si ${u.tarih(E.aciklama(ka))} tarihinde açıklanacak; sonra "TÜFE" sayfasından ekleyebilirsiniz.`);
+              : E.aciklandi(ka) ? `${u.ayAd(ka)} TÜFE'si henüz girilmemiş. Şimdi girebilir ya da sonra TÜFE sayfasında Güncelle'ye basabilirsiniz.` : `${u.ayAd(ka)} TÜFE'si ${u.tarih(E.aciklama(ka))} tarihinde açıklanacak; o gün TÜFE sayfasında Güncelle'ye basabilirsiniz.`);
     };
     const guncelle = () => {
       const ay = icerik.querySelector('[name=ay]').value;
