@@ -6,39 +6,18 @@
    - Konut kademe sınırı: konutta 1. kademenin il il, ay ay üst sınırı (Sm3/ay)
    Botaş fiyatı bütün illerde aynıdır; il farkı iki yerden gelir: sistem kullanım bedeli (şirkete göre) ve konut kademe sınırı (ile göre).
 
-   Konut kademe sınırları resmî (herkese açık) BOTAŞ listeleridir, programın içindedir:
-   - taban: 4 Nisan 2026'dan geçerli 12 aylık liste, https://www.botas.gov.tr/uploads/dosyaYoneticisi/325499-kfu_limitler.pdf
-   - guncel: Kasım ve Aralık 2026 için 26.10.2026 tarihli liste, https://www.botas.gov.tr/uploads/dosyaYoneticisi/188939-aylik-tuketim-limitleri1.pdf
-   Botaş yeni liste yayımlayınca "guncel"e o aylar eklenir, "taban" yenilenir. */
+   Konut kademe sınırları resmî (herkese açık) BOTAŞ listeleridir: js/limit-il.js (81 il). Tanımlar › Tüketim limitleri aynı listeyi gösterir. */
 (function () {
   'use strict';
   const GT = window.GT, u = GT.u, T = GT.tarife, BR = GT.birim;
   const { ok, iki, cip, grupHtml, ayYil, D, sakla, sayiHtml, paySayi, tablo, cokCip, degistir, ortakTik, sayfaModeli, yerlestir, iskelet, basYaz, yokKutu, ayHtml, secilenAy, AY3, amacCipleri, isaretCip, isaretle } = T.ic;
 
-  // Ocak → Aralık, Sm3/ay
-  const SINIR = {
-    ilk: '2026-04', son: '2027-10',
-    taban: {
-      Aksaray: [268.33, 288.65, 278.15, 154.28, 92.14, 33.44, 24.97, 21.63, 22.14, 27.98, 95.41, 195.07],
-      Antalya: [221.24, 230.02, 220.43, 124.95, 55.37, 21.61, 16.33, 14.09, 14.93, 16.94, 29.44, 106.89],
-      Aydın: [273.05, 296.22, 268.08, 160.65, 66.24, 20.84, 16.54, 14.54, 15.23, 16.75, 39.29, 165.32],
-      Denizli: [310.77, 307.46, 316.40, 185.61, 93.94, 31.05, 21.21, 18.88, 19.95, 25.48, 79.84, 218.21],
-      Erzincan: [326.06, 328.83, 291.95, 185.29, 106.16, 45.87, 29.52, 25.32, 25.74, 36.21, 114.98, 238.68],
-      Karaman: [275.47, 298.24, 300.65, 178.90, 101.17, 36.72, 22.98, 20.62, 21.35, 29.82, 102.73, 207.43],
-      Konya: [348.34, 381.40, 357.33, 233.08, 124.71, 44.40, 29.23, 26.30, 26.06, 37.15, 125.42, 263.13],
-      Nevşehir: [296.07, 306.37, 313.06, 192.29, 118.95, 42.33, 25.22, 20.86, 22.38, 36.96, 127.68, 233.57],
-      Niğde: [347.66, 342.02, 364.58, 221.13, 128.01, 39.94, 25.73, 22.87, 24.50, 33.37, 128.82, 264.04],
-      Tekirdağ: [253.00, 256.31, 284.32, 179.25, 108.89, 36.14, 25.08, 24.12, 23.24, 35.11, 90.48, 175.26],
-      Yalova: [213.06, 244.86, 228.71, 197.89, 111.14, 31.62, 42.91, 33.72, 25.78, 27.74, 66.73, 145.41],
-    },
-    guncel: {
-      '2026-11': { Aksaray: 265.79, Antalya: 41.86, Aydın: 86.42, Denizli: 128.03, Erzincan: 350.56, Karaman: 264.15, Konya: 301.56, Nevşehir: 297.43, Niğde: 312.17, Tekirdağ: 172.17, Yalova: 156.63 },
-      '2026-12': { Aksaray: 411.69, Antalya: 157.94, Aydın: 206.50, Denizli: 260.93, Erzincan: 509.43, Karaman: 406.18, Konya: 454.56, Nevşehir: 437.94, Niğde: 445.73, Tekirdağ: 294.96, Yalova: 250.86 },
-    },
-  };
+  // Ocak → Aralık, Sm3/ay: 81 ilin listesi js/limit-il.js'te
+  const SINIR = GT.limitIl;
   /** Dağıtım bölgesinin ili: yalnız adı il adı olmayanlar */
   const ILI = { Ereğli: 'Konya', Çorlu: 'Tekirdağ' };
   const ilAdi = (ad) => ILI[ad] || ad;
+  T.konutIli = ilAdi;
   /** Bir ilde bir ayın konut 1. kademe sınırı (Sm3/ay); liste o ayı kapsamıyorsa null */
   T.konutSiniri = function (ad, ay) {
     const il = ilAdi(ad), g = SINIR.guncel[ay];
