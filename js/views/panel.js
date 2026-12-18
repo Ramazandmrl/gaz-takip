@@ -1890,7 +1890,7 @@
     // bütün lokasyonlar tek listede: tedarikçi pasifse lokasyonu da pasif sayılır
     const lokTum = tumL.flatMap((x) => x.lok.map((y) => ({ id: String(y.l.id), ted: x.ad, gs: tedGs.get(x.ad), il: y.l.sirket || IL_YOK, ad: y.l.lokasyon || '', aktif: x.aktif && y.aktif })));
     const ilSira = (a, b) => { const ia = yapi.findIndex((g) => g.sirketler.includes(a)), ib = yapi.findIndex((g) => g.sirketler.includes(b)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || u.karsilastir(a, b); };
-    const ilRenk = (il) => (il === IL_YOK ? '#857b71' : u.sirketRenk(il));
+    const ilRenk = (il) => (il === IL_YOK ? '#7C8AA0' : u.sirketRenk(il));
     const gazRozet = (g) => `<span class="td-gaz ${g}">${GAZ_AD[g]}</span>`;
     const durumRozet = (on) => `<span class="td-durum ${on ? 'aktif' : 'pasif'}">${on ? '● aktif' : '○ pasif'}</span>`;
     const uyar = (s, v) => (y) => (s === 'sirket' ? y.il === v : s === 'lok' ? y.id === v : s === 'ted' ? y.ted === v : y.gs === s);
@@ -2081,7 +2081,7 @@
       // ödeme işaretleme düğmesi ana sayfada yok (kullanıcı istemedi; Ödemeler sayfasında)
       app.baslik(kap, GT.ozet.baslik(), null, [
         yil ? null : { yazi: '📄 Rapor & Sunum', ipucu: 'Yönetici özeti, aylık / yıllık değişim, aylık rapor ve sunum (PDF)', tik: () => app.git('rapor') },
-        yil ? null : { html: `<span class="mini-halka" style="--o:${yz}%"></span>Kapanış %${yz}`, ipucu: `Kapanış takip listesi · ${kp.dolu}/${kp.toplam} adım`, tik: () => app.popupAc('takip') },
+        yil ? null : { html: `${GT.ikon.yuzde(yz)}Kapanış %${yz}`, ipucu: `Kapanış takip listesi · ${kp.dolu}/${kp.toplam} adım`, tik: () => app.popupAc('takip') },
         { duzen: true, yazi: '＋ Yeni ay aç', tik: () => app.yeniAy() },
       ]);
       const cari = veri.length ? veri[veri.length - 1] : app.sonAy();
