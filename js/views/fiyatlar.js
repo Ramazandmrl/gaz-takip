@@ -173,8 +173,8 @@
     ayBagli: true,
     ciz(kap, ay) {
       const app = GT.app, dr = durum();
-      const bas = app.baslik(kap, 'Fiyatlar', `${u.ayAd(ay)} · Botaş fiyatları, LNG/CNG hizmet ve sistem kullanım bedelleri · TÜFE ayrı sayfada`, [GT.kontrol.dugme(ay), ['hizmet', 'bedel', 'skb', 'il'].includes(dr.sekme) ? null : { yazi: '📉 TÜFE →', tik: () => app.git('tufe') }]); // v46: o sekmelerde TÜFE şeridinin kendi düğmesi var
-      const sek = u.el('<div class="sekmeler"><button data-s="botas">Botaş birim fiyatları giriş</button><button data-s="hizmet">LNG/CNG Hizmet fiyatı giriş</button><button data-s="gecmis">Botaş fiyat geçmişi</button><button data-s="bedel">SKB / Hizmet bedelleri</button><button data-s="il">Dağıtım Şirketi Bazlı tüm fiyatlar</button></div>');
+      const bas = app.baslik(kap, 'Fiyatlar', `${u.ayAd(ay)} · Botaş fiyatları, LNG/CNG hizmet ve sistem kullanım bedelleri · TÜFE ayrı sayfada`, [GT.kontrol.dugme(ay), ['hizmet', 'bedel', 'skb', 'il', 'skbtum'].includes(dr.sekme) ? null : { yazi: '📉 TÜFE →', tik: () => app.git('tufe') }]); // v46: o sekmelerde TÜFE şeridinin kendi düğmesi var
+      const sek = u.el('<div class="sekmeler"><button data-s="botas">Botaş birim fiyatları giriş</button><button data-s="hizmet">LNG/CNG Hizmet fiyatı giriş</button><button data-s="gecmis">Botaş fiyat geçmişi</button><button data-s="bedel">SKB / Hizmet bedelleri</button><button data-s="il">Dağıtım Şirketi Bazlı tüm fiyatlar</button><button data-s="skbtum" title="Bütün şirketlerin 2005’ten bugüne sistem kullanım bedelleri, uzun liste; Excel’e hazır">Tüm SKB · Excel</button></div>');
       if (dr.sekme === 'skb') dr.sekme = 'bedel'; // v41'deki adı
       if (!sek.querySelector(`[data-s="${dr.sekme}"]`)) dr.sekme = 'botas';
       sek.querySelector(`[data-s="${dr.sekme}"]`).classList.add('aktif');
@@ -190,9 +190,9 @@
         bs.querySelector('[data-cevir]').onclick = () => { dr.kwh = !dr.kwh; app.ciz(); const b = document.querySelector('#icerik [data-cevir]'); if (b) b.focus({ preventScroll: true }); };
         alan.appendChild(bs);
       }
-      if (dr.sekme === 'bedel' || dr.sekme === 'il') alan.appendChild(GT.endeks.serit(ay)); // v46: bu bedellerde kullanılan TÜFE
+      if (dr.sekme === 'bedel' || dr.sekme === 'il' || dr.sekme === 'skbtum') alan.appendChild(GT.endeks.serit(ay)); // v46: bu bedellerde kullanılan TÜFE
       const girisPaylas = (f) => () => GT.birim.ile(dr.kwh ? 'kwh' : 'sm3', f); // paylaşılan tablo ekrandaki birimdedir
-      const paylas = dr.sekme === 'botas' ? girisPaylas(botasFiyat(alan, ay, dr)) : dr.sekme === 'gecmis' ? GT.tarife.fiyatSayfasi(alan, ay) : dr.sekme === 'bedel' ? GT.tarife.hizmetSayfasi(alan, ay) : dr.sekme === 'il' ? GT.tarife.ilSayfasi(alan, ay) : girisPaylas(hizmet(alan, ay, dr));
+      const paylas = dr.sekme === 'botas' ? girisPaylas(botasFiyat(alan, ay, dr)) : dr.sekme === 'gecmis' ? GT.tarife.fiyatSayfasi(alan, ay) : dr.sekme === 'bedel' ? GT.tarife.hizmetSayfasi(alan, ay) : dr.sekme === 'il' ? GT.tarife.ilSayfasi(alan, ay) : dr.sekme === 'skbtum' ? GT.tarife.skbTumSayfasi(alan, ay) : girisPaylas(hizmet(alan, ay, dr));
       // v42 (kullanıcı istedi): sağ üstte, ekranda görünenin tamamını paylaşan düğme
       if (paylas) bas.querySelector('.araclar').appendChild(GT.paylas.buton(paylas, 'Sayfayı paylaş'));
     },
