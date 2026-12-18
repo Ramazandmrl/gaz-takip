@@ -193,7 +193,7 @@
       const yil = ay.slice(0, 4), aylar = veriA.filter((a) => a.slice(0, 4) === yil && a <= ay);
       const l = aylar.map(ayTutar);
       const top = { sm3: u.sum(l, (x) => x.sm3), botas: u.sum(l, (x) => x.botas), cng: u.sum(l, (x) => x.cng), toplam: u.sum(l, (x) => x.toplam), donem: u.sum(l, (x) => x.botasDonem + x.cngDonem) };
-      const satirlar = [{ tip: 'grup', h: [{ y: `${yil} · ${ay3(aylar[0])}–${ay3(ay)} toplamı`, alt: `${aylar.length} ay` }, { m: top.sm3 }, { t: top.botas }, { t: top.cng }, { t: top.toplam, kalin: true }, { f: top.sm3 ? top.donem / top.sm3 : null, d: 4 }, ''] }];
+      const satirlar = [{ tip: 'grup', h: [{ y: `${yil} · ${ay3(aylar[0] || ay)}–${ay3(ay)} toplamı`, alt: `${aylar.length} ay` }, { m: top.sm3 }, { t: top.botas }, { t: top.cng }, { t: top.toplam, kalin: true }, { f: top.sm3 ? top.donem / top.sm3 : null, d: 4 }, ''] }];
       l.slice().reverse().forEach((x) => { const o = veriA.includes(u.ayKaydir(x.ay, -1)) ? ayTutar(u.ayKaydir(x.ay, -1)) : null; satirlar.push({ tip: x.ay === ay ? 'vurgu' : '', h: [{ y: u.ayAd(x.ay) }, { m: x.sm3 }, { t: x.botas }, { t: x.cng }, { t: x.toplam, kalin: true }, { f: x.maliyet, d: 4 }, o ? { o: [o.toplam, x.toplam] } : ''] }); });
       bolumler.push({ id: 'yil', baslik: 'Yılbaşından bugüne', alt: `${yil} · ödenecek tutarlar KDV dahil · en yeni ay üstte`, kolonlar: [{ ad: 'Ay' }, { ad: 'Alış', b: 'm' }, { ad: 'Botaş', b: 't' }, { ad: 'LNG / CNG', b: 't' }, { ad: 'Ödenecek toplam', b: 't' }, { ad: 'TL/Sm3' }, { ad: 'Önceki aya göre' }], satirlar, ozetTop: top, aylar });
     }
