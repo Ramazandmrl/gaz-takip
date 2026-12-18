@@ -126,10 +126,10 @@
   /** O aya ve sayfaya geç, satırı göster ve ilk giriş kutusuna odaklan */
   function git(it, H) {
     const app = GT.app;
-    if (it.tufeAy) { const t = (app.durum.tufe = app.durum.tufe || {}); t.sekme = 'liste'; t.ayGiz = false; t.kilit = true; t.acik = Object.assign({}, t.acik, { ['tufe|' + it.tufeAy]: true }); } // v45: satırın kilidi açık gelir; boş kayıt eklenmez
-    if (it.filtre) app.durum[it.sayfa] = Object.assign(app.durum[it.sayfa] || {}, it.filtre);
+    // v45: satırın kilidi açık gelir; boş kayıt eklenmez
+    const hedef = it.tufeAy ? { sekme: 'liste', kapali: {}, kilit: true, acik: Object.assign({}, (app.durum.tufe || {}).acik, { ['tufe|' + it.tufeAy]: true }) } : it.filtre || {};
     if (app.ay !== H.ay || app.yil) { app.ay = H.ay; app.yil = null; localStorage.setItem('gt.ay', H.ay); app.ayDoldur(); }
-    if (app.sayfa === it.sayfa) app.ciz(); else app.git(it.sayfa);
+    app.git(it.sayfa, hedef);
     // telefonda pencere sayfayı kapatmasın: küçülür
     if (window.matchMedia && window.matchMedia('(max-width: 820px)').matches && !H.kucuk) { H.kucuk = true; yaz(H); ciz(); }
     if (it.satir) setTimeout(() => vurgula(it.sayfa, it.satir, 0), 80);
