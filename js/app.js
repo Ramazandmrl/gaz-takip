@@ -6,7 +6,7 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 59;
+  GT.SURUM = 60;
 
   const MENU = [
     { ad: 'panel', yazi: 'Ana Sayfa', ik: 'izgara', mobil: true },
@@ -38,7 +38,7 @@
     durum: {}, // sayfa bazlı geçici durum (seçili şirket vb.)
     sayfa: 'panel',
     MENU,
-    kilit: false, // çizilen sayfa kilitli ayda mı
+    kilit: false, // çizilen sayfa girişe kapalı mı (ana kilit ya da kilitli ay)
     acik: new Set(), // bu oturumda yetkiliyle düzenlemeye açılan geçmiş aylar
   });
   // ---- v37 (kullanıcı istedi): telefonda yalnız görüntüleme, tutarlar milyon TL, sade ve okunaklı yazı ----
@@ -101,6 +101,7 @@
     return true;
   };
   app.cikis = async function () {
+    if (!(await app.anaKilitle({ cikis: true }))) return; // v60: oturum kapanınca program da kilitlenir
     localStorage.removeItem('gt.kullanici');
     app.acik.clear();
     kullaniciGoster();
@@ -137,25 +138,45 @@
     b.title = k ? `${k.ad}${k.rol === 'yetkili' ? ' (yetkili)' : ''} · çıkış için tıklayın` : 'Sisteme giriş';
   }
 
+  // ---------------- ana kilit ----------------
+  /** v60 (kullanıcı istedi): sağ üstteki tek kilit bütün sayfalardaki veri girişini kapatır. Program her açılışta kilitli gelir; açılınca
+      pencere kapanana kadar açık kalır (sayfa yenilense de). Ay, TÜFE, Kapanış ve Botaş kilitleri bunun altında kendi işini yapar.
+      Düğme, Çıkış ve girişi durduran kısım js/kilit.js içindedir */
+  const ANA_KILIT = 'gt.anaKilit';
+  app.anaKilitli = () => !app.salt && !GT.store.bosMu() && sessionStorage.getItem(ANA_KILIT) !== '0';
+  app.anaKilitYaz = (kapali) => { if (kapali) sessionStorage.removeItem(ANA_KILIT); else sessionStorage.setItem(ANA_KILIT, '0'); };
+  /** Giriş alanlarının (düğme, kutucuk, açılır liste, yazı kutusu) HTML'ine eklenir. k: bu alan ayrıca kilitli mi (geçmiş ay gibi) */
+  app.girisOz = (k) => (app.anaKilitli() ? ' data-yaz aria-disabled="true"' : k ? ' disabled' : '');
+  /** Hazır öğeyi ana kilide bağlar → öğe */
+  app.girisBagla = (el, k) => { if (app.anaKilitli()) { el.setAttribute('data-yaz', ''); el.setAttribute('aria-disabled', 'true'); } else if (k) el.disabled = true; return el; };
+
   // ---------------- ay kilidi ----------------
   /** Cari ay: verideki en son ay. Ondan önceki aylar kilitlidir (yetkili açabilir). */
   app.sonAy = () => { const a = GT.store.aylar(); return a.length ? a[a.length - 1] : u.buAy(); };
-  app.kilitli = (ay) => !!ay && ay < app.sonAy() && !app.acik.has(ay);
+  app.ayKilitli = (ay) => !!ay && ay < app.sonAy() && !app.acik.has(ay); // yalnız ayın kendi kilidi
+  app.kilitli = (ay) => app.anaKilitli() || app.ayKilitli(ay);
   /** Ödeme / kapanış işaretleri cari ay ile bir önceki ayda serbesttir (ödeme ertesi ay yapılır) */
-  app.durumKilitli = (ay) => !!ay && ay < u.ayKaydir(app.sonAy(), -1) && !app.acik.has(ay);
-  /** v54: TÜFE sayfasında uzun kilit şeridi yok, aynı işi sağ üstteki "Program" kilidi yapar (sayfanın kilitSimge işareti) */
+  app.durumKilitli = (ay) => app.anaKilitli() || (!!ay && ay < u.ayKaydir(app.sonAy(), -1) && !app.acik.has(ay));
+  /** Sayfa altı açıklamaların sonuna: " · program kilitli" / " · bu ay kilitli" */
+  app.kilitEk = (k) => (!k ? '' : app.anaKilitli() ? ' · program kilitli' : ' · bu ay kilitli');
+  /** v54: TÜFE sayfasında uzun kilit şeridi yok; geçmiş ay seçiliyse aynı işi başlıktaki ay adı yazan kilit yapar (sayfanın kilitSimge işareti) */
   const simgeli = () => !!(GT.sayfalar[app.sayfa] || {}).kilitSimge;
+  /** Ayın kilidi nerede: "… düğmesine tıklayıp" cümlesi için */
+  app.ayKilitYeri = (ay) => (simgeli() ? `sayfa başlığındaki "${u.ayKisa(ay)}" kilidine` : 'üstteki "🔒 Kilitli" düğmesine');
+  app.kilitMesaji = (ay) => `🔒 ${ay ? u.ayAd(ay) : 'Bu ay'} kilitli. Değiştirmek için ${app.ayKilitYeri(ay || app.ay)} tıklayıp ayı açın.`;
   app.kilitKontrol = function (ay, durum) {
+    if (!app.anaKontrol()) return false;
     const k = durum ? app.durumKilitli(ay) : app.kilitli(ay);
-    if (k) u.toast(`🔒 ${u.ayAd(ay)} kilitli. Değiştirmek için ${simgeli() ? 'sağ üstteki "Program" kilidine' : 'üstteki "🔒 Kilitli" düğmesine'} tıklayıp ayı açın.`, 'uyari');
+    if (k) u.toast(app.kilitMesaji(ay), 'uyari');
     return !k;
   };
   app.kilitAc = async function (ay) {
+    if (!app.anaKontrol(`${u.ayAd(ay)} ayını açmak için önce`)) return false;
     if (!(await app.yetkiIste(`${u.ayAd(ay)} düzenlemeye açılsın mı`))) return false;
     app.acik.add(ay);
     GT.emit('ayAcildi', ay); // v38: Botaş kapanmış ayın hâlini son kaydedilen olarak saklar
     GT.store.kayitNotu(GT.store.donemYolu(ay), `🔓 Düzenlemeye açıldı`);
-    u.toast(`${u.ayAd(ay)} düzenlemeye açıldı (🔓 Açık). İşiniz bitince ${simgeli() ? 'sağ üstteki "Program" kilidine' : '"🔓 Açık" düğmesine'} tıklayıp tekrar kilitleyin.`, 'ok');
+    u.toast(`${u.ayAd(ay)} düzenlemeye açıldı (🔓 Açık). İşiniz bitince ${simgeli() ? `"${u.ayKisa(ay)}" kilidine` : '"🔓 Açık" düğmesine'} tıklayıp tekrar kilitleyin.`, 'ok');
     app.ciz();
     return true;
   };
@@ -163,6 +184,7 @@
   /** store.degisti tarafından çağrılır: izinsiz değişiklikte açıklama döner */
   app.kilitIhlali = function (path, farklar) {
     if (!farklar.length) return null;
+    if (app.anaKilitli() && !(path === GT.store.ANA && farklar.every((f) => f.yol[0] === 'sunumlar'))) return 'Program kilitli'; // kayıtlı sunumlar veri girişi değildir
     const m = path.match(/^veri\/donem\/(.+)\.json$/);
     if (m) {
       const ay = m[1];
@@ -192,7 +214,7 @@
   function kilitSeridi(kap) {
     const ay = app.ay;
     const s = GT.sayfalar[app.sayfa];
-    if (!s || !s.ayBagli || s.kilitSimge || !ay || ay >= app.sonAy()) return;
+    if (!s || !s.ayBagli || s.kilitSimge || !ay || ay >= app.sonAy() || app.anaKilitli()) return; // ana kilit kapalıyken tek kilit sağ üsttekidir
     if (app.acik.has(ay)) {
       const d = u.el(`<div class="kilit-serit acik"><span class="ik">🔓</span><div><b>${u.ayAd(ay)} düzenlemeye açık</b><span>Cari ay ${u.ayAd(app.sonAy())}. Yaptığınız değişiklikler kim/ne zaman bilgisiyle kaydedilir; geri almak için ↶ düğmesi.</span></div><div class="kilit-dugmeler"><button class="btn kilit-dugme acik" aria-pressed="false" title="Ay düzenlemeye açık. Tekrar kilitlemek için tıklayın"><span aria-hidden="true">🔓</span> Açık</button></div></div>`);
       d.querySelector('.kilit-dugme').onclick = () => app.kilitle(ay);
@@ -368,8 +390,11 @@
     document.addEventListener('click', (e) => {
       const l = e.target.closest('a[href^="#/"]');
       if (!l) return;
-      const m = MENU.find((x) => '#/' + x.ad === l.getAttribute('href'));
-      if (m && m.popup) { e.preventDefault(); popupAc(m.ad); }
+      const h = l.getAttribute('href'), m = MENU.find((x) => '#/' + x.ad === h);
+      if (m && m.popup) { e.preventDefault(); popupAc(m.ad); return; }
+      if (!app.tekPencere || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      if (location.hash !== h) adresYaz(h);
     });
     u.$('#digerMenu').onclick = () => {
       const s = u.el(`<div class="menu-sayfa"><div class="ic">${MENU.filter((x) => !x.mobil && x.grup !== 'alt').map((m) => `<a href="#/${m.ad}">${ik(m.ik)}${u.esc(m.kisa || m.yazi)}</a>`).join('')}<div class="yan-alt" role="group" aria-label="Görünüm ve ayarlar">${altUc()}</div></div></div>`);
@@ -397,12 +422,12 @@
   // ---------------- çizim ----------------
   app.ciz = function () {
     const kap = u.$('#icerik');
-    if (GT.store.bosMu() && app.sayfa !== 'ayarlar') { karsilama(kap); return; }
+    if (GT.store.bosMu() && app.sayfa !== 'ayarlar') { karsilama(kap); app.kilitGoster(); return; }
     const s = GT.sayfalar[app.sayfa] || GT.sayfalar.panel;
     menuIsaretle();
     const m = MENU.find((x) => x.ad === app.sayfa);
     document.title = (m ? m.yazi + ' · ' : '') + 'Gaz Takip Programı';
-    app.kilit = !!(s.ayBagli && app.kilitli(app.ay));
+    app.kilit = app.anaKilitli() || !!(s.ayBagli && app.ayKilitli(app.ay));
     const kaydir = window.scrollY;
     try {
       kap.innerHTML = '';
@@ -420,6 +445,7 @@
     app._ayniSayfa = app.sayfa;
     geriGoster();
     gezGoster();
+    app.kilitGoster();
     GT.gorunum.goster();
   };
   /** Sayfa başlığı + araç çubuğu (+ kilitli ay şeridi). Araç tanımında kilit:true olan düğme kilitli ayda pasif olur. */
@@ -434,7 +460,8 @@
       btn.className = 'btn ' + (b.tip || '');
       btn.innerHTML = b.html || u.esc(b.yazi);
       if (b.ipucu) btn.title = b.ipucu;
-      if (b.kilit && app.kilit) { btn.disabled = true; btn.title = 'Kilitli ay: önce üstteki "🔒 Kilitli" düğmesine tıklayıp ayı açın'; }
+      if ((b.kilit || b.duzen) && app.anaKilitli()) app.girisBagla(btn);
+      else if (b.kilit && app.kilit) { btn.disabled = true; btn.title = 'Kilitli ay: önce üstteki "🔒 Kilitli" düğmesine tıklayıp ayı açın'; }
       btn.onclick = b.tik;
       a.appendChild(btn);
     });
@@ -449,8 +476,12 @@
       if (app.sayfa === sayfa) { Object.assign(GT.gorunum.durum(sayfa), hedef); if (once) once(); app.ciz(); return; }
       app._hedef = { sayfa, hedef, once };
     }
-    location.hash = '#/' + sayfa;
+    adresYaz('#/' + sayfa);
   };
+  /** v60: masaüstü penceresinde (Edge uygulama penceresi) gezilen sayfalar tarayıcı geçmişine eklenmez: pencere, geçmişi birikmişse
+      "Çıkış" ile kapanmıyor. Önceki sayfa düğmesi programın kendi listesini kullanır. Telefonda ve tarayıcı sekmesinde geçmiş eskisi gibi tutulur */
+  app.tekPencere = !app.telefon && !!window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+  function adresYaz(h) { if (app.tekPencere) location.replace(h); else location.hash = h; }
   // v41 (kullanıcı istedi): üst çubukta "Önceki sayfa" ve "Ana sayfa". Gezilen sayfalar burada tutulur: tarayıcının geri düğmesi
   // olmayan yerde (masaüstü penceresi, telefonun ana ekranı, başka programın içi) de çalışır
   const gezilen = [];
@@ -510,12 +541,14 @@
   function geriGoster() {
     const g = u.$('#geriAl'), i = u.$('#ileriAl');
     if (!g) return;
-    g.disabled = !GT.store.geriSayisi();
-    i.disabled = !GT.store.ileriSayisi();
-    g.title = g.disabled ? 'Geri alınacak işlem yok' : 'Geri al (Ctrl+Z): ' + GT.store.geriAd();
-    i.title = i.disabled ? 'Yinelenecek işlem yok' : 'Yinele (Ctrl+Y): ' + GT.store.ileriAd();
+    const kl = app.anaKilitli();
+    g.disabled = kl || !GT.store.geriSayisi();
+    i.disabled = kl || !GT.store.ileriSayisi();
+    g.title = kl ? 'Program kilitliyken geri alınmaz' : g.disabled ? 'Geri alınacak işlem yok' : 'Geri al (Ctrl+Z): ' + GT.store.geriAd();
+    i.title = kl ? 'Program kilitliyken yinelenmez' : i.disabled ? 'Yinelenecek işlem yok' : 'Yinele (Ctrl+Y): ' + GT.store.ileriAd();
   }
   app.geriAl = function () {
+    if (!app.anaKontrol()) return;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     const ad = GT.store.geriAl();
     if (!ad) { u.toast('Geri alınacak işlem yok'); return; }
@@ -523,6 +556,7 @@
     app.ciz();
   };
   app.ileriAl = function () {
+    if (!app.anaKontrol()) return;
     const ad = GT.store.ileriAl();
     if (!ad) { u.toast('Yinelenecek işlem yok'); return; }
     u.toast('↷ Yinelendi: ' + ad, 'ok');
@@ -591,6 +625,7 @@
 
   // ---------------- yeni ay ----------------
   app.yeniAy = async function () {
+    if (!app.anaKontrol('Yeni ay açmak için')) return;
     const liste = GT.store.aylar();
     const son = liste.length ? liste[liste.length - 1] : u.ayKaydir(u.buAy(), -1);
     const onerilen = u.ayKaydir(son, 1);
@@ -685,12 +720,14 @@
     };
     kap.querySelector('[data-s=bos]').onclick = async () => {
       await GT.store.dosyaYaz(GT.store.ANA, GT.store.bosAna(), { dirty: true });
+      app.anaKilitYaz(false); // boş program girişe açık başlar
       GT.store.anaDegisti();
       app.ay = u.buAy(); app.ayDoldur(); app.ciz();
     };
   }
   /** Yedek / başlangıç verisi dosyası seçip yükler */
   app.yedekYukle = async function (mod) {
+    if (!app.anaKontrol()) return false;
     const [f] = await u.dosyaSec('.json,application/json');
     if (!f) return false;
     let yedek;
@@ -732,6 +769,7 @@
   app.excelVerisi = baslangicGetir;
   /** Depo boşsa Excel'den aktarılmış veriyi yükler. Yüklediyse true. */
   app.baslangicYukle = async function (sor) {
+    if (sor && !app.anaKontrol()) return false;
     const veri = await baslangicGetir();
     if (!veri || !veri.dosyalar) return false;
     const say = Object.keys(veri.dosyalar).length;
@@ -761,12 +799,12 @@
     else if (durum === 'tamam' && kirli) durum = 'bekliyor';
     const son = sonSenkronYazi(), sonEk = son ? ` · son ${son}` : '';
     const html = {
-      yerel: '<b>Senkron kapalı</b> · veriler yalnız bu cihazda',
-      bekliyor: kirli ? `<b>Senkron</b> · ${kirli} değişiklik kaydedilecek` : '<b>Senkron</b> başlıyor…',
+      yerel: '<b>Senkron kapalı</b><span class="ek"> · veriler yalnız bu cihazda</span>',
+      bekliyor: kirli ? `<b>Senkron</b><span class="ek"> · ${kirli} değişiklik kaydedilecek</span>` : '<b>Senkron</b><span class="ek"> başlıyor…</span>',
       calisiyor: '<b>Senkronize ediliyor…</b>',
-      tamam: `<b>Senkronize</b>${sonEk}`,
-      hata: '<b>Senkron hatası</b> · tekrar denemek için tıklayın',
-      cevrimdisi: `<b>Çevrimdışı</b> · değişiklikler bu cihazda${sonEk}`,
+      tamam: `<b>Senkronize</b><span class="ek">${sonEk}</span>`,
+      hata: '<b>Senkron hatası</b><span class="ek"> · tekrar denemek için tıklayın</span>',
+      cevrimdisi: `<b>Çevrimdışı</b><span class="ek"> · değişiklikler bu cihazda${sonEk}</span>`,
     }[durum] || u.esc(durum);
     const ipucu = (bagli ? 'GitHub senkron: ' : '') + (s.mesaj || (bagli ? '' : 'GitHub yedekleme kurulmadı. Kurmak için tıklayın.'));
     for (const b of [u.$('#senkron'), u.$('#senkronSerit')]) {
@@ -851,6 +889,7 @@
     kullaniciGoster();
     if (!GT.store.bosMu() && app.kullanicilar().length && !app.kullanici()) await app.girisEkrani(true);
     kullaniciGoster();
+    if (app.anaKilitli()) app.altKilitler(); // pencere X ile kapandıysa açık kalan düzen kilitleri de kapanır
     rota();
     if (GT.hatirlat) GT.hatirlat.ciz();
     if (GT.gh.ayarli() && !qrKuruldu) GT.sync.calistir(true);
