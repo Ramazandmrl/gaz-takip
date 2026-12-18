@@ -210,6 +210,7 @@
     if (document.visibilityState === 'visible' && gh.ayarli() && Date.now() - sync.son > 30000) sync.calistir(true);
   });
   window.addEventListener('beforeunload', (e) => {
+    if (GT.app && GT.app.kapaniyor) return; // v60: "Çıkış" gönderilmeyi bekledi ya da kullanıcı beklemeden çıktı
     if (gh.ayarli() && GT.store.kirliSayisi() > 0 && navigator.onLine) { e.preventDefault(); e.returnValue = ''; }
   });
 })();
