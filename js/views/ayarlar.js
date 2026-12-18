@@ -18,7 +18,7 @@
       <div class="uyari-kutu ${GT.gh.ayarli() ? (s.durum === 'hata' ? 'kirmizi' : 'mavi') : ''}">
         ${GT.gh.ayarli() ? `Bağlı depo: <b>${u.esc(a.owner)}/${u.esc(a.repo)}</b> (${u.esc(a.branch || 'main')}) · Durum: <b>${u.esc(s.mesaj || s.durum)}</b>${kirli ? ` · <b>${kirli}</b> dosya gönderilmeyi bekliyor` : ''}`
         : 'GitHub bağlantısı yok. Veriler yalnızca bu cihazda (tarayıcı deposunda) duruyor. Telefondan erişmek ve otomatik yedek almak için kurun.'}</div>
-      <div class="form">
+      <div class="form"${GT.app.girisOz()}>
         <label>GitHub kullanıcı / kuruluş adı<input type="text" name="owner" value="${u.esc(a.owner || '')}" autocomplete="off" placeholder="kullanici-adi"></label>
         <label>Veri deposu (özel / private)<input type="text" name="repo" value="${u.esc(a.repo || '')}" autocomplete="off" placeholder="gaz-takip-veri"></label>
         <label>Dal<input type="text" name="branch" value="${u.esc(a.branch || 'main')}" autocomplete="off"></label>
@@ -26,9 +26,9 @@
         <label>Bu cihazın adı (commit mesajında görünür)<input type="text" name="cihaz" value="${u.esc(localStorage.getItem('gt.cihaz') || GT.gh.cihaz())}"></label>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
-        <button class="btn ana kaydet">💾 Kaydet ve bağlan</button>
+        <button class="btn ana kaydet"${GT.app.girisOz()}>💾 Kaydet ve bağlan</button>
         <button class="btn senk" ${GT.gh.ayarli() ? '' : 'disabled'}>⟳ Şimdi senkronize et</button>
-        <button class="btn kaldir" ${GT.gh.ayarli() ? '' : 'disabled'}>Bağlantıyı kaldır</button>
+        <button class="btn kaldir" ${GT.gh.ayarli() ? GT.app.girisOz() : 'disabled'}>Bağlantıyı kaldır</button>
         <button class="btn telefon" ${GT.gh.ayarli() ? '' : 'disabled'} title="Bu bağlantıyı telefona QR kodla aktarın: token yazmak gerekmez">📱 Telefona bağla (QR)</button>
       </div>
       <details style="margin-top:14px"><summary><b>Kurulum adımları</b></summary><ol class="kucuk" style="line-height:1.7">
@@ -69,9 +69,9 @@
       <p class="soluk">Tüm tanımlar ve aylar tek bir JSON dosyasına yedeklenir. Başlangıç verisi (Excel'den aktarılan <i>baslangic-verisi.json</i>) da buradan yüklenir.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn ana indir">⬇ Tam yedek indir</button>
-        <button class="btn birlestir">⬆ Yedekten ekle / güncelle</button>
-        <button class="btn degistir">⬆ Yedekten tümüyle geri yükle</button>
-        <button class="btn tehlike excel">📊 Excel verisini yeniden yükle</button>
+        <button class="btn birlestir"${GT.app.girisOz()}>⬆ Yedekten ekle / güncelle</button>
+        <button class="btn degistir"${GT.app.girisOz()}>⬆ Yedekten tümüyle geri yükle</button>
+        <button class="btn tehlike excel"${GT.app.girisOz()}>📊 Excel verisini yeniden yükle</button>
       </div></div>`);
     k.querySelector('.excel').onclick = async () => {
       try { if (await GT.app.baslangicYukle(true)) GT.app.ciz(); } catch (e) { u.bilgi(e.message, 'Yüklenemedi'); }
@@ -100,10 +100,10 @@
         const liste = await GT.gh.commitler(path || 'veri', 1);
         if (!liste.length) { alan.innerHTML = '<p class="soluk">Kayıt yok.</p>'; return; }
         alan.innerHTML = '<ul class="liste">' + liste.map((c) => `<li><div><b>${u.esc(c.commit.message.split('\n')[0])}</b><div class="kucuk soluk">${u.tarih(c.commit.author.date)} ${u.saat(new Date(c.commit.author.date))} · ${u.esc(c.sha.slice(0, 7))}</div></div>
-          <div class="sag-blok">${path ? `<button class="btn kucuk" data-sha="${c.sha}">Bu sürüme dön</button>` : ''}</div></li>`).join('') + '</ul>';
+          <div class="sag-blok">${path ? `<button class="btn kucuk" data-sha="${c.sha}"${GT.app.girisOz()}>Bu sürüme dön</button>` : ''}</div></li>`).join('') + '</ul>';
         alan.querySelectorAll('[data-sha]').forEach((b) => {
           b.onclick = async () => {
-            if (!(await u.onay(`${dosyaAdi(path)} verisi ${b.closest('li').querySelector('.kucuk').textContent.split('·')[0].trim()} tarihli sürüme döndürülecek. Mevcut hâli geçmişte kalır. Devam?`, { evet: 'Geri yükle' }))) return;
+            if (!GT.app.anaKontrol() || !(await u.onay(`${dosyaAdi(path)} verisi ${b.closest('li').querySelector('.kucuk').textContent.split('·')[0].trim()} tarihli sürüme döndürülecek. Mevcut hâli geçmişte kalır. Devam?`, { evet: 'Geri yükle' }))) return;
             try {
               const data = await GT.gh.dosyaSurumu(path, b.dataset.sha);
               const m = GT.S.meta[path];
@@ -161,7 +161,7 @@
       }
       const aylar = new Set(satirlar.map((x) => x.ay || 'Tanımlar'));
       sonuc.innerHTML = `<div class="uyari-kutu kirmizi"><b>${satirlar.length}</b> alan referanstan (${u.esc(ref.ad)}) farklı · ${aylar.size} dosya: ${Array.from(aylar).map((a) => (a === 'Tanımlar' ? a : u.ayAd(a))).join(', ')}. Bilerek yapılmış değişiklikleri işaretlemeyin.</div>
-        <div class="cizgi-ara"><label><input type="checkbox" class="hepsi"> Tümünü seç</label><button class="btn tehlike geri" disabled>↺ Seçilenleri referans değerine döndür</button></div>
+        <div class="cizgi-ara"><label><input type="checkbox" class="hepsi"> Tümünü seç</label><button class="btn tehlike geri" disabled${GT.app.girisOz()}>↺ Seçilenleri referans değerine döndür</button></div>
         ${GT.grid.sar(`<table class="grid ro"><thead><tr><th></th><th>Dosya</th><th>Alan</th><th class="sag">Referans</th><th class="sag">Şimdiki</th><th class="sag">Fark</th></tr></thead><tbody>${satirlar.map((x, i) => `<tr><td><input type="checkbox" data-i="${i}"></td><td>${x.ay ? u.ayAd(x.ay) : 'Tanımlar'}</td><td>${u.esc(x.etiket)}</td><td class="sag">${u.esc(x.e)}</td><td class="sag"><b>${u.esc(x.n)}</b></td><td class="sag ${x.fark < 0 ? 'neg' : ''}"${x.fark !== null ? ` data-v="${x.fark}"` : ''}>${x.fark === null ? '' : u.fmt(x.fark, 2)}</td></tr>`).join('')}</tbody></table>`, 'uzun')}`;
       const geri = sonuc.querySelector('.geri');
       const secililer = () => u.$$('input[data-i]:checked', sonuc).map((c) => satirlar[+c.dataset.i]);
@@ -171,7 +171,7 @@
       });
       geri.onclick = async () => {
         const s = secililer();
-        if (!s.length || !(await app.yetkiIste(`${s.length} alan referans değerine döndürülsün mü`))) return;
+        if (!s.length || !app.anaKontrol() || !(await app.yetkiIste(`${s.length} alan referans değerine döndürülsün mü`))) return;
         const degisen = new Set();
         GT.store.serbestIslem(() => {
           for (const x of s) { const kok = GT.store.veriAl(x.p); if (GT.fark.yaz(kok, x.f.yol, x.f.e)) degisen.add(x.p); }
@@ -219,7 +219,7 @@
     const k = u.el(`<div class="kart"><h3>📱 Bu cihaz</h3>
       <p>${dosyalar.length} veri dosyası · yaklaşık ${u.fmt0(boyut)} KB · ${GT.store.kirliSayisi()} dosya gönderilmeyi bekliyor.</p>
       <p class="soluk kucuk">Telefona kurmak için: yukarıdaki <b>📱 Telefona bağla (QR)</b> kodunu telefonun kamerasıyla okutun → program açılıp bağlanınca <b>📲 Ana ekrana ekle</b> adımlarını izleyin. Masaüstünde "Gaz Takip Programı" kısayolu ile açılır.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${GT.kurulum.oner() ? '<button class="btn ana anaekran">📲 Ana ekrana ekle</button>' : ''}<button class="btn tehlike sil">Bu cihazdaki verileri sil</button></div></div>`);
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${GT.kurulum.oner() ? '<button class="btn ana anaekran">📲 Ana ekrana ekle</button>' : ''}<button class="btn tehlike sil"${GT.app.girisOz()}>Bu cihazdaki verileri sil</button></div></div>`);
     // v37 (kullanıcı istedi): telefonda yalnız görüntüleme; gerekirse bu cihazda girişe izin verilebilir
     if (GT.app.telefon) {
       const tk = u.el(`<div class="tel-ayar"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" ${GT.app.salt ? '' : 'checked'}>
@@ -233,6 +233,7 @@
     const ae = k.querySelector('.anaekran');
     if (ae) ae.onclick = () => GT.kurulum.rehber();
     k.querySelector('.sil').onclick = async () => {
+      if (!GT.app.anaKontrol()) return;
       const kirli = GT.store.kirliSayisi();
       if (!(await u.onay(`Bu cihazdaki tüm veriler silinecek.${kirli ? `\nDİKKAT: ${kirli} dosya henüz GitHub'a gönderilmedi ve kaybolacak!` : '\nGitHub\'daki veriler etkilenmez.'}`, { baslik: 'Verileri sil', evet: 'Sil', tehlike: true }))) return;
       await GT.store.hepsiniSil();
