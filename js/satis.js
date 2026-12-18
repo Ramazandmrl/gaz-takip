@@ -1,7 +1,8 @@
 /* Gaz Takip Programı - Botaş satışları: veri (v49, kullanıcı istedi)
    Kaynak: "TAHAKKUK RAPORLARI" klasöründeki aylık SAP tahakkuk raporları (şirket kodu başına bir Excel, 2017'den bugüne).
    Yalova (7200) ve Çorlu (7100) ayrı düzende: fatura listesi (bütün kırılımlar) ya da yalnız Sm3 yazan aylık özet; 2024'ten bugüne.
-   Tahakkuk raporu olmayan eski aylar (2004 – Nisan 2017) yıl sonu gaz icmallerinden, yalnız Sm3; yeni yılların düzenine çevrilmiş (v50).
+   Tahakkuk raporu olmayan eski aylar (2004 – Nisan 2017) yıl sonu gaz icmallerinden, yeni yılların düzenine çevrilmiş (v50);
+   tutarları (yalnız şirket toplamı) o ayın fatura listelerinden, bulunabilen aylarda (v51, veri/_kaynak-satis/eski-tutar.json).
    Boş tarife tipi ve hesap sınıfı Konut, boş ana hesap 1. kademe (kullanıcı kuralı; veri/_kaynak-satis/uret.js, KURAL).
    Raporları veri/_kaynak-satis/guncelle.js okur, toplamları veri/satis.js dosyasına yazar. Dosya yalnız bu bilgisayardadır:
    içinde 2. Kademe ve Taşıma abonelerinin adı olduğu için senkrona (GitHub, telefon) ve kod deposuna girmez.
@@ -11,7 +12,8 @@
      ay: { '2026-11': { '2000': { s: [satır, Sm3, Tutar, SKB Tutar], km|ah|sah|hs|tt: [no, satır, Sm3, Tutar, SKB, …],
            gun: [[gün, satır, Sm3, Tutar, SKB, [tarife no, Sm3, …]]], det: [tarife, kişi, hs, km, Sm3, Tutar, SKB, …],
            f: rapor dosyası, t: kaydedilme, yarim: ay sonuna gitmeyen raporda son belge tarihi,
-           oz: 1 → kaynak yalnız Sm3 veriyor (TL, hesap, sınıf, gün, abone yok), sh: 1 → SKB payı tarifeden hesaplandı, ic: 1 → gaz icmalinden (oz ile birlikte) } } } } */
+           oz: 1 → kaynak yalnız Sm3 veriyor (TL, hesap, sınıf, gün, abone yok), sh: 1 → SKB payı tarifeden hesaplandı, ic: 1 → gaz icmalinden (oz ile birlikte),
+           ft: 1 → eski ayın TL'si o ayın fatura listelerinden, yalnız s'de (v51) } } } } */
 (function () {
   'use strict';
   const GT = window.GT, u = GT.u;
@@ -147,17 +149,17 @@
   const hepsi = (donem, kodlar, alan) => { let n = 0; for (const a of X.aylar(donem)) for (const k of kodlar) { const d = veri.ay[a][k]; if (!d) continue; if (!d[alan]) return false; n++; } return n > 0; };
   X.yalnizSm3 = (donem, kodlar) => hepsi(donem, kodlar, 'oz');
   /** Dönemde raporu olmayan, ay sonuna gitmeyen, Taşıma Sm3'ü eksik yazılmış, yalnız Sm3 veren ve SKB'si hesaplanan aylar:
-      { yok: [[ay, [kod…]]], yarim: [[ay, gün, [kod…]]], tas: [[ay, sözleşme sayısı, [kod…]]], oz: [[ay, [kod…]]], sh: [[ay, [kod…]]], ic: [[ay, [kod…]]] (eski icmalden) } */
+      { yok: [[ay, [kod…]]], yarim: [[ay, gün, [kod…]]], tas: [[ay, sözleşme sayısı, [kod…]]], oz: [[ay, [kod…]]], sh: [[ay, [kod…]]], ic: [[ay, [kod…]]] (eski icmalden), ft: [[ay, [kod…]]] (eski ayın TL'si fatura listesinden) } */
   X.eksikler = (donem, kodlar) => {
-    const yok = [], yarim = [], tas = [], oz = [], sh = [], ic = [];
+    const yok = [], yarim = [], tas = [], oz = [], sh = [], ic = [], ft = [];
     for (const a of X.aylar(donem)) {
       const e = kodlar.filter((k) => !veri.ay[a][k] && !(X.ilkAy(k) > a)); if (e.length) yok.push([a, e]);
-      for (const [ad, l] of [['oz', oz], ['sh', sh], ['ic', ic]]) { const q = kodlar.filter((k) => veri.ay[a][k] && veri.ay[a][k][ad] && !(ad === 'oz' && veri.ay[a][k].ic)); if (q.length) l.push([a, q]); }
+      for (const [ad, l] of [['oz', oz], ['sh', sh], ['ic', ic], ['ft', ft]]) { const q = kodlar.filter((k) => veri.ay[a][k] && veri.ay[a][k][ad] && !(ad === 'oz' && veri.ay[a][k].ic)); if (q.length) l.push([a, q]); }
       const y = kodlar.filter((k) => veri.ay[a][k] && veri.ay[a][k].yarim);
       if (y.length) yarim.push([a, y.map((k) => veri.ay[a][k].yarim).sort().pop(), y]);
       const t = kodlar.filter((k) => veri.ay[a][k] && veri.ay[a][k].te);
       if (t.length) tas.push([a, t.reduce((s, k) => s + veri.ay[a][k].te[0], 0), t]);
     }
-    return { yok, yarim, tas, oz, sh, ic };
+    return { yok, yarim, tas, oz, sh, ic, ft };
   };
 })();
