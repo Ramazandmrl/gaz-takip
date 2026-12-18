@@ -28,7 +28,7 @@
   K.kayitli = () => !!(GT.S.ana && Array.isArray(GT.S.ana.karMerkezleri));
   K.liste = () => (K.kayitli() ? GT.S.ana.karMerkezleri : liste || []);
   K.okundu = () => okundu;
-  /** Satış verisinin eşleştirme bilgisi: { eskiAd, ilk, merkez, kural, hesap } (veri/_kaynak-satis/uret.js yazar); telefonda null */
+  /** Satış verisinin eşleştirme bilgisi: { eskiAd, ilk, merkez, kural, eskiTl, hesap } (veri/_kaynak-satis/uret.js yazar); telefonda null */
   K.eslesme = () => (ek && ek.kural ? ek : null);
   /** Tanımlar sayfası ilk değişiklikte çağırır: liste tanımların içine alınır */
   K.sakla = (l) => { if (!K.kayitli()) GT.S.ana.karMerkezleri = l; sozluk = null; GT.store.anaDegisti(); };
