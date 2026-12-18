@@ -15,7 +15,7 @@
     const bos = Math.abs(tutar) < 0.005;
     return `<td class="sag ${dr && dr.odendi ? 'odendi' : ''}" data-v="${tutar}"><label class="odeme-isaret">
       <span>${u.tl(tutar)}${dr && dr.odendi ? `<span class="tarih">✔ ${u.tarih(dr.tarih)}</span>` : ''}</span>
-      ${bos ? '<span style="width:17px"></span>' : `<input type="checkbox" data-k="${u.esc(anahtar)}" ${dr && dr.odendi ? 'checked' : ''} ${kilit ? 'disabled title="Kilitli ay"' : ''}>`}</label></td>`;
+      ${bos ? '<span style="width:17px"></span>' : `<input type="checkbox" data-k="${u.esc(anahtar)}" ${dr && dr.odendi ? 'checked' : ''} ${GT.app.anaKilitli() ? GT.app.girisOz() : kilit ? 'disabled title="Kilitli ay"' : ''}>`}</label></td>`;
   }
 
   function botasTablo(ay, kilit) {
@@ -537,7 +537,7 @@
       }
       const duzen = u.el('<div class="ana-duzen od-ana"><div class="ana-sol"></div></div>'), sol = duzen.firstChild;
       const kok = u.el('<div class="od-duzen"></div>');
-      const bas = u.el(`<header class="bolum-bas od-bas"><h2>Ödeme kutuları</h2><span class="alt">${GT.app.salt ? '✔ = ödendi' : `kutucuk = ödendi${kilit ? ' · bu ay kilitli' : ''}`} · şirket / tedarikçi adına tıklayınca yalnız onun ayrıntısı</span></header>`);
+      const bas = u.el(`<header class="bolum-bas od-bas"><h2>Ödeme kutuları</h2><span class="alt">${GT.app.salt ? '✔ = ödendi' : `kutucuk = ödendi${app.kilitEk(kilit)}`} · şirket / tedarikçi adına tıklayınca yalnız onun ayrıntısı</span></header>`);
       bas.appendChild(KD.duzenAraci(ODEME_SAYFA, { kilit: true, kok }));
       kok.appendChild(bas);
       const sira = u.el('<div class="od-sira"></div>');
