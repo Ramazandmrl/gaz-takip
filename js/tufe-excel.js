@@ -1,6 +1,7 @@
 /* TÜFE ve Yİ-ÜFE · Excel şablonu ve Excel'den yükleme (v47, kullanıcı istedi: "excelden yükle olsun, tüm datayı değiştirebilelim, yanında şablon olsun").
    Şablon dolu gelir: bütün aylar, en yeni üstte. Yüklenen dosya önce yalnız okunur ve programdaki değerlerle karşılaştırılır; ne değişeceği
-   gösterilir, "Uygula" denmeden hiçbir şey yazılmaz. Boş hücre = değişiklik yok (hiçbir ay silinmez). Hepsi tek adımda kaydedilir (↶ ile geri alınır). */
+   gösterilir, "Uygula" denmeden hiçbir şey yazılmaz. Boş hücre = değişiklik yok (hiçbir ay silinmez). Hepsi tek adımda kaydedilir (↶ ile geri alınır).
+   v54: Excel'e aktar (X.aktar): bütün aylar ve yıllar sade liste olarak. Aktarılan dosya da geri yüklenebilir (yıl ile ay ayrı sütunda okunur). */
 (function () {
   'use strict';
   const GT = window.GT, u = GT.u, E = GT.endeks, X = (E.excel = {});
@@ -31,6 +32,34 @@
   };
   X.indir = function () { GT.xlsx.indir(DOSYA, X.sablon()); u.toast(`📄 ${DOSYA} indirildi. Doldurup "Excel'den yükle" ile geri alın.`, 'ok'); };
 
+  // ---------------- Excel'e aktar (v54) ----------------
+  const AKTAR = () => `tufe-yiufe-${E.son.slice(0, 4) > '2000' ? `1994-${E.sonAy('tufe').slice(0, 4)}` : 'liste'}.xlsx`;
+  /** Bütün TÜFE ve Yİ-ÜFE: sade liste (yıl, ay, sonra rakamlar), en yeni üstte. Oranlar gerçek yüzde, endeksler gerçek sayıdır; formülle ya da
+      özet tabloyla kullanılabilir. 1994=100 endeksi ayrı sütundadır, baz yılları birbirine karışmaz */
+  X.aktarSayfalar = function () {
+    const R1 = ['#8f0417', '#ffe8eb'], R2 = ['#0d3e7c', '#eaf6ff'], K0 = ['#3a342d', '#f4efe4'], CZ = '#d9d2c3';
+    const bas = (ad, r, h = 'right') => ({ v: ad, st: { k: 1, r: '#ffffff', z: r[0], h, c: CZ, s: 1 } });
+    const sayi = (v, b, r) => (ok(v) ? { v, st: { b, h: 'right', c: CZ, z: r, r: '#1a1714' } } : { v: '', st: { c: CZ, z: r } });
+    const or = (v, r) => sayi(ok(v) ? u.yuvarla(v, 4) : null, '0.00%', r), en = (v, r) => sayi(ok(v) ? u.yuvarla(v, 2) : null, '#,##0.00', r), yil = (y) => ({ v: +y, st: { b: '0', h: 'left', c: CZ, k: 1 } }), yazi = (t) => ({ v: t, st: { c: CZ, h: 'left' } });
+    const bek = new Set(E.bekleyen()), sonK = E.sonGirilen() || '', yok = (a) => (a > sonK || bek.has(a)) && !E.hazir(a); // açıklanmamış ya da okunmamış ay
+    const T = (a) => (yok(a) ? null : E.deger('tufe', a)), son = [E.sonAy('tufe'), E.sonAy('ufe')].sort().pop(), aylar = [];
+    for (let a = son; a >= '1994-01'; a = u.ayKaydir(a, -1)) if (ok(T(a)) || ok(E.ufe(a))) aylar.push(a);
+    const uc = (a, v) => (ok(v) ? [en(a >= '2005-01' ? E.tufe25(a) : null, R1[1]), en(a >= '2003-01' ? v : null, R1[1]), en(a < '2003-01' ? v : null, R1[1])] : [null, null, null].map((x) => en(x, R1[1])));
+    const ucBas = ['TÜFE endeksi (2025=100)', 'TÜFE endeksi (2003=100)', 'TÜFE endeksi (1994=100, 2002 ve öncesi)'].map((x) => bas(x, R1));
+    const ay = [[bas('Yıl', K0, 'left'), bas('Ay', K0, 'left'), bas('TÜFE aylık', R1), bas('TÜFE yıllık', R1), ...ucBas, bas('Yİ-ÜFE aylık', R2), bas('Yİ-ÜFE yıllık', R2), bas('Yİ-ÜFE endeksi (2003=100)', R2)]];
+    for (const a of aylar) { const v = T(a), f = E.ufe(a); ay.push([yil(a.slice(0, 4)), yazi(u.AYLAR[+a.slice(5) - 1]), or(ok(v) ? E.aylik('tufe', a) : null, R1[1]), or(ok(v) ? E.yillik('tufe', a) : null, R1[1]), ...uc(a, v), or(E.aylik('ufe', a), R2[1]), or(E.yillik('ufe', a), R2[1]), en(f, R2[1])]); }
+    const yl = [[bas('Yıl', K0, 'left'), bas('Yılın son ayı', K0, 'left'), bas('TÜFE yıl içindeki artış', R1), ...ucBas, bas('Yİ-ÜFE yıl içindeki artış', R2), bas('Yİ-ÜFE endeksi (2003=100)', R2)]];
+    for (const y of Array.from(new Set(aylar.map((a) => a.slice(0, 4))))) {
+      const a = aylar.find((x) => x.slice(0, 4) === y && ok(T(x)) && ok(E.ufe(x))) || aylar.find((x) => x.slice(0, 4) === y), n = u.ayFark(`${+y - 1}-12`, a);
+      yl.push([yil(y), yazi(u.AYLAR[+a.slice(5) - 1]), or(ok(T(a)) ? E.degisim('tufe', a, n) : null, R1[1]), ...uc(a, T(a)), or(E.degisim('ufe', a, n), R2[1]), en(E.ufe(a), R2[1])]);
+    }
+    const nt = [['TÜFE ve Yİ-ÜFE listesi'], [`Kapsam: ${u.ayAd(aylar[aylar.length - 1])} – ${u.ayAd(aylar[0])}, ${aylar.length} ay. Kaynak: TÜİK.`],
+      ['TÜİK, Ocak 2026\'da TÜFE endeksini 2025=100 ile yeniden başlattı; 2003=100 serisi de sürer. Aylık ve yıllık oran ikisinde aynıdır.'], ['2002 ve öncesinin TÜFE endeksi 1994=100\'dür, ayrı sütundadır. Farklı baz yılların endeksleri birbirine bölünmez.'],
+      [`SKB ve LNG/CNG hizmet bedelinde ${E.gecikme()} ay önceki ayın, GB'de aynı ayın TÜFE'si kullanılır.`], ['Yİ-ÜFE bilgi içindir, programda hesaba girmez.']].map((r, i) => [{ v: r[0], st: i ? {} : { k: 1, p: 13 } }]);
+    return [{ ad: 'Aylık', satirlar: ay, baslikSatiri: 0, filtre: true, genislik: [8, 12, 11, 11, 15, 15, 19, 11, 11, 16], yukseklik: { 0: 42 } }, { ad: 'Yıllık', satirlar: yl, baslikSatiri: 0, filtre: false, genislik: [8, 14, 15, 15, 15, 19, 15, 16], yukseklik: { 0: 42 } }, { ad: 'Açıklama', satirlar: nt, baslikSatiri: null, filtre: false, genislik: [118], izgara: false }];
+  };
+  X.aktar = function () { const s = X.aktarSayfalar(), ad = AKTAR(); GT.xlsx.indir(ad, s); u.toast(`📄 ${ad} indirildi: ${s[0].satirlar.length - 1} ay, TÜFE ve Yİ-ÜFE birlikte.`, 'ok'); };
+
   // ---------------- okuma ----------------
   const kucuk = (s) => u.trLower(String(s)).replace(/\s+/g, ' ').trim();
   const AYK = u.AYLAR.map((a) => u.trLower(a));
@@ -53,8 +82,9 @@
         if (!s[j] || typeof s[j].v !== 'string') continue;
         const t = kucuk(s[j].v), oran = /%|aylık|değişim|oran|artış/.test(t), ek = (k) => { if (b[k] === undefined) b[k] = j; };
         if (/^(ay|aylar|dönem|tarih|yıl ay)$/.test(t)) ek('ay');
+        else if (t === 'yıl') ek('yil');
         else if (/yıllık|uygulan/.test(t)) continue;
-        else if (/tüfe|tüketici/.test(t)) ek(oran ? 'tOran' : /2025/.test(t) ? 't25' : 't03');
+        else if (/tüfe|tüketici/.test(t)) ek(oran ? 'tOran' : /2025/.test(t) ? 't25' : /1994/.test(t) && !/2003/.test(t) ? 't94' : 't03');
         else if (/üfe|üretici/.test(t)) ek(oran ? 'uOran' : 'uEnd');
         else if (t === 'aylık değişim') ek('tOran');
       }
@@ -70,14 +100,15 @@
     const satirlar = [], sorun = [], gorulen = new Set();
     for (let i = b.bas + 1; i < sf.satirlar.length; i++) {
       const s = sf.satirlar[i]; if (!s || !s.some((x) => x)) continue;
-      const h = s[b.ay], ay = h ? ayCoz(h.v, sf.t1904) : null, veri = {};
+      const h = s[b.ay], yh = b.yil === undefined ? null : s[b.yil], ay = h ? ayCoz(yh && typeof h.v === 'string' && !/\d/.test(h.v) ? `${h.v} ${yh.v}` : h.v, sf.t1904) : null, veri = {};
       let dolu = false;
-      for (const k of ['t25', 't03', 'tOran', 'uEnd', 'uOran']) {
+      for (const k of ['t25', 't03', 't94', 'tOran', 'uEnd', 'uOran']) {
         const c = b[k] === undefined ? null : s[b[k]]; if (!c || (c.f && /Oran/.test(k))) continue; // formüllü oran sonuçtur, giriş değildir
         let v = typeof c.v === 'boolean' ? NaN : u.parseNum(c.v);
         if (v === null) continue;
-        if (/Oran/.test(k)) { if (typeof c.v === 'string' || Math.abs(v) > 0.3) v /= 100; }
+        if (/Oran/.test(k)) { if (typeof c.v === 'string') v /= 100; else if (Math.abs(v) > 0.3) { if (Math.abs(v) < 1) veri[k + 'Ham'] = v; v /= 100; } } // 0,33: "%0,33" de olabilir "%33" de (Nisan 1994 Yİ-ÜFE %32,98); karşılaştırırken endekse uyanı seçilir
         if (Number.isNaN(v) || (!/Oran/.test(k) && v <= 0)) { if (ay) sorun.push({ ay, seri: k[0] === 't' ? 'tufe' : 'ufe', neden: `"${String(c.v).slice(0, 20)}" sayı olarak okunamadı (${i + 1}. satır)` }); continue; }
+        if (k === 't94') { if (ay && ay < '2003-01' && veri.t03 === undefined) { veri.t03 = v; dolu = true; } continue; } // 1994=100 yalnız 2002 ve öncesinde geçerlidir
         veri[k] = v; dolu = true;
       }
       if (!ay) { if (dolu) sorun.push({ ay: null, seri: null, neden: `${i + 1}. satırın ayı okunamadı${h ? `: "${String(h.v).slice(0, 20)}"` : ''}` }); continue; }
@@ -94,11 +125,16 @@
   X.karsilastir = function (c) {
     const liste = [], sorun = c.sorun.slice(), fark = (a, b, e) => a !== undefined && (!ok(b) || Math.abs(a - b) > e);
     const isle = (yazilan) => {
+      // satırda endeks de yazılıysa oran, programın İLK hâliyle karşılaştırılır: önceki ayın endeksi değişti diye sonraki ay da değişmiş sayılmasın
+      const ilk = {}; for (const r of c.satirlar) ilk[r.ay] = { tufe: E.aylik('tufe', r.ay), ufe: E.aylik('ufe', r.ay) };
       for (const r of c.satirlar) for (const seri of ['tufe', 'ufe']) {
         const T = seri === 'tufe', simdi = E.deger(seri, r.ay), o = E.onceki(r.ay, seri), bek = T && !GT.h.tufeKayit(r.ay) && r.ay > (E.sonGirilen() || ''), eski = bek ? null : simdi, dEski = bek ? null : E.aylik(seri, r.ay);
-        const e = T ? r.t03 : r.uEnd, e25 = T && r.ay >= '2005-01' ? r.t25 : undefined, d = T ? r.tOran : r.uOran;
+        const e = T ? r.t03 : r.uEnd, e25 = T && r.ay >= '2005-01' ? r.t25 : undefined;
+        let d = T ? r.tOran : r.uOran; const ham = T ? r.tOranHam : r.uOranHam;
+        if (ham !== undefined) { const gr = ok(o) && (e !== undefined || e25 !== undefined) ? (e !== undefined ? e : e25 * E.K) / o - 1 : dEski; if (ok(gr) && Math.abs(ham - gr) < Math.abs(d - gr)) d = ham; }
+        const dKars = !bek && (e !== undefined || e25 !== undefined) ? ilk[r.ay][seri] : dEski;
         let m = null;
-        const fA = fark(e, eski, 0.005), fB = fark(e25, bek ? null : E.tufe25(r.ay), 0.005), fD = d !== undefined && (!ok(dEski) || Math.abs(d - dEski) > 5e-5);
+        const fA = fark(e, eski, 0.005), fB = fark(e25, bek ? null : E.tufe25(r.ay), 0.005), fD = d !== undefined && (!ok(dKars) || Math.abs(d - dKars) > 5.1e-5);
         if (fA && fB && Math.abs(e / E.K - e25) > 0.011) { if (yazilan) sorun.push({ ay: r.ay, seri, neden: `iki endeks birbirini tutmuyor: ${u.fmt(e25, 2)} (2025=100) ve ${u.fmt(e, 2)} (2003=100)` }); continue; }
         if (fA) m = { e03: u.yuvarla(e, 2), yz: null }; else if (fB) m = { e03: u.yuvarla(e25 * E.K, 2), yz: null }; else if (fD) m = ok(o) ? E.isleSeri(seri, { e03: bek ? null : simdi, yz: null }, 'yz', d * 100, r.ay) : null;
         if (fD && !ok(o) && (!m || !ok(m.e03))) { if (yazilan) sorun.push({ ay: r.ay, seri, neden: T && bek && E.bekleyen()[0] && r.ay !== E.bekleyen()[0] ? `önce ${u.ayAd(E.bekleyen()[0])} girilmeli` : `önceki ayın ${AD[seri]}'si yok` }); continue; }
