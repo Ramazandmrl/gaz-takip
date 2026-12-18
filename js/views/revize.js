@@ -258,6 +258,12 @@
 
   GT.sayfalar.revize = {
     ayBagli: true,
+    // açılış görünümü (js/gorunum.js): maliyet dönemi çalışma ayıysa "çalışma ayı" diye saklanır, sonraki ay kendiliğinden ilerler
+    gorunum: {
+      durum: () => durum(GT.app.ay),
+      al: (d) => ({ donem: d.mDonem === GT.app.ay ? 'cari' : d.mDonem || 'hepsi' }),
+      ver(d, o) { d._ay = GT.app.ay; d.mDonem = o.donem === 'cari' ? GT.app.ay : o.donem === 'hepsi' ? '' : o.donem; },
+    },
     ciz(kap, ay) {
       const app = GT.app, dr = durum(ay);
       const liste = filtrele(dr);
