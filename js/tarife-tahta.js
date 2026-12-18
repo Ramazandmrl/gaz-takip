@@ -8,9 +8,11 @@
 (function () {
   'use strict';
   const GT = window.GT, u = GT.u, T = GT.tarife;
-  const NS = 'http://www.w3.org/2000/svg', KL = { ink: '#1e1e1e', kir: '#D9600C', mavi: '#A86A00', gri: '#635b53', yesil: '#332D28' };
+  const NS = 'http://www.w3.org/2000/svg', KL = { ink: '#14233A', kir: '#d7262e', mavi: '#1f5fa6', gri: '#4B5C76', yesil: '#2e7d4a' };
   const sesUrl = {}; // telefonda (service worker) ses dosyası parça parça istenince çalmıyor: önceden indirilip bellekten çalınır
-  T.sesHazirla = (ses) => { if (!sesUrl[ses] && /^http/.test(location.protocol)) fetch(ses).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b) sesUrl[ses] = URL.createObjectURL(b); }).catch(() => {}); };
+  /** el yazısı tipi de önceden istenir: telefonda geç gelirse tahta yazmaya geç başlıyordu */
+  const tipYukle = () => (document.fonts && document.fonts.load ? document.fonts.load('40px "GT El Yazisi"', 'SKBışğ0123') : Promise.resolve());
+  T.sesHazirla = (ses) => { tipYukle().catch(() => {}); if (!sesUrl[ses] && /^http/.test(location.protocol)) fetch(ses).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b) sesUrl[ses] = URL.createObjectURL(b); }).catch(() => {}); };
   /** "İzle" düğmesi: film ve örneğin ayı */
   T.izleDugmesi = (film, d, ornek = '') => {
     const b = u.el(`<button type="button" class="btn ana df-izle"><svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true"><path d="M1 1l10 6-10 6z" fill="currentColor"/></svg>İzle <small>tahtada, ${ornek ? ornek + ', ' : ''}${Math.floor(film.sure / 60)} dk ${film.sure % 60} sn</small></button>`);
@@ -40,8 +42,8 @@
   T.tahta = function (film, d) {
     const SURE = film.sure, ANLATIM = film.anlatim, SES = film.ses, dik = window.innerWidth < 700, S = film.sahne(d, dik), no = 'th' + Math.random().toString(36).slice(2, 7), dk = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     const ic = u.el(`<div class="tahta${dik ? ' dik' : ''}">
-      <div class="th-yuzey"><svg viewBox="0 0 ${S.w} ${S.h}" role="img" aria-label="${u.esc(film.aciklama(d))}"><defs><pattern id="${no}n" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1.6" fill="#ddd6ce"/></pattern></defs><rect width="${S.w}" height="${S.h}" fill="#ffffff"/><rect width="${S.w}" height="${S.h}" fill="url(#${no}n)"/><g class="th-b">${S.pano}</g><g class="th-k"></g>
-        <g class="th-kalem"><ellipse cx="6" cy="6" rx="9" ry="4" opacity=".1"/><g transform="rotate(40)"><rect x="-9" y="-70" width="18" height="60" rx="3" fill="#F58220" stroke="#1e1e1e" stroke-width="2"/><polygon points="-9,-10 9,-10 0,4" fill="#FFDDB8" stroke="#1e1e1e" stroke-width="2"/><polygon points="-3,-4 3,-4 0,4"/><rect x="-9" y="-80" width="18" height="12" rx="3" fill="#BDB4AB" stroke="#1e1e1e" stroke-width="2"/></g></g></svg></div>
+      <div class="th-yuzey"><svg viewBox="0 0 ${S.w} ${S.h}" role="img" aria-label="${u.esc(film.aciklama(d))}"><defs><pattern id="${no}n" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1.6" fill="#d9d4c7"/></pattern></defs><rect width="${S.w}" height="${S.h}" fill="#FFFFFF"/><rect width="${S.w}" height="${S.h}" fill="url(#${no}n)"/><g class="th-b">${S.pano}</g><g class="th-k" visibility="hidden"></g>
+        <g class="th-kalem" style="display:none"><ellipse cx="6" cy="6" rx="9" ry="4" opacity=".1"/><g transform="rotate(40)"><rect x="-9" y="-70" width="18" height="60" rx="3" fill="#f5b942" stroke="#14233A" stroke-width="2"/><polygon points="-9,-10 9,-10 0,4" fill="#f1d9b5" stroke="#14233A" stroke-width="2"/><polygon points="-3,-4 3,-4 0,4"/><rect x="-9" y="-80" width="18" height="12" rx="3" fill="#e57373" stroke="#14233A" stroke-width="2"/></g></g></svg></div>
       <p class="th-alt" aria-live="off"></p>
       <div class="th-arac"><button type="button" class="btn ana" data-th="oynat"></button><input type="range" min="0" max="${SURE}" step="0.1" value="0" aria-label="Anlatımın neresinde"><span class="th-sure"></span><button type="button" class="btn" data-th="ses"></button></div></div>`);
     const kat = ic.querySelector('.th-k'), kalem = ic.querySelector('.th-kalem'), altY = ic.querySelector('.th-alt'), cubuk = ic.querySelector('input'), sure = ic.querySelector('.th-sure'), oynatB = ic.querySelector('[data-th=oynat]'), sesB = ic.querySelector('[data-th=ses]');
@@ -78,6 +80,7 @@
       });
       sira = P.filter((o) => o.uc).sort((a, b) => a.bas - b.bas);
       hazir = true; cizT(true);
+      kat.removeAttribute('visibility'); // ölçüm bitene kadar tahta boş durur (telefonda çizgiler baştan görünüyordu)
     };
     const cizT = (zorla) => {
       if (!hazir) return;
@@ -86,7 +89,7 @@
         if (o.sil && t > o.sil) p = -1; // geçici çerçeve silindi
         if (p === o.p && !zorla) continue;
         o.p = p;
-        if (o.z || o.svg) o.n.setAttribute('opacity', p); else if (o.d) { o.n.style.strokeDashoffset = o.L * (1 - Math.max(0, p)); o.n.style.visibility = p > 0 ? '' : 'hidden'; } else if (o.tas) { const [x, y, k] = tasYer(o, p); o.n.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(3)})`); o.n.style.visibility = p > 0 ? '' : 'hidden'; } else o.pen.setAttribute('width', o.kw * p);
+        if (o.z || o.svg) o.n.setAttribute('opacity', p); else if (o.d) { o.n.style.strokeDashoffset = o.L * (1 - Math.max(0, p)); o.n.style.visibility = p > 0 ? '' : 'hidden'; } else if (o.tas) { const [x, y, k] = tasYer(o, p); o.n.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(3)})`); o.n.style.visibility = p > 0 ? '' : 'hidden'; } else { o.pen.setAttribute('width', o.kw * Math.max(0, p)); o.n.style.visibility = p > 0 ? '' : 'hidden'; } // eni 0 olan pencereye güvenilmez: iPhone yazının tamamını gösterebiliyor
       }
       let akt = null, onc = null, snr = null, y = null;
       for (const o of sira) { if (t >= o.son) onc = o; else if (t > o.bas) akt = o; else if (!snr) snr = o; }
@@ -126,8 +129,7 @@
     oynat();
     setTimeout(() => oynatB.focus({ preventScroll: true }), 60); // pencere ilk kutuya (kaydırma çubuğu) odaklanmasın
     // yazı tipi gecikirse (en çok 1,5 sn) elde olanla ölçülür
-    const yt = document.fonts && document.fonts.load ? document.fonts.load('40px "GT El Yazisi"', 'SKBışğ0123') : Promise.resolve();
-    Promise.race([yt, new Promise((r) => setTimeout(r, 1500))]).then(olc, olc);
+    Promise.race([tipYukle(), new Promise((r) => setTimeout(r, 1500))]).then(olc, olc);
     return pencere;
   };
 
