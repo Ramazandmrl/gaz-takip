@@ -6,26 +6,29 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 57;
+  GT.SURUM = 58;
 
   const MENU = [
-    { ad: 'panel', yazi: 'Ana Sayfa', ik: '🏠', mobil: true },
-    { ad: 'odemeler', yazi: 'Ödemeler', ik: '💳', mobil: true },
+    { ad: 'panel', yazi: 'Ana Sayfa', ik: 'izgara', mobil: true },
+    { ad: 'odemeler', yazi: 'Ödemeler', ik: 'kart', mobil: true },
     // v49 (kullanıcı istedi): tahakkuk raporlarından satış toplamları; Botaş Alışları'nın hemen üstünde
-    { ad: 'satis', yazi: 'Botaş Satışları', kisa: 'Botaş Satışları', ik: '🧾', ipucu: 'Tahakkuk raporlarından şirket kodu bazında satış: Sm3, kar merkezi, ana hesap, hesap sınıfı, tarife tipi, 2. Kademe ve Taşıma aboneleri, günlük toplam' },
-    { ad: 'botas', yazi: 'Botaş Alışları', kisa: 'Botaş', ik: '🔥', mobil: true },
-    { ad: 'cng', yazi: 'LNG / CNG Alışları', kisa: 'LNG / CNG', ik: '🚚', mobil: true },
-    { ad: 'revize', yazi: 'Revize', ik: '✏️' },
-    { ad: 'kayit', yazi: 'Kayıt', kisa: 'Kayıt (İcmal)', ik: '📊', ipucu: 'İcmal: alış ve maliyet özeti, fatura giriş tablosu' },
-    { ad: 'rapor', yazi: 'Rapor & Sunum', ik: '📄', ipucu: 'Yönetici özeti, aylık ve yıllık değişim, aylık rapor; seçtiğiniz aylardan ya da trendden sunum (PDF)' },
-    { ad: 'takip', yazi: 'Kapanış Takip', kisa: 'Kapanış', ik: '✅', grup: 'Takip', ipucu: 'Kapanış takvimi, şirket kutuları ve kutucuklar, sorumluların performans raporu' }, // v29: sayfa (eskiden pencere)
-    { ad: 'kontrol', yazi: 'Veri Kontrolü', kisa: 'Veri kontrolü', ik: '🔎', grup: 'Takip', popup: true, ipucu: 'Eksik giriş, olağan dışı miktar ve Kayıt ↔ Ödemeler mutabakatı' },
+    { ad: 'satis', yazi: 'Botaş Satışları', kisa: 'Botaş Satışları', ik: 'cubuk', ipucu: 'Tahakkuk raporlarından şirket kodu bazında satış: Sm3, kar merkezi, ana hesap, hesap sınıfı, tarife tipi, 2. Kademe ve Taşıma aboneleri, günlük toplam' },
+    { ad: 'botas', yazi: 'Botaş Alışları', kisa: 'Botaş', ik: 'alev', mobil: true },
+    { ad: 'cng', yazi: 'LNG / CNG Alışları', kisa: 'LNG / CNG', ik: 'dolum', mobil: true },
+    { ad: 'revize', yazi: 'Revize', ik: 'adim' },
+    { ad: 'kayit', yazi: 'Kayıt', kisa: 'Kayıt (İcmal)', ik: 'sirala', ipucu: 'İcmal: alış ve maliyet özeti, fatura giriş tablosu' },
+    { ad: 'rapor', yazi: 'Rapor & Sunum', ik: 'belge', ipucu: 'Yönetici özeti, aylık ve yıllık değişim, aylık rapor; seçtiğiniz aylardan ya da trendden sunum (PDF)' },
+    { ad: 'takip', yazi: 'Kapanış Takip', kisa: 'Kapanış', ik: 'onay', grup: 'takip', ipucu: 'Kapanış takvimi, şirket kutuları ve kutucuklar, sorumluların performans raporu' }, // v29: sayfa (eskiden pencere)
+    { ad: 'kontrol', yazi: 'Veri Kontrolü', kisa: 'Veri kontrolü', ik: 'ara', grup: 'takip', popup: true, ipucu: 'Eksik giriş, olağan dışı miktar ve Kayıt ↔ Ödemeler mutabakatı' },
     // Fiyat–Miktar Etkisi menüden kaldırıldı (kullanıcı istedi; sayfa #/analiz adresiyle hâlâ açılır)
-    { ad: 'fiyatlar', yazi: 'Fiyatlar', ik: '📈', grup: 'Tanımlar & Giriş', ipucu: 'Botaş birim fiyatları ve LNG/CNG hizmet birim fiyatları' },
-    { ad: 'tufe', yazi: 'TÜFE', ik: '📉', grup: 'Tanımlar & Giriş', ipucu: 'TÜFE ve Yİ-ÜFE ayları, yılları ve ayları karşılaştırma, Güncelle, Excel\'den yükleme, TÜFE\'nin kullanıldığı yerler' },
-    { ad: 'tanimlar', yazi: 'Tanımlar', ik: '🗂️', grup: 'Tanımlar & Giriş', ipucu: 'Kullanıcılar, şirketler, tedarikçiler, lokasyonlar ve hesap ayarları' },
-    { ad: 'ayarlar', yazi: 'Ayarlar & Yedek', kisa: 'Ayarlar', ik: '⚙️', grup: 'Sistem' },
+    { ad: 'fiyatlar', yazi: 'Fiyatlar', ik: 'cetvel', grup: 'tanim', ipucu: 'Botaş birim fiyatları ve LNG/CNG hizmet birim fiyatları' },
+    { ad: 'tufe', yazi: 'TÜFE', ik: 'halka', grup: 'tanim', ipucu: 'TÜFE ve Yİ-ÜFE ayları, yılları ve ayları karşılaştırma, Güncelle, Excel\'den yükleme, TÜFE\'nin kullanıldığı yerler' },
+    { ad: 'tanimlar', yazi: 'Tanımlar', ik: 'klasor', grup: 'tanim', ipucu: 'Kullanıcılar, şirketler, tedarikçiler, lokasyonlar ve hesap ayarları' },
+    { ad: 'ayarlar', yazi: 'Ayarlar & Yedek', kisa: 'Ayarlar', ik: 'teker', grup: 'alt' },
   ];
+  // v58: menü simgeleri hareketli renkli ikonlardır (js/ikon.js); 'ik' ikonun adı. Grup adları yazılmaz (kullanıcı istedi), gruplar arasında
+  // yalnız ince bir boşluk kalır; Gece modu, Tema ve Ayarlar en altta yan yana üç ikondur
+  const ik = (ad) => GT.ikon.karo(ad);
   /** Eski adresler: İcmal artık "Kayıt" içinde */
   const ESKI_ADRES = { icmal: 'kayit' };
 
@@ -302,19 +305,64 @@
   }
   app.takvimAc = takvimAc;
 
+  // ---------------- gece modu (v58) ----------------
+  // gt.tema = 'gece' bu cihaza özeldir; sınıfı ve ayarlanabilir tonları js/tema.js koyar, kalan gece renkleri app.css'te html.gece altındadır
+  app.gece = () => document.documentElement.classList.contains('gece');
+  app.geceYap = function (ac, hemen) {
+    if (ac) localStorage.setItem('gt.tema', 'gece'); else localStorage.removeItem('gt.tema');
+    const yap = () => {
+      document.documentElement.classList.toggle('gece', ac); GT.tema.uygula();
+      u.$$('.gece-anahtar').forEach((b) => b.setAttribute('aria-checked', String(ac)));
+    };
+    if (!hemen && document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(yap); else yap();
+  };
+  const geceDugme = () => `<button type="button" class="gece-anahtar" role="switch" aria-checked="${app.gece()}" aria-label="Gece modu" title="Gece modu: bütün program koyu görünür; baskı, resim ve Excel açık renkli kalır">${ik('gece')}<span class="ad">Gece modu</span></button>`;
+  const temaDugme = () => `<button type="button" class="tema-dugme" aria-label="Tema" title="Tema: menü ve sayfanın koyuluğu, ikinci renk">${ik('renkler')}<span class="ad">Tema</span></button>`;
+  /** Menünün dibindeki üç ikon */
+  const altUc = () => { const m = MENU.find((x) => x.ad === 'ayarlar'); return `${geceDugme()}${temaDugme()}<a href="#/ayarlar" data-s="ayarlar" aria-label="${u.esc(m.yazi)}" title="${u.esc(m.yazi)}">${ik(m.ik)}<span class="ad">${u.esc(m.kisa)}</span></a>`; };
+  document.addEventListener('click', (e) => { if (e.target.closest('.gece-anahtar')) app.geceYap(!app.gece()); else if (e.target.closest('.tema-dugme')) app.temaAc(); });
+  /** Tema penceresi: hazır görünüm, menü ve sayfa tonu, ikinci renk. Seçtikçe arkadaki programda görünür ve bu cihazda saklanır */
+  app.temaAc = function () {
+    const T = GT.tema, ic = u.el(`<div class="tm"><div class="tm-hazir" role="group" aria-label="Görünüm"></div>
+      <label class="tm-ton"><b>Menü koyuluğu</b><span class="tm-cek"><i>açık</i><input type="range" min="0" max="100" step="5" data-t="m"><i>koyu</i></span><output></output></label>
+      <label class="tm-ton"><b data-sayfa-ad></b><span class="tm-cek"><i data-uc="0"></i><input type="range" min="0" max="100" step="5" data-t="sayfa"><i data-uc="1"></i></span><output></output></label>
+      <div class="tm-ton"><b>İkinci renk</b><span class="tm-renk" role="group" aria-label="İkinci renk">${Object.entries(T.RENKLER).map(([k, r]) => `<button type="button" data-r="${k}" style="--r: ${r.d}"><i></i>${r.ad}</button>`).join('')}</span></div>
+      <p class="tm-not">Bu cihazda saklanır. Baskı, paylaşılan resim ve Excel hep açık renklidir.</p></div>`);
+    const ciz = () => {
+      const a = T.oku(), g = T.gece(), h = T.hazirOlan(), s = ic.querySelector('[data-t="sayfa"]'), m = ic.querySelector('[data-t="m"]');
+      ic.querySelector('.tm-hazir').innerHTML = T.HAZIR.map((x) => { const v = T.onizleme(x); return `<button type="button" data-h="${x.id}" aria-pressed="${x.id === h}"><span class="tm-on" style="background:${v.dis}"><u style="background:${v.yan}"><s style="background:${v.iki}"></s></u><em style="background:${v.zemin}"><s style="background:${v.iki}"></s><s style="background:${v.kart};border:1px solid ${v.cizgi}"></s></em></span>${x.ad}</button>`; }).join('');
+      ic.querySelector('[data-sayfa-ad]').textContent = g ? 'Gece sayfasının koyuluğu' : 'Gündüz sayfasının tonu';
+      ic.querySelectorAll('[data-uc]').forEach((x) => { x.textContent = (g ? ['yumuşak', 'koyu'] : ['beyaz', 'gri'])[x.dataset.uc]; });
+      m.value = a.m; s.value = g ? a.n : a.z;
+      for (const x of [m, s]) T.cubuk(x.dataset.t).forEach((r, i) => x.style.setProperty('--t' + i, r));
+      for (const x of [m, s]) x.closest('.tm-ton').querySelector('output').textContent = '%' + x.value;
+      ic.querySelectorAll('[data-r]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.r === a.r));
+    };
+    ic.addEventListener('input', (e) => { const t = e.target.dataset.t; if (!t) return; T.yaz({ [t === 'm' ? 'm' : T.gece() ? 'n' : 'z']: +e.target.value }); ciz(); });
+    ic.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.r) T.yaz({ r: b.dataset.r });
+      else { const h = T.HAZIR.find((x) => x.id === b.dataset.h); T.yaz({ m: h.m }); if (h.gece !== T.gece()) app.geceYap(h.gece, true); }
+      const geri = b.dataset.h ? `[data-h="${b.dataset.h}"]` : ''; ciz(); if (geri) ic.querySelector(geri).focus();
+    });
+    ciz();
+    return u.modal({ baslik: 'Tema', icerik: ic, butonlar: [{ yazi: 'Varsayılana dön', dogrula: () => { T.yaz(T.VARSAYILAN); if (T.gece()) app.geceYap(false, true); ciz(); return false; } }, { yazi: 'Tamam', tip: 'ana', deger: true }],
+      acilinca: (x) => x.closest('.modal-arka').classList.add('tema-arka') });
+  };
+
   // ---------------- menü ----------------
   function menuCiz() {
     let h = '';
     let grup = '';
-    for (const m of MENU) {
-      if ((m.grup || '') !== grup) { grup = m.grup || ''; h += `<div class="baslik">${u.esc(grup)}</div>`; }
-      h += `<a href="#/${m.ad}" data-s="${m.ad}"${m.ipucu ? ` title="${u.esc(m.ipucu)}"` : ''}><span class="ik">${m.ik}</span>${u.esc(m.yazi)}</a>`;
+    for (const m of MENU.filter((x) => x.grup !== 'alt')) {
+      if ((m.grup || '') !== grup) { grup = m.grup || ''; h += '<div class="ara" role="separator"></div>'; }
+      h += `<a href="#/${m.ad}" data-s="${m.ad}"${m.ipucu ? ` title="${u.esc(m.ipucu)}"` : ''}>${ik(m.ik)}${u.esc(m.yazi)}</a>`;
     }
     h += `<div class="alt-bilgi">Ödeme planı: ayın <b>18</b>'inde %70, <b>25</b>'inde %30.<br>TÜFE: n-2 ayın değişimi hizmet bedeline uygulanır.</div>`;
-    u.$('#yanMenu').innerHTML = h;
+    u.$('#yanMenu').innerHTML = `<div class="yan-cam"><div class="yan-ic">${h}</div><div class="yan-alt" role="group" aria-label="Görünüm ve ayarlar">${altUc()}</div></div>`;
     let a = '';
-    for (const m of MENU.filter((x) => x.mobil)) a += `<a href="#/${m.ad}" data-s="${m.ad}"><span class="ik">${m.ik}</span>${u.esc(m.kisa || m.yazi)}</a>`;
-    a += `<button id="digerMenu"><span class="ik">☰</span>Diğer</button>`;
+    for (const m of MENU.filter((x) => x.mobil)) a += `<a href="#/${m.ad}" data-s="${m.ad}">${ik(m.ik)}${u.esc(m.kisa || m.yazi)}</a>`;
+    a += `<button id="digerMenu">${ik('menu')}Diğer</button>`;
     u.$('#altMenu').innerHTML = a;
     // açılır pencere olarak çalışan menü öğeleri (Kapanış takip)
     document.addEventListener('click', (e) => {
@@ -324,8 +372,8 @@
       if (m && m.popup) { e.preventDefault(); popupAc(m.ad); }
     });
     u.$('#digerMenu').onclick = () => {
-      const s = u.el(`<div class="menu-sayfa"><div class="ic">${MENU.filter((x) => !x.mobil).map((m) => `<a href="#/${m.ad}"><span class="ik">${m.ik}</span>${u.esc(m.kisa || m.yazi)}</a>`).join('')}</div></div>`);
-      s.addEventListener('click', () => s.remove());
+      const s = u.el(`<div class="menu-sayfa"><div class="ic">${MENU.filter((x) => !x.mobil && x.grup !== 'alt').map((m) => `<a href="#/${m.ad}">${ik(m.ik)}${u.esc(m.kisa || m.yazi)}</a>`).join('')}<div class="yan-alt" role="group" aria-label="Görünüm ve ayarlar">${altUc()}</div></div></div>`);
+      s.addEventListener('click', (e) => { if (!e.target.closest('.gece-anahtar')) s.remove(); });
       document.body.appendChild(s);
     };
   }
@@ -342,7 +390,7 @@
       e.title = eksik ? `${u.ayAd(b)} TÜFE'si açıklandı; TÜFE sayfasında Güncelle'ye basın` : '';
     }
     // seçili sayfa kısa ekranda menünün görünen kısmında kalsın
-    const y = u.$('#yanMenu'), a = y && y.querySelector('a.aktif');
+    const y = u.$('#yanMenu .yan-ic'), a = y && y.querySelector('a.aktif');
     if (a && a.offsetParent) { if (a.offsetTop < y.scrollTop + 16) y.scrollTop = a.offsetTop - 16; else if (a.offsetTop + a.offsetHeight > y.scrollTop + y.clientHeight - 16) y.scrollTop = a.offsetTop + a.offsetHeight - y.clientHeight + 16; }
   }
 
@@ -367,6 +415,8 @@
       kap.innerHTML = `<div class="uyari-kutu kirmizi"><b>Sayfa çizilirken hata oluştu:</b> ${u.esc(e.message)}</div>`;
     }
     if (kaydir && app._ayniSayfa === app.sayfa) window.scrollTo(0, kaydir);
+    // v58: başka sayfaya geçince içerik belirerek gelir (Rade'deki gibi); aynı sayfa yeniden çizilirken yapılmaz
+    if (app._ayniSayfa !== app.sayfa) { kap.classList.remove('sayfa-gir'); void kap.offsetWidth; kap.classList.add('sayfa-gir'); }
     app._ayniSayfa = app.sayfa;
     geriGoster();
     gezGoster();
