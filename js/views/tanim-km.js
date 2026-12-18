@@ -140,6 +140,7 @@
     ['tt', 'Tarife tipi boş', 'Konut'], ['ah', 'Ana hesap boş', '1. kademe, 6000101010'], ['sah', 'SKB ana hesabı boş, SKB tutarı var', '1. kademe, 6000201010'], ['hs', 'Hesap sınıfı boş', 'Konut'],
     ['hs-no', 'Hesap sınıfı yerine sözleşme numarası yazılmış', 'Konut'], ['hs-yazim', 'Hesap sınıfı "KONUT" yazılmış', 'Konut'], ['tt-ad', 'Tarife tipi "EKMEK ÜRETİCİLERİ" ya da "İBADETHANE" yazılmış', '1. Kademe'],
   ];
+  const KAPSAM = { ab: 'abone', sa: 'sanayi', se: 'serbest tüketici', ta: 'taşıma', oo: 'ön ödemeli' };
   const TUR_SIRA = ['konut', 'ticarethane', 'sanayi', 'OSB', 'elektrik'];
   function eslesmeTablolari(e) {
     const X = GT.satis, rk = (v) => (Math.abs(v) < 0.005 ? '–' : u.fmt(v, 2)), km = (k) => (e.merkez[k] ? `${e.merkez[k]} ${K.ad(e.merkez[k])}` : '');
@@ -157,6 +158,8 @@
       { ad: 'Eski şirket adları', not: 'Eski icmallerde şirket adıyla duran satışlar bu kodlara yazıldı. İcmalde ilçe ayrımı yok; miktar şirketin merkez kar merkezinde.', kol: ['Kod', 'Şirket', 'Eski ad', 'Dönem', 'Yazıldığı kar merkezi'], sat: sir },
       { ad: 'Eski icmal sütunları', not: 'Nisan 2017 ve öncesi (Ereğli için Aralık 2017 de) yeni yılların tarife tiplerine çevrildi.', kol: ['İcmaldeki sütun', 'Tarife tipi', 'Hesap sınıfı', 'Dayanak'], sat: ESKI_SUTUN, uzun: 3 },
       { ad: 'Boş ve bozuk alanlar', not: "Hesap sınıfı boş satırların çoğu Yalova ve Çorlu'nun yalnız Sm3 veren aylarından.", kol: ['Raporda', 'Yazıldığı yer', 'Miktar (Sm3)', 'Tutar (TL)', 'SKB (TL)'], sag: 2, sat: KURAL_AD.filter(([k]) => e.kural[k]).map(([k, a, b]) => [a, b, ...e.kural[k].slice(1).map(rk)]) },
+      ...(e.eskiTl && e.eskiTl.length ? [{ ad: 'Eski aylarda tutar (TL)', not: "Yıl sonu gaz icmallerinde tutar yok. Tutar o ayın fatura listelerinden alındı: listedeki toplam Sm3 icmaldeki satışla %5'ten az farkla tuttuğunda yazıldı. KDV hariç gaz bedeli; 2017'den önceki listelerde SKB ayrı değil, tutarın içinde. Kapsam: fatura listesinin içerdiği icmal sütunları (parantezde ay sayısı); kapsam dışında kalan satışın tutarı yoktur.", kol: ['Şirket', 'Yıl', 'Tutarı bulunan ay', 'Faturanın kapsadığı satış', 'Tutar (TL)', 'SKB (TL)'], sag: 4, grup: true, uzun: 3,
+        sat: e.eskiTl.slice().sort((a, b) => a[0].localeCompare(b[0]) || b[1].localeCompare(a[1])).map(([k, y, n, top, kp, tl, skb]) => [`${k} ${X.sirketAd(k)}`, y, `${n} / ${top}`, Object.entries(kp).sort((a, b) => b[1] - a[1]).map(([a, s]) => `${a.split('+').map((q) => KAPSAM[q] || q).join(' + ')} (${s})`).join(', ') || '–', rk(tl), rk(skb)]) }] : []),
       { ad: 'Ana hesap ve SKB hesapları', not: 'Kademe, hesap kodunun üçüncü bölümüdür: 600.01.03.020 → 3. Kademe, ticarethane. 600.01 satış, 600.02 SKB, 600.03 taşıma. Tarife tipindeki 1. ve 2. Kademe (MALHIZMET1, MALHIZMET2) bundan ayrıdır.', kol: ['Kademe', 'Tür', 'Ana hesap', 'SKB ana hesabı'], sat: hes, grup: true },
     ];
   }
@@ -170,7 +173,7 @@
     }
     const T = eslesmeTablolari(e), ar = u.el('<div class="cizgi-ara"><button class="btn">⬇ Excel</button></div>');
     kap.appendChild(u.el('<div class="uyari-kutu mavi">Botaş Satışları sayfasında eski yılların ve boş alanların hangi koda, kademeye ve sınıfa yazıldığı. Sayfada ayrı bir sınıf açılmaz.</div>'));
-    ar.querySelector('button').onclick = () => { GT.xlsx.indir('Satis-Eslestirme', T.map((t) => ({ ad: t.ad.slice(0, 31), satirlar: [[{ v: t.ad, s: 'kalin' }], [t.not], [], t.kol].concat(t.sat), baslikSatiri: 3, genislik: t.kol.map((_, i) => Math.min(60, Math.max(14, ...t.sat.map((r) => String(r[i]).length + 2)))) }))); u.toast('Excel dosyası indirildi: 4 sayfa', 'ok'); };
+    ar.querySelector('button').onclick = () => { GT.xlsx.indir('Satis-Eslestirme', T.map((t) => ({ ad: t.ad.slice(0, 31), satirlar: [[{ v: t.ad, s: 'kalin' }], [t.not], [], t.kol].concat(t.sat), baslikSatiri: 3, genislik: t.kol.map((_, i) => Math.min(60, Math.max(14, ...t.sat.map((r) => String(r[i]).length + 2)))) }))); u.toast(`Excel dosyası indirildi: ${T.length} sayfa`, 'ok'); };
     kap.appendChild(ar);
     for (const t of T) {
       const sag = t.sag === undefined ? 99 : t.sag;
