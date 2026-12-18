@@ -332,7 +332,7 @@
 
   // ---------- v26 (kullanıcı istedi): her tablo başlığında birim belirgin ----------
   // Sütun başlıklarının altındaki küçük birim yazıları ("mn TL", "Sm3", "TL/Sm3", "%") renkli etikete dönüşür (TL koyu,
-  // Sm3 mavi-gri, TL/Sm3 kahve); sayfa ya da pencere her değiştiğinde yeni tablolar da işaretlenir
+  // Sm3 koyu gri, TL/Sm3 turuncu); sayfa ya da pencere her değiştiğinde yeni tablolar da işaretlenir
   const birimTuru = (s) => {
     const t = String(s || '').trim();
     if (!t || t.length > 22) return '';
