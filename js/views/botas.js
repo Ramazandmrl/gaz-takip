@@ -453,8 +453,7 @@
     const app = GT.app;
     // v34: şirket penceresinden gelindiyse açık pencereler kapanır (Fiyatlar sayfası arkada kalmasın)
     document.querySelectorAll('.modal-arka .modal-bas .kapat').forEach((b) => b.click());
-    app.durum.fiyatlar = Object.assign(app.durum.fiyatlar || {}, { sekme: 'botas', kwh: false }); // giriş Sm3 fiyatıyla
-    if (app.sayfa === 'fiyatlar') app.ciz(); else app.git('fiyatlar');
+    app.git('fiyatlar', { sekme: 'botas', kwh: false }); // giriş Sm3 fiyatıyla
     const bul = (n) => {
       const kap = document.querySelector('#icerik');
       const tr = kap && kap.dataset.sayfa === 'fiyatlar' ? [...kap.querySelectorAll('table.grid tbody tr')].find((r) => { const c = r.querySelector('td.sabit'); return c && c.textContent.trim() === u.amac(kat).ad; }) : null;
@@ -511,7 +510,6 @@
       <div class="ozet-kart"><div class="et">Ödenecek toplam ${u.tlEk()} <small>KDV dahil</small></div><div class="deger oz-j">${u.tl(b.kdvli + rv.net)}</div><div class="satir"><span>${u.tlEk()}: dönem faturası + net fiyat farkı</span></div></div></div>`;
   }
   // v35 (kullanıcı istedi): "Ayrıntılı hesap" bölümü açık mı (oturum boyunca hatırlanır)
-  let ayrintiAcik = false;
   function sirketDetay(kap, ay, dr, { yeniden = () => GT.app.ciz() } = {}) {
     const h = GT.h, sirket = dr.sirket, pm = u.ayKaydir(ay, -1);
     const kapD = kilitliMi(ay, 'donem', sirket), kapR = kilitliMi(ay, 'revize', sirket);
@@ -650,8 +648,8 @@
     gridler.push(gV);
 
     // ---- ayrıntılı hesap (kapalı başlar): 1. / 2. Sm3, birim fiyat, matrah, elle matrah, indirim; revize birim fiyatı ve matrahı ----
-    const ayr = u.el(`<details class="ayrinti-kart"${ayrintiAcik ? ' open' : ''}><summary>Ayrıntılı hesap <span class="soluk kucuk">2. Sm3 · birim fiyat TL/Sm3 · matrah TL · elle matrah TL · indirim TL · revize fiyatı</span></summary></details>`);
-    ayr.addEventListener('toggle', () => { ayrintiAcik = ayr.open; });
+    const ayr = u.el(`<details class="ayrinti-kart"${durum().ayrinti ? ' open' : ''}><summary>Ayrıntılı hesap <span class="soluk kucuk">2. Sm3 · birim fiyat TL/Sm3 · matrah TL · elle matrah TL · indirim TL · revize fiyatı</span></summary></details>`);
+    ayr.addEventListener('toggle', () => { durum().ayrinti = ayr.open; });
     kap.appendChild(ayr);
     const k1 = u.el('<div class="kart"><h3>Dönem faturası (Dönem Ft)</h3><div class="g"></div><p class="kucuk soluk">Matrah TL = 1. Sm3 × (Botaş fiyatı + ÖTV) + 2. Sm3 × (2. fiyat + 2. ÖTV). Taşıma satırı yalnızca miktar takibidir. "Elle matrah TL" doluysa hesaplanan yerine o kullanılır; boşaltınca hesaplanana döner. Yaptığınız değişiklikleri üstteki "↶ Geri al" ile geri alabilirsiniz.</p></div>');
     ayr.appendChild(k1);
