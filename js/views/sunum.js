@@ -479,7 +479,7 @@
       if (e.target.closest('input, textarea, select, .paylas-menu')) return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); git(i - 1); } else if (e.key === 'ArrowRight') { e.preventDefault(); git(i + 1); }
     });
-    const p = u.modal({ baslik: '🎞 Sunum önizleme', icerik: ic, genis: true, butonlar: [{ yazi: 'Kapat', tip: 'ana', deger: true }] });
+    const p = u.modal({ baslik: '🎞 Sunum önizleme', icerik: ic, genis: true, butonlar: [] });
     resimler = await uret(ayar);
     if (!resimler.length) { ic.innerHTML = '<p class="soluk">Seçilen aylarda veri yok.</p>'; } else ciz();
     GT.sunum.acik = { resimler, git, ic };
