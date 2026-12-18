@@ -82,7 +82,7 @@
     const d = T.defterOrnek(), b = T.defterOrnek(SIRKET, ORNEK), ic = u.el(`<div class="df">${mevzuatHtml(d)}<div class="df-sag"><div class="df-arac"></div>${defterHtml(d)}</div></div>`);
     T.sesHazirla(FILM.ses);
     if (d) ic.querySelector('.df-arac').append(T.izleDugmesi(FILM, b, b.ay === d.ay ? '' : `${u.ayAd(b.ay)} örneği`), GT.paylas.buton(() => paylasModeli(d)));
-    return u.modal({ baslik: 'TÜFE hesaplama', birim: u.birimRozet('fiyat', 'KDV ve ÖTV hariç'), icerik: ic, genis: true, sigdir: true, butonlar: [{ yazi: 'Kapat', tip: 'ana', deger: null }] });
+    return u.modal({ baslik: 'TÜFE hesaplama', birim: u.birimRozet('fiyat', 'KDV ve ÖTV hariç'), icerik: ic, genis: true, sigdir: true, butonlar: [] });
   };
 
   // =====================================================================
