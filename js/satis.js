@@ -85,9 +85,13 @@
   };
 
   // ---------------------------------------------------------------------
-  //  Dönem ve toplama. donem: '2026-11' (ay), '2026' (yıl), '' (bütün yıllar)
+  //  Dönem ve toplama. donem: '2026-11' (ay), '2026' (yıl), '2026-09..2026-11' (iki ay arası, ikisi de içinde; v52), '' (bütün yıllar)
   // ---------------------------------------------------------------------
-  X.aylar = (donem = '', kodlar) => (veri ? Object.keys(veri.ay).filter((a) => (!donem || a.startsWith(donem)) && (!kodlar || kodlar.some((k) => veri.ay[a][k]))).sort() : []);
+  const icinde = (donem) => { const i = donem.indexOf('..'); if (i < 0) return (a) => a.startsWith(donem); const b = donem.slice(0, i), s = donem.slice(i + 2); return (a) => a >= b && a <= s; };
+  X.aylar = (donem = '', kodlar) => { if (!veri) return []; const ic = icinde(donem); return Object.keys(veri.ay).filter((a) => ic(a) && (!kodlar || kodlar.some((k) => veri.ay[a][k]))).sort(); };
+  /** Kaynaklardaki ilk ve son ay */
+  let uclar = null;
+  X.uclar = () => { if (!uclar) { const l = X.aylar(); uclar = [l[0], l[l.length - 1]]; } return uclar; };
   X.yillar = (kodlar) => [...new Set(X.aylar('', kodlar).map((a) => a.slice(0, 4)))].sort().reverse();
   /** Dönemde aranan şirket kodları: raporları daha sonra başlayan şirket önceki yıllarda listeye girmez */
   X.kodlar = (donem = '') => { const s = X.aylar(donem).pop() || ''; return veri.kod.filter((k) => !(X.ilkAy(k) > s)); };
