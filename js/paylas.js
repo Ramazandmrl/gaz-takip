@@ -23,13 +23,13 @@
   'use strict';
   const GT = window.GT, u = GT.u;
   const P = (GT.paylas = {});
-  /** Paylaşım renkleri: programın siyah, beyaz ve turuncusu (v57); ▲ artış turuncu, ▼ azalış siyah */
-  const SIYAH = {
-    murekkep: '#1A1714', kirmizi: '#F58220', vurguYazi: '#B04A06', artis: '#BF4A05', azalis: '#332D28',
-    kagit: '#F7F5F2', govde: '#ffffff', zebra: '#f9f7f5', grup: '#efeae4', toplam: '#FFDDB8', vurgu: '#FFE8D3',
-    cizgi: '#e0dad3', cerceve: '#cfc7be', soluk: '#635b53', silik: '#a0968c', pasif: '#857b71', altYazi: '#332D28', altZemin: '#f4f0ec', basCizgi: '#332D28', kwh: '#5a524b',
+  /** Paylaşım renkleri (v58): beyaz kâğıt, mavi başlık ve vurgu; gece modunda da değişmez. ▲ artış kırmızı, ▼ azalış yeşil */
+  const MAVI = {
+    murekkep: '#1B457F', kirmizi: '#1763C2', vurguYazi: '#1A56A8', artis: '#C0262D', azalis: '#1D7442',
+    kagit: '#F3F8FE', govde: '#FFFFFF', zebra: '#F3F7FC', grup: '#E1EBF7', toplam: '#CFDDF0', vurgu: '#D3E6FB',
+    cizgi: '#DCE5F1', cerceve: '#C0CFE2', soluk: '#4B5C76', silik: '#8FA1B8', pasif: '#5E6E87', altYazi: '#2C5C9C', altZemin: '#E9F1FA', basCizgi: '#2C5C9C', kwh: '#0C7394',
   };
-  const TEMA = { normal: SIYAH, bordo: SIYAH }; // 'bordo' adı eski kayıtlar için kaldı
+  const TEMA = { normal: MAVI, bordo: Object.assign({}, MAVI, { artis: '#2C5C9C' }) }; // Ödemeler'de artış da koyu yazılır ('bordo' adı eski kayıtlar için kaldı)
   let R = TEMA.normal;
   /** Modelin teması (m.tema) ya da paylaşımın yapıldığı sayfa: Ödemeler kendi temasıyla, diğerleri programın renkleriyle */
   const temaSec = (m) => {
@@ -243,6 +243,9 @@
   async function grafikHazirla(svg) {
     const k = svg.cloneNode(true), a = Array.from(svg.querySelectorAll('*')), b = Array.from(k.querySelectorAll('*')), yazilar = [];
     const W = svg.viewBox.baseVal.width || svg.clientWidth, H = svg.viewBox.baseVal.height || svg.clientHeight;
+    // resim beyaz kâğıttır: stiller okunurken gece renkleri ve geçişler kapalı durur
+    const kok = document.documentElement, gece = kok.classList.contains('gece');
+    kok.classList.add('gecissiz'); if (gece) kok.classList.remove('gece');
     a.forEach((e, i) => {
       const s = getComputedStyle(e);
       for (const z of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linejoin', 'opacity', 'display']) b[i].style.setProperty(z, s.getPropertyValue(z));
@@ -251,6 +254,8 @@
         yazilar.push({ x: +e.getAttribute('x') || 0, y: +e.getAttribute('y') || 0, hiza: s.textAnchor, parca, hale: s.stroke !== 'none' ? { renk: s.stroke, w: parseFloat(s.strokeWidth) || 0 } : null });
       }
     });
+    if (gece) kok.classList.add('gece');
+    getComputedStyle(kok).color; kok.classList.remove('gecissiz');
     for (const e of Array.from(k.querySelectorAll('text, .im'))) e.remove();
     k.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); k.setAttribute('width', W * 2); k.setAttribute('height', H * 2);
     const im = new Image();
@@ -409,7 +414,7 @@
         kutu(R.murekkep, PAD, y, t.gen, t.basY);
         let px = PAD;
         for (const k of t.kol) {
-          const l = k.satirlar.map((s) => [s, YT.kol, R.kagit]).concat(k.alt ? [[k.alt, YT.kolAlt, '#d9c2a5']] : []), n = l.length;
+          const l = k.satirlar.map((s) => [s, YT.kol, R.kagit]).concat(k.alt ? [[k.alt, YT.kolAlt, '#CFE3FA']] : []), n = l.length;
           l.forEach(([s, f, renk], i) => yaz(s, f, renk, k.sol ? px + HX : px + k.w - HX, y + t.basY / 2 + (i - (n - 1) / 2) * 12, k.sol ? 'left' : 'right'));
           px += k.w;
         }
@@ -722,26 +727,26 @@
 
   /** Paylaş düğmesi + menüsü. modelFn: tıklanınca o anki tabloyu verir. o.ikon (v30, küçük kutular için): yazısız paylaş
       ikonu; o.ad: ikonun okunan adı ("Denizli: paylaş") */
-  const PAY_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const PAY_SVG = GT.ikon('gonder');
   P.buton = function (modelFn, yazi, o = {}) {
-    const ic = o.ikon ? PAY_SVG : `${u.esc(yazi || 'Paylaş')} ▾`, tel = mobil();
-    const sec = (p, ad, alt, ik = '') => `<button type="button" role="menuitem" data-p="${p}"><b>${ik ? `<i class="${ik}" aria-hidden="true"></i>` : ''}${ad}</b><span>${alt}</span></button>`;
+    const ic = o.ikon ? PAY_SVG : `${PAY_SVG}${u.esc(yazi || 'Paylaş')} ▾`, tel = mobil();
+    const sec = (p, ad, alt, ik) => `<button type="button" role="menuitem" data-p="${p}">${GT.ikon(ik)}<b>${ad}</b><span>${alt}</span></button>`;
     const d = u.el(`<span class="paylas${o.ikon ? ' ikonlu' : ''}"><button type="button" class="btn kucuk paylas-btn${o.ikon ? ' ikon' : ''}" aria-haspopup="menu" aria-expanded="false"${o.ikon ? ` aria-label="${u.esc((o.ad ? o.ad + ': ' : '') + 'paylaş (tablo, resim, WhatsApp, e-posta, Excel)')}"` : ''} title="Tablo, resim ya da Excel olarak paylaş: WhatsApp, e-posta">${ic}</button>
       <span class="paylas-menu gizli" role="menu" popover="manual">
         <span class="pm-adim" data-adim="ana">
-          ${sec('tablo', 'Tablo kopyala', 'renkli tablo · e-posta, Excel, Word')}
-          ${sec('resim', 'Resim kopyala', tel ? 'renkli resim · yapıştırmaya hazır' : 'renkli resim · Ctrl+V ile yapıştırılır')}
-          ${sec('whatsapp', 'WhatsApp', tel ? 'resim WhatsApp\'a gönderilir' : 'resim kopyalanır, WhatsApp açılır', 'wa-ik')}
-          ${sec('eposta', 'E-posta', 'tablo kopyalanır, e-posta açılır')}
-          <button type="button" role="menuitem" class="pm-excel" data-adim-ac="excel" aria-haspopup="menu"><b><i class="xl-ik" aria-hidden="true"></i>Excel</b><span>WhatsApp, e-posta ya da kaydet</span><i class="pm-ok" aria-hidden="true">›</i></button>
-          ${sec('indir', 'Resmi indir', 'resim dosyası (PNG)')}
-          ${resimPaylasimi() ? sec('paylas', 'Paylaş…', tel ? 'resim · diğer uygulamalar' : 'resim · Windows paylaşım penceresi') : ''}
+          ${sec('tablo', 'Tablo kopyala', 'renkli tablo · e-posta, Excel, Word', 'kopya')}
+          ${sec('resim', 'Resim kopyala', tel ? 'renkli resim · yapıştırmaya hazır' : 'renkli resim · Ctrl+V ile yapıştırılır', 'resim')}
+          ${sec('whatsapp', 'WhatsApp', tel ? 'resim WhatsApp\'a gönderilir' : 'resim kopyalanır, WhatsApp açılır', 'mesaj')}
+          ${sec('eposta', 'E-posta', 'tablo kopyalanır, e-posta açılır', 'posta')}
+          <button type="button" role="menuitem" class="pm-excel" data-adim-ac="excel" aria-haspopup="menu">${GT.ikon('excel')}<b>Excel</b><span>WhatsApp, e-posta ya da kaydet</span><i class="pm-ok" aria-hidden="true">›</i></button>
+          ${sec('indir', 'Resmi indir', 'resim dosyası (PNG)', 'indir')}
+          ${resimPaylasimi() ? sec('paylas', 'Paylaş…', tel ? 'resim · diğer uygulamalar' : 'resim · Windows paylaşım penceresi', 'yukle') : ''}
         </span>
         <span class="pm-adim gizli" data-adim="excel">
           <button type="button" role="menuitem" class="pm-geri" data-adim-ac="ana" aria-label="Geri: paylaşma seçenekleri"><i aria-hidden="true">‹</i><b>Excel dosyası</b></button>
-          ${sec('excel-whatsapp', 'WhatsApp', tel ? 'Excel dosyası gönderilir' : 'Excel iner, WhatsApp açılır', 'wa-ik')}
-          ${sec('excel-eposta', 'E-posta', tel ? 'Excel dosyası gönderilir' : 'Excel ekli e-posta taslağı hazırlanır')}
-          ${sec('excel-kaydet', 'Kaydet', tel ? 'Excel dosyası telefona iner' : 'Excel dosyası bilgisayara iner')}
+          ${sec('excel-whatsapp', 'WhatsApp', tel ? 'Excel dosyası gönderilir' : 'Excel iner, WhatsApp açılır', 'mesaj')}
+          ${sec('excel-eposta', 'E-posta', tel ? 'Excel dosyası gönderilir' : 'Excel ekli e-posta taslağı hazırlanır', 'posta')}
+          ${sec('excel-kaydet', 'Kaydet', tel ? 'Excel dosyası telefona iner' : 'Excel dosyası bilgisayara iner', 'indir')}
         </span>
       </span></span>`);
     const btn = d.querySelector('.paylas-btn'), menu = d.querySelector('.paylas-menu');
