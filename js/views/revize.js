@@ -58,6 +58,7 @@
   // ---------- kayıt formu ----------
   const DURUM_ALANI = ['odeme', 'durum', 'kod'];
   async function kayitFormu(ay, mevcut) {
+    if (!GT.app.anaKontrol()) return;
     if (mevcut && !GT.app.kilitKontrol(mevcut.ay)) return;
     const r = mevcut ? mevcut.rec : { mDonem: ay, donem: u.ayKaydir(ay, -2), gaz: 'CNG', durum: '', odeme: '' };
     const ic = u.el(`<div class="form">
@@ -119,6 +120,7 @@
 
   // ---------- toplu yapıştır ----------
   async function topluYapistir(ay) {
+    if (!GT.app.anaKontrol()) return;
     const ic = u.el(`<div>
       <p>Excel'deki <b>revize</b> sayfasından satırları kopyalayıp aşağıya yapıştırın. Sütun sırası Excel'deki gibidir:</p>
       <p class="kucuk soluk">${EXCEL_SIRASI.map(u.esc).join(' · ')}</p>
@@ -174,6 +176,7 @@
 
   // ---------- toplu işlem (görünen kayıtlar) ----------
   async function topluIslem(liste) {
+    if (!GT.app.anaKontrol()) return;
     if (!liste.length) { u.toast('Görünen kayıt yok'); return; }
     const ic = u.el(`<div><p>Filtrede görünen <b>${liste.length}</b> kayda uygulanacak.</p><div class="form">
       <label>Ödeme durumu<select name="odeme">${u.secenekler(L().odemeDurumu || [], '', '(değiştirme)')}</select></label>
@@ -329,7 +332,7 @@
       GT.grid.ciz(g, {
         satirlar: goster, altToplam: true, bos: 'Filtreye uyan revize kaydı yok',
         kilitli: false,
-        satirSinif: (x) => (app.kilitli(x.ay) ? 'kilitli-satir' : ''),
+        satirSinif: (x) => (app.ayKilitli(x.ay) ? 'kilitli-satir' : ''),
         sutunlar,
         al(x, s) {
           if (['fs', 'ft', 'fatura', 'kdvli', 'not'].includes(s.k)) return hs(x)[s.k];
