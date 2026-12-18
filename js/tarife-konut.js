@@ -61,7 +61,7 @@
     const d = T.konutOrnek(), ic = u.el(`<div class="df">${mevzuatHtml(d)}<div class="df-sag"><div class="df-arac"></div>${defterHtml(d)}</div></div>`);
     T.sesHazirla(FILM.ses);
     if (d) ic.querySelector('.df-arac').append(T.izleDugmesi(FILM, d), GT.paylas.buton(() => paylasModeli(d)));
-    return u.modal({ baslik: 'Konut fiyatı hesaplama', birim: u.birimRozet('fiyat'), icerik: ic, genis: true, sigdir: true, butonlar: [{ yazi: 'Kapat', tip: 'ana', deger: null }] });
+    return u.modal({ baslik: 'Konut fiyatı hesaplama', birim: u.birimRozet('fiyat'), icerik: ic, genis: true, sigdir: true, butonlar: [] });
   };
 
   // =====================================================================
