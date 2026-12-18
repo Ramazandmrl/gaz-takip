@@ -65,7 +65,11 @@
     const ayToplam = (a) => h.odemeCng(a).toplam.toplam;
     kap.appendChild(GT.ozet.aySeridi(GT.store.aylar(), ay, (a) => app.ayDegistir(a), (a) => { const t = ayToplam(a); return { yazi: t ? u.fmtKisa(t) : '–', ipucu: t ? u.fmt(t, 0) + ' TL ödenecek' : 'LNG/CNG alışı yok' }; }));
 
-    const rows = h.cngAy(ay);
+    ozetGovde(kap, ay);
+  }
+  /** Ayın özeti: toplamlar, tedarikçi ödemeleri, kullanım amacı × şirket (TÜFE sayfasındaki pencerede de açılır; js/tufe-pencere.js) */
+  function ozetGovde(kap, ay) {
+    const h = GT.h, rows = h.cngAy(ay);
     const donem = rows.filter((r) => !r.revize), rev = rows.filter((r) => r.revize);
     const oc = h.odemeCng(ay);
     const sm3 = u.sum(donem, (r) => r.T);
@@ -211,6 +215,7 @@
     });
   }
 
+  GT.cngOzet = ozetGovde;
   GT.sayfalar.cng = {
     ayBagli: true,
     ciz(kap, ay) {
