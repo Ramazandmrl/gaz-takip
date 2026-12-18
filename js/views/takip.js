@@ -589,7 +589,7 @@
       return ok;
     }
 
-    u.modal({ baslik: '✅ Kapanış takip', icerik: ic, genis: true, butonlar: [{ yazi: 'Kapat', tip: 'ana', deger: true }], acilinca: () => ciz() }).then(() => app.ciz());
+    u.modal({ baslik: '✅ Kapanış takip', icerik: ic, genis: true, butonlar: [], acilinca: () => ciz() }).then(() => app.ciz());
   }
 
   // ===================================================================================================
@@ -703,7 +703,7 @@
       if (!b) return;
       if (await hucreDuzenle(ay, b.dataset.s, b.dataset.c)) { degisti = true; const d = durum(ham(ay, b.dataset.s, b.dataset.c)); b.className = `tk-tv-oge dr-${d || 'bos'}`; b.querySelector('.tk-ik').textContent = d === 'ok' ? '✔' : d === 'devam' ? '◐' : '○'; }
     });
-    await u.modal({ baslik: `📅 ${gun} ${u.AYLAR[+ka.slice(5) - 1]} ${ka.slice(0, 4)} · termin`, icerik: ic, butonlar: [{ yazi: 'Kapat', tip: 'ana', deger: true }] });
+    await u.modal({ baslik: `📅 ${gun} ${u.AYLAR[+ka.slice(5) - 1]} ${ka.slice(0, 4)} · termin`, icerik: ic, butonlar: [] });
     if (degisti) GT.app.ciz();
   }
 
@@ -950,7 +950,7 @@
       if (!b) return;
       if (await hucreDuzenle(ay, s, sutunlar()[+b.dataset.ksAyr])) { degisti = true; ciz(); const n = ic.querySelector(`[data-ks-ayr="${b.dataset.ksAyr}"]`); if (n) n.focus(); }
     });
-    await u.modal({ baslik: `${s} · ${u.ayAd(ay)} kapanışı`, icerik: ic, butonlar: [{ yazi: 'Kapat', tip: 'ana', deger: true }] });
+    await u.modal({ baslik: `${s} · ${u.ayAd(ay)} kapanışı`, icerik: ic, butonlar: [] });
     if (degisti) GT.app.ciz();
   }
 
