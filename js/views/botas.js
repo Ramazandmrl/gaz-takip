@@ -59,7 +59,8 @@
   }
   const kilitliMi = (ay, tur, sirket) => !!kilitler(ay, tur)[sirket];
   function kilitDegis(ay, tur, sirket) {
-    if (GT.app.kilit) { u.toast('🔒 Bu ay kilitli: önce üstteki "🔒 Kilitli" düğmesine tıklayıp ayı açın.', 'uyari'); return false; }
+    if (!GT.app.anaKontrol()) return false;
+    if (GT.app.kilit) { u.toast(`🔒 ${u.ayAd(GT.app.ay)} kilitli: önce ${GT.app.ayKilitYeri(GT.app.ay)} tıklayıp ayı açın.`, 'uyari'); return false; }
     const d = GT.store.donem(ay, true);
     if (!d.botasKilit || typeof d.botasKilit !== 'object' || Array.isArray(d.botasKilit)) d.botasKilit = {};
     const k = (d.botasKilit[tur] = d.botasKilit[tur] && typeof d.botasKilit[tur] === 'object' ? d.botasKilit[tur] : {});
@@ -208,6 +209,7 @@
     });
   }
   function taslakKaydet(ay, sirket, sessiz) {
+    if (!GT.app.anaKontrol()) return 0;
     const n = kaydedilmemis(ay, sirket);
     if (!n) return 0;
     taslaklar.delete(tAnahtar(ay, sirket));
@@ -228,11 +230,11 @@
     const kaydetVar = n || fk.length;
     const el = u.el(`<div class="taslak-serit${kaydetVar ? ' var' : ''}" role="group" aria-label="Kaydet ve geri al">
       <div class="ts-ust"><span class="ts-durum" aria-live="polite">${durum}</span>
-      <button type="button" class="btn kucuk" data-t="geri" ${n ? '' : 'disabled'} title="${n ? u.esc('Son değişikliği geri alır: ' + l[n - 1].ad) : 'Geri alınacak değişiklik yok'}">↶ Geri al</button>
-      <button type="button" class="btn kucuk ana" data-t="kaydet" ${kaydetVar ? '' : 'disabled'} title="Değişiklikleri kaydeder; bundan sonra bu ekrandan geri alınmaz, &quot;Son kaydedilene dön&quot; bu hâle döner">💾 Kaydet</button>
+      <button type="button" class="btn kucuk" data-t="geri" ${n ? GT.app.girisOz() : 'disabled'} title="${n ? u.esc('Son değişikliği geri alır: ' + l[n - 1].ad) : 'Geri alınacak değişiklik yok'}">↶ Geri al</button>
+      <button type="button" class="btn kucuk ana" data-t="kaydet" ${kaydetVar ? GT.app.girisOz() : 'disabled'} title="Değişiklikleri kaydeder; bundan sonra bu ekrandan geri alınmaz, &quot;Son kaydedilene dön&quot; bu hâle döner">💾 Kaydet</button>
       <span class="bosluk"></span>
       ${k ? `<span class="ts-kayit kucuk soluk" title="Son kaydedilen hâl">💾 Son kayıt: ${u.esc(kayitliBilgi(k))}</span>` : ''}
-      <button type="button" class="btn kucuk" data-t="kayitli" ${fk.length ? '' : 'disabled'} title="${fk.length ? `Bu şirketin ${u.esc(u.ayAd(ay))} rakamlarını son kaydedilen hâliyle (💾 Kaydet ya da kapanmış ayın hâli) karşılaştırır; seçilenleri geri döndürür` : 'Rakamlar son kaydedilen hâliyle aynı'}">↺ Son kaydedilene dön</button></div>
+      <button type="button" class="btn kucuk" data-t="kayitli" ${fk.length ? GT.app.girisOz() : 'disabled'} title="${fk.length ? `Bu şirketin ${u.esc(u.ayAd(ay))} rakamlarını son kaydedilen hâliyle (💾 Kaydet ya da kapanmış ayın hâli) karşılaştırır; seçilenleri geri döndürür` : 'Rakamlar son kaydedilen hâliyle aynı'}">↺ Son kaydedilene dön</button></div>
       ${fl.length ? `<details class="ts-liste" open><summary>${n ? 'Değişenler · önceki → şimdiki' : 'Son kayıttan bu yana değişenler · kaydedilen → şimdiki'}</summary><ul>${fl.slice(0, 40).map((f) => `<li>${u.esc(f.yer)} › ${u.esc(f.ad)}: <span class="ts-eski">${farkDeger(f.e, f.birim)}</span> → <b>${farkDeger(f.n, f.birim)}</b> <small>${BIRIM[f.birim]}</small></li>`).join('')}${fl.length > 40 ? `<li>… ${fl.length - 40} alan daha</li>` : ''}</ul></details>` : n ? '<p class="kucuk soluk ts-ayni">Rakamlar bu ekrandaki ilk hâliyle aynı.</p>' : ''}</div>`);
     el.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-t]'); if (!b || b.disabled) return;
@@ -251,8 +253,8 @@
     const sonSirket = son ? son.slice(ay.length + 1) : null;
     const el = u.el(`<div class="taslak-serit kisa${l.length ? ' var' : ''}" role="group" aria-label="Kaydet ve geri al"><div class="ts-ust">
       <span class="ts-durum" aria-live="polite">${l.length ? `✎ <b>${top}</b> değişiklik kaydedilmedi · ${l.map((x) => u.esc(x.ad)).join(', ')}` : '✓ Kaydedilmemiş değişiklik yok'}</span>
-      <button type="button" class="btn kucuk" data-t="geri" ${sonSirket ? '' : 'disabled'} title="${sonSirket ? u.esc(`Son değişikliği geri alır (${sonSirket})`) : 'Geri alınacak değişiklik yok'}">↶ Geri al</button>
-      <button type="button" class="btn kucuk ana" data-t="kaydet" ${l.length ? '' : 'disabled'} title="Bütün şirketlerdeki değişiklikleri kaydeder">💾 Kaydet</button></div></div>`);
+      <button type="button" class="btn kucuk" data-t="geri" ${sonSirket ? GT.app.girisOz() : 'disabled'} title="${sonSirket ? u.esc(`Son değişikliği geri alır (${sonSirket})`) : 'Geri alınacak değişiklik yok'}">↶ Geri al</button>
+      <button type="button" class="btn kucuk ana" data-t="kaydet" ${l.length ? GT.app.girisOz() : 'disabled'} title="Bütün şirketlerdeki değişiklikleri kaydeder">💾 Kaydet</button></div></div>`);
     el.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-t]'); if (!b || b.disabled) return;
       if (b.dataset.t === 'geri') { if (await taslakGeriAl(ay, sonSirket)) { sira.splice(sira.lastIndexOf(son), 1); yeniden(); } return; }
@@ -542,6 +544,7 @@
         const b = e.target.closest('[data-t]'); if (!b || b.disabled) return;
         if (b.dataset.t === 'geri') { if (await taslakGeriAl(ay, sirket)) yeniden(); } else { taslakKaydet(ay, sirket); yeniden(); }
       });
+      el.querySelectorAll('[data-t]').forEach((b) => GT.app.girisBagla(b));
       aracDugmeleri.push(el);
       return el;
     };
@@ -1015,7 +1018,12 @@
     u.toast(`⬇ All data indirildi: ${aylar.length} ay (${u.ayAd(ilk)} – ${u.ayAd(son)}) · Fiyatlar ve TÜFE sayfalarıyla, formüllü`, 'ok');
   }
   // test ve tanılama için: kaydedilmemiş adım sayısı / temizleme
-  GT.botasTaslak = { sayi: taslakSayisi, temizle: () => taslaklar.clear() };
+  GT.botasTaslak = {
+    sayi: taslakSayisi, temizle: () => taslaklar.clear(),
+    /** v60: kilitlemeden / çıkmadan önce sorulacak şirketler (js/kilit.js) */
+    liste: () => [...taslaklar.keys()].map((k) => { const i = k.indexOf('|'), ay = k.slice(0, i), s = k.slice(i + 1); return { ay, s, n: taslakSayisi(ay, s) }; }).filter((x) => x.n)
+      .map((x) => ({ ad: `Botaş Alışları · ${x.s} · ${u.ayAd(x.ay)}: ${x.n} değişiklik`, kaydet: () => { taslakKaydet(x.ay, x.s, true); return true; }, geriAl: () => taslakGeriAl(x.ay, x.s, true) })),
+  };
   const ALL_IPUCU = 'Bütün aylar, en son aya kadar: Botaş Dönem Ft + Revize Ft bütün şirketler alt alta; Fiyatlar ve TÜFE ayrı sayfalarda; formüllü Excel';
   const allDataDugme = () => { const b = u.el('<button type="button" class="btn all-data-btn" title="' + ALL_IPUCU + '">⬇ All data</button>'); b.onclick = () => allData(); return b; };
 
