@@ -24,7 +24,8 @@
     const satirlar = opts.satirlar;
     // v37 (kullanıcı istedi): telefonda yalnız görüntüleme — giriş kutusu, kilit düğmesi ve satır düğmeleri yok, rakamlar düz yazı
     const salt = !!(GT.app && GT.app.salt);
-    const kilit = !salt && (opts.kilitli !== undefined ? !!opts.kilitli : !!(GT.app && GT.app.kilit));
+    const ana = !!(GT.app && GT.app.anaKilitli && GT.app.anaKilitli()); // v60: sağ üstteki ana kilit kapalıysa hiçbir tabloda giriş yok
+    const kilit = !salt && (ana || (opts.kilitli !== undefined ? !!opts.kilitli : !!(GT.app && GT.app.kilit)));
     const al = opts.al || ((r, s) => r[s.k]);
     const girisTip = (s) => s.tip === 'num' || s.tip === 'text' || s.tip === 'sel' || s.tip === 'renk';
     const giris = (r, s) => girisTip(s) && (!s.duzen || s.duzen(r));
@@ -85,7 +86,8 @@
         } else if (s.tip === 'btn') {
           const b = document.createElement('button');
           b.className = 'ikon-btn'; b.type = 'button'; b.textContent = s.yazi || '…'; b.title = s.aciklama || '';
-          if (kilit && s.yazar !== false) { b.disabled = true; b.title = 'Kilitli'; }
+          if (ana) GT.app.girisBagla(b);
+          else if (kilit && s.yazar !== false) { b.disabled = true; b.title = 'Kilitli'; }
           b.onclick = () => s.tik(r, ri);
           td.appendChild(b);
         } else {
@@ -253,7 +255,7 @@
       u.toast(`${yazilan} hücre yapıştırıldı` + (hatali ? `, ${hatali} hücre atlandı` : '') + (kapali ? `, ${kapali} hücre kilitli sütunda olduğu için yazılmadı` : ''), hatali || kapali ? 'uyari' : 'ok');
     });
     // kilitli hücreye tıklanınca açıklama
-    if (kilit) tablo.addEventListener('dblclick', (e) => { if (e.target.closest('td.kilitli')) u.toast('🔒 Bu ay kilitli. Değiştirmek için üstteki "🔒 Kilitli" düğmesine tıklayıp ayı açın.', 'uyari'); });
+    if (kilit) tablo.addEventListener('dblclick', (e) => { if (!e.target.closest('td.kilitli') || (GT.app && !GT.app.anaKontrol())) return; u.toast('🔒 Bu ay kilitli. Değiştirmek için üstteki "🔒 Kilitli" düğmesine tıklayıp ayı açın.', 'uyari'); });
     else if (sut.some((s) => s.kapali)) tablo.addEventListener('dblclick', (e) => {
       const td = e.target.closest('td.kilitli'); const s = td && sut[td.cellIndex];
       if (s && s.kapali) u.toast(`🔒 ${s.b} kilitli. Açmak için sütun başlığındaki "🔒 Kilitli" düğmesine tıklayın.`, 'uyari');
