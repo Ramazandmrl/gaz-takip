@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   const GT = window.GT, u = GT.u, T = GT.tarife;
-  const NS = 'http://www.w3.org/2000/svg', KL = { ink: '#1e1e1e', kir: '#d7262e', mavi: '#1f5fa6', gri: '#6e6556', yesil: '#2e7d4a' };
+  const NS = 'http://www.w3.org/2000/svg', KL = { ink: '#1e1e1e', kir: '#D9600C', mavi: '#A86A00', gri: '#635b53', yesil: '#332D28' };
   const sesUrl = {}; // telefonda (service worker) ses dosyası parça parça istenince çalmıyor: önceden indirilip bellekten çalınır
   T.sesHazirla = (ses) => { if (!sesUrl[ses] && /^http/.test(location.protocol)) fetch(ses).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b) sesUrl[ses] = URL.createObjectURL(b); }).catch(() => {}); };
   /** "İzle" düğmesi: film ve örneğin ayı */
@@ -40,8 +40,8 @@
   T.tahta = function (film, d) {
     const SURE = film.sure, ANLATIM = film.anlatim, SES = film.ses, dik = window.innerWidth < 700, S = film.sahne(d, dik), no = 'th' + Math.random().toString(36).slice(2, 7), dk = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     const ic = u.el(`<div class="tahta${dik ? ' dik' : ''}">
-      <div class="th-yuzey"><svg viewBox="0 0 ${S.w} ${S.h}" role="img" aria-label="${u.esc(film.aciklama(d))}"><defs><pattern id="${no}n" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1.6" fill="#d9d4c7"/></pattern></defs><rect width="${S.w}" height="${S.h}" fill="#fffdf7"/><rect width="${S.w}" height="${S.h}" fill="url(#${no}n)"/><g class="th-b">${S.pano}</g><g class="th-k"></g>
-        <g class="th-kalem"><ellipse cx="6" cy="6" rx="9" ry="4" opacity=".1"/><g transform="rotate(40)"><rect x="-9" y="-70" width="18" height="60" rx="3" fill="#f5b942" stroke="#1e1e1e" stroke-width="2"/><polygon points="-9,-10 9,-10 0,4" fill="#f1d9b5" stroke="#1e1e1e" stroke-width="2"/><polygon points="-3,-4 3,-4 0,4"/><rect x="-9" y="-80" width="18" height="12" rx="3" fill="#e57373" stroke="#1e1e1e" stroke-width="2"/></g></g></svg></div>
+      <div class="th-yuzey"><svg viewBox="0 0 ${S.w} ${S.h}" role="img" aria-label="${u.esc(film.aciklama(d))}"><defs><pattern id="${no}n" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1.6" fill="#ddd6ce"/></pattern></defs><rect width="${S.w}" height="${S.h}" fill="#ffffff"/><rect width="${S.w}" height="${S.h}" fill="url(#${no}n)"/><g class="th-b">${S.pano}</g><g class="th-k"></g>
+        <g class="th-kalem"><ellipse cx="6" cy="6" rx="9" ry="4" opacity=".1"/><g transform="rotate(40)"><rect x="-9" y="-70" width="18" height="60" rx="3" fill="#F58220" stroke="#1e1e1e" stroke-width="2"/><polygon points="-9,-10 9,-10 0,4" fill="#FFDDB8" stroke="#1e1e1e" stroke-width="2"/><polygon points="-3,-4 3,-4 0,4"/><rect x="-9" y="-80" width="18" height="12" rx="3" fill="#BDB4AB" stroke="#1e1e1e" stroke-width="2"/></g></g></svg></div>
       <p class="th-alt" aria-live="off"></p>
       <div class="th-arac"><button type="button" class="btn ana" data-th="oynat"></button><input type="range" min="0" max="${SURE}" step="0.1" value="0" aria-label="Anlatımın neresinde"><span class="th-sure"></span><button type="button" class="btn" data-th="ses"></button></div></div>`);
     const kat = ic.querySelector('.th-k'), kalem = ic.querySelector('.th-kalem'), altY = ic.querySelector('.th-alt'), cubuk = ic.querySelector('input'), sure = ic.querySelector('.th-sure'), oynatB = ic.querySelector('[data-th=oynat]'), sesB = ic.querySelector('[data-th=ses]');
