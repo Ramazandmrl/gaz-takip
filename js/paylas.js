@@ -23,13 +23,13 @@
   'use strict';
   const GT = window.GT, u = GT.u;
   const P = (GT.paylas = {});
-  /** Paylaşım renkleri: programın kahve tonları (v56, Desert Sand); ▲ artış kırmızı, ▼ azalış yeşil */
-  const KAHVE = {
-    murekkep: '#3E2A1F', kirmizi: '#A0673A', vurguYazi: '#865630', artis: '#c0262d', azalis: '#2e7d4a',
-    kagit: '#FFF6E8', govde: '#fef8ef', zebra: '#f8ecda', grup: '#efdfc8', toplam: '#ead7bd', vurgu: '#fbe6cb',
-    cizgi: '#e9d6bb', cerceve: '#ddc6a9', soluk: '#7e5f46', silik: '#b0967b', pasif: '#977c63', altYazi: '#6B4426', altZemin: '#f7ebd9', basCizgi: '#6B4426', kwh: '#2d5c86',
+  /** Paylaşım renkleri: programın siyah, beyaz ve turuncusu (v57); ▲ artış turuncu, ▼ azalış siyah */
+  const SIYAH = {
+    murekkep: '#1A1714', kirmizi: '#F58220', vurguYazi: '#B04A06', artis: '#BF4A05', azalis: '#332D28',
+    kagit: '#F7F5F2', govde: '#ffffff', zebra: '#f9f7f5', grup: '#efeae4', toplam: '#FFDDB8', vurgu: '#FFE8D3',
+    cizgi: '#e0dad3', cerceve: '#cfc7be', soluk: '#635b53', silik: '#a0968c', pasif: '#857b71', altYazi: '#332D28', altZemin: '#f4f0ec', basCizgi: '#332D28', kwh: '#5a524b',
   };
-  const TEMA = { normal: KAHVE, bordo: Object.assign({}, KAHVE, { artis: '#6B4426' }) }; // Ödemeler'de artış da kahve yazılır ('bordo' adı eski kayıtlar için kaldı)
+  const TEMA = { normal: SIYAH, bordo: SIYAH }; // 'bordo' adı eski kayıtlar için kaldı
   let R = TEMA.normal;
   /** Modelin teması (m.tema) ya da paylaşımın yapıldığı sayfa: Ödemeler kendi temasıyla, diğerleri programın renkleriyle */
   const temaSec = (m) => {
