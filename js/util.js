@@ -210,21 +210,47 @@
       const ipucu = `${uzun}${olcekli ? (tam === 'iki' ? '' : tam ? ' · tam rakam' : ' · milyon (6 sıfır atılmış)') : ''}${ek ? ' · ' + ek : ''}`;
       return `<span class="birim-rozet ${tur}" title="${u.esc(ipucu)}"><b>${ad}</b>${alt ? `<span>${alt}</span>` : ''}</span>`;
     },
-    /** Modal pencere. butonlar: [{yazi, tip:'ana'|'tehlike'|'', deger}] -> seçilen deger ile çözülür.
-        birim: başlığın yanındaki birim rozeti(leri) (html; u.birimRozet) */
-    modal({ baslik, icerik, butonlar, genis, sigdir, kapanabilir = true, acilinca, birim }) {
+    /** Geri ve kapat simgesi (v59, kullanıcı istedi: her yerde aynı simge, "Kapat" yazısı yok) */
+    simge: (ad) => `<svg class="pen-sim" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path d="${ad === 'geri' ? 'M13.4 8H3M7.3 3.3 2.6 8l4.7 4.7' : 'M3.6 3.6l8.8 8.800M12.400 3.600l-8.800 8.800'}" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    /** Modal pencere. butonlar: [{yazi, tip:'ana'|'tehlike'|'', deger, sayfa}] -> seçilen deger ile çözülür; [] = alt düğme yok.
+        birim: başlığın yanındaki birim rozeti(leri) (html; u.birimRozet)
+        v59 (kullanıcı istedi: "sayfadan çıkmadan yeni pencereler açılsın, geri ve kapat simgesi olsun"):
+        - Kapatma her pencerede sağ üstteki simgedir; alttaki "Kapat" düğmeleri kaldırıldı.
+        - Bir pencerenin üstüne açılan bilgi penceresinde solda geri simgesi çıkar: yalnız o pencere kapanır (Esc ve boşluğa tıklamak da öyle),
+          başlığın üstünde nereden gelindiği yazar. Kapat simgesi üst üste açılmış bilgi pencerelerinin hepsini kapatıp sayfaya döner;
+          altta kaydedilecek bir form varsa onda durur.
+        - kal: buradan açılan pencerelerde sayfa değiştiren düğmeler (sayfa: true) gösterilmez.
+        - geri: false geri simgesini kaldırır; başka bir değer simgeyi her durumda gösterir ve pencere o değerle çözülür. */
+    modal({ baslik, icerik, butonlar, genis, sigdir, kapanabilir = true, acilinca, birim, geri, kal }) {
       // sigdir: pencere içeriği kadar genişler (en dar hâliyle açılır; tabloya sütun eklenince genişler)
       return new Promise((res) => {
-        const arka = u.el(`<div class="modal-arka"><div class="modal ${genis ? 'genis' : ''}${sigdir ? ' sigdir' : ''}" role="dialog" aria-modal="true">
-          <div class="modal-bas"><h3>${u.esc(baslik || '')}</h3><span class="modal-birim">${birim || ''}</span>${kapanabilir ? '<button class="ikon-btn kapat" title="Kapat" aria-label="Kapat"><span aria-hidden="true">✕</span></button>' : ''}</div>
+        const P = (Array.from(document.querySelectorAll('.modal-arka')).pop() || {}).pen, kalir = !!(kal || (P && P.kal)); // P: altta kalan pencere
+        const dugmeler = (butonlar || [{ yazi: 'Tamam', tip: 'ana', deger: true }]).filter((b) => !(b.sayfa && kalir));
+        const bilgi = kapanabilir && dugmeler.every((b) => b.sayfa); // seçim ya da kayıt istemeyen pencere
+        const geriVar = kapanabilir && (geri === undefined ? !!P && (bilgi || kalir) : geri !== false), zincir = bilgi || (geriVar && kalir);
+        const yol = P && geriVar ? P.yol.concat(P.baslik) : [], once = document.activeElement, yazi = (x) => !!x && /^(INPUT|SELECT|TEXTAREA)$/.test(x.tagName);
+        const arka = u.el(`<div class="modal-arka"><div class="modal ${genis ? 'genis' : ''}${sigdir ? ' sigdir' : ''}${dugmeler.length ? '' : ' altsiz'}" role="dialog" aria-modal="true" aria-label="${u.esc(baslik || '')}" tabindex="-1">
+          <div class="modal-bas">${geriVar ? `<button type="button" class="ikon-btn pen-geri" title="${yol.length ? `Geri: ${u.esc(P.baslik)}` : 'Geri'} (Esc)" aria-label="Geri">${u.simge('geri')}</button>` : ''}${yol.length ? `<div class="pen-ad"><small class="pen-yol" title="${u.esc(yol.join(' › '))}">${u.esc(yol.join(' › '))} ›</small><h3>${u.esc(baslik || '')}</h3></div>` : `<h3>${u.esc(baslik || '')}</h3>`}<span class="modal-birim">${birim || ''}</span>${kapanabilir ? `<button type="button" class="ikon-btn kapat" title="${yol.length && zincir ? 'Kapat (sayfaya dön)' : 'Kapat'}" aria-label="Kapat"><span aria-hidden="true">${u.simge('kapat')}</span></button>` : ''}</div>
           <div class="modal-icerik"></div><div class="modal-alt"></div></div></div>`);
         const ic = arka.querySelector('.modal-icerik');
         if (typeof icerik === 'string') ic.innerHTML = icerik; else if (icerik) ic.appendChild(icerik);
         const alt = arka.querySelector('.modal-alt');
-        const kapat = (deger) => { arka.remove(); document.removeEventListener('keydown', esc); res(deger); };
+        const kapat = (deger) => {
+          const icte = arka.contains(document.activeElement);
+          arka.remove(); document.removeEventListener('keydown', esc);
+          if (icte && once && once.isConnected && !yazi(once)) once.focus({ preventScroll: true }); // klavyeyle kalınan yere dönülür
+          res(deger);
+        };
+        /** Bu pencereyi ve altındaki bilgi pencerelerini kapatır */
+        const hepsiniKapat = () => {
+          const l = zincir ? Array.from(document.querySelectorAll('.modal-arka')) : [];
+          const i = l.indexOf(arka); kapat(null);
+          for (let j = i - 1; j >= 0 && l[j].pen && l[j].pen.zincir; j--) l[j].pen.kapat(null);
+        };
+        arka.pen = { kapat, zincir, kal: kalir, baslik: String(baslik || ''), yol };
         // iç içe pencerelerde Esc yalnız en üsttekini kapatır
         const esc = (e) => { if (e.key === 'Escape' && kapanabilir && arka === Array.from(document.querySelectorAll('.modal-arka')).pop()) { e.stopImmediatePropagation(); kapat(null); } };
-        (butonlar || [{ yazi: 'Tamam', tip: 'ana', deger: true }]).forEach((b) => {
+        dugmeler.forEach((b) => {
           const btn = document.createElement('button');
           btn.className = 'btn ' + (b.tip || '');
           btn.textContent = b.yazi;
@@ -235,21 +261,23 @@
           alt.appendChild(btn);
         });
         if (kapanabilir) {
-          arka.querySelector('.kapat').onclick = () => kapat(null);
+          arka.querySelector('.modal-bas .kapat').onclick = hepsiniKapat;
+          if (geriVar) arka.querySelector('.pen-geri').onclick = () => kapat(geri === undefined || geri === true ? null : geri);
           arka.addEventListener('mousedown', (e) => { if (e.target === arka) kapat(null); });
         }
         document.addEventListener('keydown', esc);
         document.body.appendChild(arka);
         const ilk = ic.querySelector('input,select,textarea');
         if (ilk) setTimeout(() => ilk.focus(), 30);
+        else if (!yazi(once)) setTimeout(() => { if (arka.isConnected && !arka.contains(document.activeElement) && !arka.nextElementSibling) arka.firstElementChild.focus({ preventScroll: true }); }, 30);
         if (acilinca) acilinca(ic, kapat);
       });
     },
     onay(mesaj, { baslik = 'Onay', evet = 'Evet', hayir = 'Vazgeç', tehlike = false } = {}) {
-      return u.modal({ baslik, icerik: `<p>${u.esc(mesaj).replace(/\n/g, '<br>')}</p>`, butonlar: [{ yazi: hayir, deger: false }, { yazi: evet, tip: tehlike ? 'tehlike' : 'ana', deger: true }] }).then((v) => !!v);
+      return u.modal({ geri: false, baslik, icerik: `<p>${u.esc(mesaj).replace(/\n/g, '<br>')}</p>`, butonlar: [{ yazi: hayir, deger: false }, { yazi: evet, tip: tehlike ? 'tehlike' : 'ana', deger: true }] }).then((v) => !!v);
     },
     bilgi(mesaj, baslik) {
-      return u.modal({ baslik: baslik || 'Bilgi', icerik: `<p>${u.esc(mesaj).replace(/\n/g, '<br>')}</p>` });
+      return u.modal({ geri: false, baslik: baslik || 'Bilgi', icerik: `<p>${u.esc(mesaj).replace(/\n/g, '<br>')}</p>` });
     },
     secenekler(liste, secili, bosYazi) {
       let h = bosYazi !== undefined ? `<option value="">${u.esc(bosYazi)}</option>` : '';
