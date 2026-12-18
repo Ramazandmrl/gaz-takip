@@ -455,17 +455,6 @@
   // ---------------------------------------------------------------------
   //  3) Hangi ayın TÜFE'si nerede kullanılır: SKB, GB, LNG/CNG hizmet bedeli
   // ---------------------------------------------------------------------
-  const YERLER = {
-    skb: { ad: 'SKB fiyatları', sayfa: 'fiyatlar', filtre: { sekme: 'bedel' }, sec: '.tufe-serit', once: () => GT.tarife.ic.sakla({ hb: 'skb' }) },
-    il: { ad: 'Şirket bazlı fiyatlar', sayfa: 'fiyatlar', filtre: { sekme: 'il' }, sec: '.tufe-serit' },
-    hizmet: { ad: 'Hizmet fiyatları', sayfa: 'fiyatlar', filtre: { sekme: 'hizmet', kwh: false, sirket: '', ted: '' }, sec: '.tufe-serit' },
-    cng: { ad: 'Alışlar', sayfa: 'cng', sec: '.tufe-serit' },
-    odeme: { ad: 'Ödemeler', sayfa: 'odemeler', sec: '[data-sk="od-lng"]' },
-    kayit: { ad: 'Kayıt', sayfa: 'kayit', filtre: { sekme: 'fis', sirket: '' }, sec: '.kf-dagilim' },
-    rapor: { ad: 'Rapor', sayfa: 'rapor', sec: '[data-rp="fiyat"]' },
-    panel: { ad: 'Ana sayfa', sayfa: 'panel', sec: '.hb-kutu.tufe, [data-sk="tufe"]' },
-    yeni: { ad: 'Yeni ay aç' }, kars: { ad: 'İki ay arasındaki çarpan' },
-  };
   function yerKart(ay, bek) {
     const H = GT.h, app = GT.app, g = E.gecikme(), t = H.tufeUygulanan(ay), ka = H.tufeKaynakAy(ay), he = E.hizmetEtki(ay), sk = E.skbEtki(ay), oa = u.ayKaydir(ay, -1);
     const cari = E.aylik('tufe', ay), cariVar = ok(cari) && (E.girildi(ay) || E.resmiMi(ay)), sonra = (n) => (n === 0 ? 'aynı ay' : `${n} ay önceki ay`);
@@ -475,7 +464,7 @@
     let ornek = '';
     if (i > 0) { const e0 = s.d[i - 1][2], e1 = s.d[i][2], tam = ok(t) && Math.abs(e0 * (1 + t) - e1) < 2e-4; ornek = `Örnek, ${u.esc(s.ad)} 1. kademe: ${u.fmt(e0, 4)} ${tam ? `${carB(t)} =` : '→'} <b>${u.fmt(e1, 4)}</b> TL/Sm3`; }
     const elle = (GT.S.ana.lokasyonlar || []).filter((l) => l.aktif !== false && H.hizmet(ay, l.id).manuel && H.hizmet(ay, l.id).h > 0).length;
-    const link = (l) => `<div class="te-nl">${l.map((id) => `<button type="button" class="te-yer" data-yer="${id}">${u.esc(YERLER[id].ad)}</button>`).join('')}</div>`;
+    const link = (l) => `<div class="te-nl">${l.map((id) => `<button type="button" class="te-yer" data-yer="${id}" aria-haspopup="dialog">${u.esc(E.YERLER[id].ad)}</button>`).join('')}</div>`;
     /** Akış: hangi ayın TÜFE'si → hangi ayın bedeli */
     const akis = (a, d, n, ad) => `<div class="te-akis" data-n="${n}"><span class="te-ak t"><small>TÜFE</small><b>${u.esc(u.ayAd(a))}</b><strong>${ok(d) ? yz(d) : E.aciklandi(a) ? 'girilmedi' : 'açıklanmadı'}</strong></span><span class="te-ak-ok"><small>${n ? `${n} ay sonra` : 'aynı ay'}</small><svg viewBox="0 0 34 12" width="34" height="12" aria-hidden="true"><path d="M1 6h30M26 1.6 31 6l-5 4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="te-ak h"><small>${ad}</small><b>${u.esc(u.ayAd(ay))}</b><strong>${ok(d) ? car(d) : '× ?'}</strong></span></div>`;
     const blok = (id, kural, ak, ac, l) => `<section class="te-nb" data-nb="${id}"><p class="te-kural">${kural}</p>${ak}${ac.filter(Boolean).map((x) => `<p class="te-nac">${x}</p>`).join('')}${l.length ? link(l) : ''}</section>`;
@@ -493,17 +482,14 @@
     const kutu = (id, z) => `<button type="button" class="te-ku" data-ku="${id}" data-kay="${z.kay}" aria-haspopup="dialog"><span class="te-ku-b"><b class="te-cip">${z.kod}</b><i aria-hidden="true">›</i></span><span class="te-ku-a">${z.ad}</span><span class="te-ku-t"><span><small>${u.esc(u.ayKisa(z.kay))} TÜFE</small><strong>${ok(z.d) ? yz(z.d) : '–'}</strong></span><span><small>${z.hedef ? u.esc(u.ayKisa(z.hedef)) : 'çarpan'}</small><strong>${ok(z.d) ? car(z.d) : '× ?'}</strong></span></span><span class="te-ku-k">${z.alt}</span></button>`;
     const k = u.el(`<section class="te-kart yer" aria-label="Hangi ayın TÜFE'si nerede kullanılır"><header><div class="te-ad"><h3>Hangi ayın TÜFE'si</h3><span>${AA} hesabı</span></div><span class="te-pay"></span></header><div class="te-kutular">${Object.entries(KUTU).map(([id, z]) => kutu(id, z)).join('')}</div></section>`);
     k.addEventListener('click', (e) => { const b = e.target.closest('[data-ku]'); if (b) kutuAc(b.dataset.ku); });
-    /** Kutunun penceresi. İçindeki bağlantı önce pencereyi kapatır, sonra ilgili yere gider */
+    /** Kutunun penceresi. İçindeki bağlantılar sayfadan çıkmaz: bilgi bu pencerenin üstünde yeni pencerede açılır (v59, kullanıcı istedi; js/tufe-pencere.js) */
     function kutuAc(id) {
       const z = KUTU[id], ic = u.el(`<div class="tf-pencere te-kup">${z.ic()}</div>`);
-      return u.modal({ baslik: id === 'ay' ? 'Hangi ay hangi TÜFE' : `${z.ad}${id === 'hizmet' ? ' (LNG / CNG)' : ` (${z.kod})`}`, icerik: ic, butonlar: [{ yazi: 'Kapat', tip: 'ana', deger: null }], acilinca: (_, kapat) => ic.addEventListener('click', (e) => {
+      return u.modal({ baslik: id === 'ay' ? 'Hangi ay hangi TÜFE' : `${z.ad}${id === 'hizmet' ? ' (LNG / CNG)' : ` (${z.kod})`}`, icerik: ic, kal: true, butonlar: [], acilinca: (_, kapat) => ic.addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return;
         if ('fark' in b.dataset) { ayrinti('hizmet', ay); return; }
         if ('skb' in b.dataset) { ayrinti('skb', ay); return; }
-        const yer = b.dataset.yer, y = YERLER[yer]; if (!y) return; kapat(null);
-        if (yer === 'yeni') { app.yeniAy(); return; }
-        if (yer === 'kars') { const o = O(), s0 = E.sonAy('tufe'); o.sekme = 'kars'; o.k2 = [u.ayKaydir(ay, -12), ay].map((x) => (x > s0 ? s0 : x)); window.scrollTo(0, 0); app.ciz(); E.goster('tufe', '.te-iki'); return; }
-        app.git(y.sayfa, y.filtre, y.once); E.goster(y.sayfa, y.sec);
+        if (b.dataset.yer) E.yerAc(b.dataset.yer, ay, kapat);
       }) });
     }
     const bolum = () => ({ kolonlar: [{ ad: 'Yer' }, { ad: 'Hangi ayın TÜFE\'si', sol: true }, { ad: 'Oran' }, { ad: 'Çarpan' }], satirlar: [['SKB, sistem kullanım bedeli', ka, t, g], ['LNG / CNG hizmet bedeli', ka, t, g], ['GB, güvence bedeli', ay, cariVar ? cari : null, 0]].map((x) => ({ tip: '', h: [{ y: x[0], kalin: true }, `${u.ayAd(x[1])} (${sonra(x[3])})`, yz(x[2]), car(x[2])] })) });
@@ -519,7 +505,7 @@
     const ac = hz ? 'Hizmet bedeli TÜFE\'den farklı değişen lokasyonlar' : 'SKB\'si TÜFE\'den farklı değişen aylar (yeni tarife)', not = hz ? 'Bu bedeller Excel\'den elle girilmiş olarak gelir; çoğunlukla yeni sözleşme ya da tedarikçi değişikliğidir. Fiyatlar › LNG/CNG hizmet fiyatı giriş sayfasından düzeltilir.' : 'Bunlar EPDK\'nin yeni tarife dönemi ya da ara kararlarıdır; izleyen aylar yine TÜFE ile artar.';
     const ic = u.el(`<div class="tf-pencere"><div class="pn-arac"><span class="pn-aciklama">${ac}</span><span class="pn-sag"></span></div><div class="pn-govde"><div class="tablo-kap"><table class="tufe-tablo tg-tablo tf-tablo"><thead><tr>${kol.map((x) => `<th class="${x.sol ? 'sol' : ''}">${u.esc(x.ad)}${x.alt ? `<small>${u.esc(x.alt)}</small>` : ''}</th>`).join('')}</tr></thead><tbody>${sat.map((x) => `<tr class="${x.grup ? 'yil' : ''}">${x.h.map((v, j) => (j ? `<td class="${kol[j].sol ? 'sol' : ''}">${u.esc(v)}</td>` : `<th${x.alt ? ' class="ayad"' : ''}>${u.esc(v)}</th>`)).join('')}</tr>`).join('')}</tbody></table></div><div class="trend-not soluk kucuk">${not}</div></div></div>`);
     ic.querySelector('.pn-sag').appendChild(GT.paylas.buton(() => ({ ust: GT.ozet.baslik(), baslik: ac, alt: '', bolumler: [{ kolonlar: kol, satirlar: sat.map((x) => ({ tip: x.grup ? 'grup' : x.alt ? 'alt' : '', h: x.h })) }], not, dosya: hz ? 'hizmet-bedeli-tufeden-farkli' : 'skb-yeni-tarife' })));
-    return u.modal({ baslik: hz ? 'LNG / CNG hizmet bedelleri' : 'Sistem kullanım bedeli', icerik: ic, genis: true, sigdir: true, butonlar: [{ yazi: 'Kapat', tip: 'ana', deger: null }] });
+    return u.modal({ baslik: hz ? 'LNG / CNG hizmet bedelleri' : 'Sistem kullanım bedeli', icerik: ic, genis: true, sigdir: true, butonlar: [] });
   }
 
   /** Sağ üstteki iki küçük kilit: Sayfa (TÜFE / Yİ-ÜFE rakamları) ve Program (seçili ayın bütün programdaki kilidi). Açıklama üzerine gelince çıkar */
