@@ -306,7 +306,9 @@
     return s;
   }
 
-  GT.rapor = { veri, kopru, ayTutar, hucreModel };
+  GT.rapor = { veri, kopru, ayTutar, hucreModel,
+    /** "Botaş birim fiyatları" bölümü: { html, model } (TÜFE sayfasındaki pencerede de açılır; js/tufe-pencere.js) */
+    fiyat(ay) { const v = veri(ay), b = v.bolumler.find((x) => x.id === 'fiyat'); return b ? { html: bolumHtml(b), model: () => model(Object.assign({}, v, { bolumler: [b] }), false, false) } : null; } };
   GT.sayfalar.rapor = {
     ciz(kap, ay) {
       const app = GT.app;
