@@ -14,6 +14,8 @@
    - Satırın üzerine gelince aynı ay iki listede de renklenir. Tıklayınca seçilir (Ctrl: ekle / çıkar, Shift: aralık, ok tuşları); Ctrl+C, Kopyala
      ya da sürükleme başlıklarıyla birlikte verir, rakamlar Excel'e sayı olarak gider.
    - "SKB için endeks / GB için endeks" sütunları kalktı. Aynı bilgi simgede ("Kas 26 SKB") ve sağdaki bölümde.
+   v56 (kullanıcı istedi): yıl seçilince iki listede yalnız o yıl kalır (o.tek), ✕ ya da "Bütün yıllar" hepsini geri getirir. Sağdaki bölümün
+   kendi kaydırması yoktur; fare sayfanın neresinde olursa olsun sayfa kayar, uzun bölüm de onunla iner çıkar (yapistir). Karşılaştır yenilendi.
    Hesap ve veri: js/endeks.js, js/endeks-veri.js. Telefonda yalnız görüntüleme. */
 (function () {
   'use strict';
@@ -131,7 +133,9 @@
     const acikMi = (seri, a) => duz && !!o.acik[`${seri}|${a}`];
     const aylar = []; for (let a = [E.son, sonK, bek[bek.length - 1], ay].sort().pop(); a >= '1994-01'; a = u.ayKaydir(a, -1)) aylar.push(a);
     const yillar = Array.from(new Set(aylar.map((a) => a.slice(0, 4)))), ayYok = () => yillar.every((y) => o.kapali[y]);
+    if (o.tek && !yillar.includes(o.tek)) o.tek = '';
     if (o.yilGiz && yillar.some((y) => o.kapali[y])) o.yilGiz = false; // ayları kapalı yılın satırı hep görünür, yoksa yeniden açılamaz
+    const ayGizli = (y) => !!((o.tek && y !== o.tek) || o.kapali[y]), yilGizli = (y) => (o.tek ? y !== o.tek : !!o.yilGiz);
     const kok = u.el('<div class="te-alanlar"></div>');
     const simdiki = (seri, a) => { const k = seri === 'tufe' ? H.tufeKayit(a) : null; return { e03: seri === 'tufe' && bekler(a) ? null : E.deger(seri, a), yz: k && ok(k.degisim) ? k.degisim : null }; };
     const girisi = (seri, a) => o.taslak[`${seri}|${a}`] || (seri === 'tufe' && bekler(a) && E.hazir(a)) || simdiki(seri, a);
@@ -150,7 +154,7 @@
       const T = seri === 'tufe', ac = acikMi(seri, a), bk = T ? bekler(a) : !ok(E.ufe(a)), yeni = bekler(a) || (a > E.son && bk);
       const b = ac ? bilgi(seri, a, girisi(seri, a)) : gorunen(seri, a), var1 = ok(b.e03);
       const s = [T && a === ka ? 'secili' : '', T && a === ay ? 'cari' : '', ac ? 'te-acik' : '', yeni ? 'te-yeni' : '', a.slice(5) === '12' ? 'te-yb' : ''].filter(Boolean).join(' ');
-      const et = `${T ? 'data-satir' : 'data-usatir'}="${a}" data-y="${a.slice(0, 4)}" data-a="${a}"${var1 && !ac ? ` data-k="${seri}|${a}"${salt ? '' : ' draggable="true"'}` : ''}${o.kapali[a.slice(0, 4)] ? ' hidden' : ''}`;
+      const et = `${T ? 'data-satir' : 'data-usatir'}="${a}" data-y="${a.slice(0, 4)}" data-a="${a}"${var1 && !ac ? ` data-k="${seri}|${a}"${salt ? '' : ' draggable="true"'}` : ''}${ayGizli(a.slice(0, 4)) ? ' hidden' : ''}`;
       if (!ac && bk && !var1) {
         const g = E.aciklama(a), t = E.aciklandi(a) ? (salt ? 'açıklandı, girilmedi' : 'açıklandı; Güncelle\'ye basın') : `${g.getDate()} ${u.AYLAR[g.getMonth()]} ${u.gunAd(g)} açıklanacak`;
         return `<tr class="${s}" ${et}>${ayBas(seri, a)}<td class="te-bk" colspan="${T ? 4 : 3}">${t}</td></tr>`;
@@ -161,7 +165,7 @@
     }
     /** Açık satırın altındaki satır: ne olacağı ve düğmeler. Öbür endekste boş durur, satırlar aynı hizada kalır */
     function altSatir(seri, a) {
-      const kol = seri === 'tufe' ? 6 : 5, ac = acikMi(seri, a), y = `data-y="${a.slice(0, 4)}"${o.kapali[a.slice(0, 4)] ? ' hidden' : ''}`;
+      const kol = seri === 'tufe' ? 6 : 5, ac = acikMi(seri, a), y = `data-y="${a.slice(0, 4)}"${ayGizli(a.slice(0, 4)) ? ' hidden' : ''}`;
       if (!ac && !acikMi(seri === 'tufe' ? 'ufe' : 'tufe', a)) return '';
       if (!ac) return `<tr class="te-alt te-bosalt" ${y}><td colspan="${kol}"></td></tr>`;
       const k = `${seri}|${a}`, r = E.elleMi(seri, a);
@@ -187,7 +191,7 @@
     function yilSatiri(seri, y) {
       const T = seri === 'tufe', z = yilOzet(seri, y), ac = !o.kapali[y];
       const bas = `<th class="te-y" scope="row" colspan="2"><button type="button" class="te-yac" data-yilac="${y}" aria-expanded="${ac}" title="${y} yılının aylarını ${ac ? 'kapat' : 'aç'}"><i aria-hidden="true"></i>${y}</button>${z && z.yari !== null ? `<small>ilk ${z.n} ay</small>` : T && y < '2003' ? '<small>1994=100</small>' : ''}</th>`;
-      const et = `class="yil" data-yil="${y}" data-y="${y}" data-a="${y}"${o.yilGiz ? ' hidden' : ''}`;
+      const et = `class="yil" data-yil="${y}" data-y="${y}" data-a="${y}"${yilGizli(y) ? ' hidden' : ''}`;
       if (!z) return `<tr ${et}>${bas}<td colspan="${T ? 4 : 3}"></td></tr>`;
       return `<tr ${et} data-k="${seri}|${y}"${salt ? '' : ' draggable="true"'}>${bas}<td${z.yari !== null ? ` title="${y} yılının ilk ${z.n} ayındaki toplam artış"` : ''}>${z.yari !== null ? yz(z.yari) : ''}</td>${hc(z.b.yil, yz, 'te-o')}${T ? hc(z.b.e25, en) : ''}${hc(z.b.e03, en)}</tr>`;
     }
@@ -199,11 +203,11 @@
       'Yıl satırı yılın son ayını gösterir. TÜİK, Ocak 2026\'da endeksi yeniden 100\'den başlattı: iki endeks de sürdürülür, aylık ve yıllık oran ikisinde aynıdır. 2002 ve öncesi 1994=100 endeksidir.');
     const kU = kart('ufe', 'Üretici fiyatları', '<th>Aylık</th><th>Yıllık</th><th>Endeks<small>2003=100</small></th>', 'Yurt içi üretici fiyat endeksi. Bilgi içindir, hesaba girmez. 2005 ve öncesi TÜİK\'in geriye doğru hesapladığı seridir.');
 
-    // tabloların üstündeki tek satır: yılları / ayları aç-kapat, yıla git, seçim ve kopyalama (dar ekranda ayrıca TÜFE | Yİ-ÜFE seçimi)
+    // tabloların üstündeki tek satır: yıl seçimi, yılları / ayları aç-kapat, satır seçimi ve kopyalama (dar ekranda ayrıca TÜFE | Yİ-ÜFE seçimi)
     const g = o.seri === 'ufe' ? 'ufe' : 'tufe';
     const cubuk = u.el(`<div class="te-cubuk"><span class="te-sec" role="group" aria-label="Gösterilen endeks">${['tufe', 'ufe'].map((x) => `<button type="button" class="${x}" data-seri="${x}" aria-pressed="${x === g}">${AD[x]}</button>`).join('')}</span>
+      <span class="te-yilsec"><select class="te-sc" data-yilsec aria-label="Gösterilen yıl" title="Seçilen yıl tek başına gösterilir"><option value="">${salt ? 'Her yıl' : 'Bütün yıllar'}</option>${yillar.map((y) => `<option>${y}</option>`).join('')}</select><button type="button" class="te-kapa" data-yilhepsi title="Bütün yılları göster" aria-label="Bütün yılları göster">✕</button></span>
       <button type="button" class="te-gz" data-gizle="yil"><i aria-hidden="true"></i><span></span></button><button type="button" class="te-gz" data-gizle="ay"><i aria-hidden="true"></i><span></span></button>
-      <select class="te-sc" data-yilagit aria-label="Yıla git"><option value="">${salt ? 'Yıl' : 'Yıla git'}</option>${yillar.map((y) => `<option>${y}</option>`).join('')}</select>
       ${salt ? '' : '<span class="te-secb" aria-live="polite"></span>'}</div>`);
     kok.dataset.seri = g; kok.append(cubuk, kT, kU);
 
@@ -212,8 +216,15 @@
       for (const [k, kapali, ad] of [['yil', !!o.yilGiz, 'Yılları'], ['ay', ayYok(), 'Ayları']]) {
         const b = cubuk.querySelector(`[data-gizle="${k}"]`);
         b.setAttribute('aria-pressed', kapali); b.querySelector('i').textContent = kapali ? '+' : '−'; b.querySelector('span').textContent = `${ad} ${kapali ? 'aç' : 'kapat'}`;
+        b.hidden = !!o.tek; // tek yıl gösterilirken anlamı yok
         b.title = k === 'yil' ? (kapali ? 'Yıl özet satırlarını gösterir' : 'Yıl özet satırlarını gizler, yalnız aylar kalır') : kapali ? 'Bütün yılların aylarını açar' : 'Yalnız yıllar kalır. Tek bir yılı açmak için yılın adına tıklayın';
       }
+      const s = cubuk.querySelector('.te-yilsec'); s.classList.toggle('dolu', !!o.tek); s.querySelector('select').value = o.tek || ''; s.querySelector('button').hidden = !o.tek;
+    }
+    function uygula() {
+      kok.querySelectorAll('tbody tr[data-y]').forEach((r) => { r.hidden = r.dataset.yil ? yilGizli(r.dataset.y) : ayGizli(r.dataset.y); });
+      kok.querySelectorAll('.te-yac').forEach((b) => { const ac = !o.kapali[b.dataset.yilac]; b.setAttribute('aria-expanded', ac); b.title = `${b.dataset.yilac} yılının aylarını ${ac ? 'kapat' : 'aç'}`; });
+      cubukYaz(); secGoster(); hizala(kok);
     }
     const gorunenKart = () => (kT.offsetParent ? kT : kU);
     /** degis() durumu değiştirir; bakılan yıl (ya da tıklanan yıl) ekranda aynı yerde kalır */
@@ -221,16 +232,20 @@
       const t = gorunenKart(), l = [...t.querySelectorAll('tbody tr')], ust = t.querySelector('thead th').getBoundingClientRect().bottom;
       const bk = yil ? null : l.find((r) => !r.hidden && r.getBoundingClientRect().bottom > ust + 4), y = yil || (bk && bk.dataset.y);
       const yer = () => { const r = l.find((x) => !x.hidden && x.dataset.y === y); return r ? r.getBoundingClientRect().top : null; };
-      const once = yer(); degis();
-      kok.querySelectorAll('tbody tr[data-y]').forEach((r) => { r.hidden = r.dataset.yil ? !!o.yilGiz : !!o.kapali[r.dataset.y]; });
-      kok.querySelectorAll('.te-yac').forEach((b) => { const ac = !o.kapali[b.dataset.yilac]; b.setAttribute('aria-expanded', ac); b.title = `${b.dataset.yilac} yılının aylarını ${ac ? 'kapat' : 'aç'}`; });
-      cubukYaz(); secGoster(); hizala(kok);
+      const once = yer(); degis(); uygula();
       const sonra = yer(); if (once !== null && sonra !== null) window.scrollBy(0, sonra - Math.max(once, ust));
     }
     function gizle(ne) {
       gorunum(() => {
         if (ne === 'yil') { o.yilGiz = !o.yilGiz; if (o.yilGiz) o.kapali = {}; } else { const ac = ayYok(); o.kapali = {}; if (!ac) { for (const y of yillar) o.kapali[y] = true; o.yilGiz = false; } }
       });
+    }
+    /** Yalnız bu yıl; '' bütün yılları geri getirir (bakılan yıl ekranda yerinde kalır) */
+    function tekYil(y) {
+      const e = o.tek, geri = () => { if (e && o.tekKap) o.kapali[e] = true; o.tekKap = false; }; // ayları kapalıyken seçilen yıl, seçim bitince yeniden kapanır
+      if (!y) { gorunum(() => { geri(); o.tek = ''; }, e); return; }
+      geri(); o.tekKap = !!o.kapali[y]; o.tek = y; delete o.kapali[y]; uygula();
+      const f = kok.getBoundingClientRect().top - parseFloat(getComputedStyle(cubuk).top); if (f < 0) window.scrollBy(0, f);
     }
     const yilAc = (y, ac) => gorunum(() => { if (ac === undefined ? o.kapali[y] : ac) delete o.kapali[y]; else o.kapali[y] = true; }, y);
 
@@ -263,8 +278,8 @@
       const sr = ['tufe', 'ufe'].filter((s) => Object.keys(S.l).some((k) => seriOf(k) === s)); if (!sr.length) return null;
       const l = [...kT.querySelectorAll('tbody tr[data-a]')].map((x) => x.dataset.a).filter((a) => sr.some((s) => S.l[`${s}|${a}`]));
       const tl = l.filter((a) => S.l[`tufe|${a}`]), eski = tl.filter((a) => a.slice(0, 4) < '2003').length, taban = !eski ? '2003=100' : eski === tl.length ? '1994=100' : '2003=100, 2002 ve öncesi 1994=100';
-      const OR = '0\\.00%', EN = '\\#\\,\\#\\#0\\.00', kol = [['Yıl', '#1a1714'], ['Ay', '#1a1714']];
-      if (sr.includes('tufe')) kol.push(...['TÜFE aylık', 'TÜFE yıllık', 'TÜFE endeksi (2025=100)', `TÜFE endeksi (${taban})`].map((x) => [x, '#8f0417']));
+      const OR = '0\\.00%', EN = '\\#\\,\\#\\#0\\.00', kol = [['Yıl', '#3E2A1F'], ['Ay', '#3E2A1F']];
+      if (sr.includes('tufe')) kol.push(...['TÜFE aylık', 'TÜFE yıllık', 'TÜFE endeksi (2025=100)', `TÜFE endeksi (${taban})`].map((x) => [x, '#6B4426']));
       if (sr.includes('ufe')) kol.push(...['Yİ-ÜFE aylık', 'Yİ-ÜFE yıllık', 'Yİ-ÜFE endeksi (2003=100)'].map((x) => [x, '#0d3e7c']));
       const or = (v) => (ok(v) ? { t: yz(v).replace('−', '-'), v: u.yuvarla(v, 4), b: OR } : null), ed = (v) => (ok(v) ? { t: en(v), v: u.yuvarla(v, 2), b: EN } : null);
       const st = l.map((a) => {
@@ -277,7 +292,7 @@
         return h;
       });
       const F = "font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:11pt;";
-      const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;${F}"><tr>${kol.map(([x, r], i) => `<th style="${F}background:${r};color:#ffffff;font-weight:700;text-align:${i < 2 ? 'left' : 'right'};border:.5pt solid #bdb5a8;">${u.esc(x)}</th>`).join('')}</tr>${st.map((h) => `<tr>${h.map((c, i) => `<td${c && c.v !== undefined ? ` x:num="${c.v}"` : ''} style="${F}text-align:${i < 2 ? 'left' : 'right'};border:.5pt solid #bdb5a8;${c && c.b ? `mso-number-format:'${c.b}';` : ''}">${c ? u.esc(c.t) : ''}</td>`).join('')}</tr>`).join('')}</table></body></html>`;
+      const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;${F}"><tr>${kol.map(([x, r], i) => `<th style="${F}background:${r};color:#ffffff;font-weight:700;text-align:${i < 2 ? 'left' : 'right'};border:.5pt solid #cbb294;">${u.esc(x)}</th>`).join('')}</tr>${st.map((h) => `<tr>${h.map((c, i) => `<td${c && c.v !== undefined ? ` x:num="${c.v}"` : ''} style="${F}text-align:${i < 2 ? 'left' : 'right'};border:.5pt solid #cbb294;${c && c.b ? `mso-number-format:'${c.b}';` : ''}">${c ? u.esc(c.t) : ''}</td>`).join('')}</tr>`).join('')}</table></body></html>`;
       return { html, metin: [kol.map((x) => x[0])].concat(st.map((h) => h.map((c) => (c ? c.t : '')))).map((x) => x.join('\t')).join('\r\n'), ozet: secOzet(), kol: kol.map((x) => x[0]), st };
     }
     secimVeri = salt ? null : { kok, veri: kopyaVeri };
@@ -364,7 +379,7 @@
     kok.addEventListener('input', (e) => { if (e.target.matches('.tf-gi')) canli(e.target); });
     kok.addEventListener('change', (e) => {
       const i = e.target;
-      if (i.matches('[data-yilagit]')) { if (o.kapali[i.value]) yilAc(i.value, true); const t = kok.querySelector(`.te-kart.${gorunenKart() === kT ? 'tufe' : 'ufe'} tr[data-y="${i.value}"]:not([hidden])`); if (t) t.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); i.value = ''; return; }
+      if (i.matches('[data-yilsec]')) { tekYil(i.value); return; }
       if (!i.matches('.tf-gi') || !o.acik[`${i.dataset.seri}|${i.dataset.ay}`]) return;
       const m = canli(i); if (!m) { u.toast('Geçerli bir sayı yazın (örn. 1,11 ya da 142,33)', 'hata'); return; }
       const b = bilgi(i.dataset.seri, i.dataset.ay, m), x = { e25: b.e25, e03: b.e03, yz: ok(b.d) ? b.d * 100 : null }[i.dataset.alan]; i.value = ok(x) ? u.fmt(x, 2) : '';
@@ -377,20 +392,20 @@
     kok.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.kilit) kilit(d.kilit); else if (d.kaydet) kaydet(d.kaydet); else if (d.vazgec) { kapat(d.vazgec); ciz(`[data-kilit="${d.vazgec}"]`); } else if (d.resmi) resmiyeDon(d.resmi); else if (d.sil) sil(d.sil);
-      else if (d.seri) { o.seri = d.seri; kok.dataset.seri = o.seri; kok.querySelectorAll('.te-sec button').forEach((x) => x.setAttribute('aria-pressed', x === b)); } else if (d.gizle) gizle(d.gizle); else if (d.yilac) yilAc(d.yilac);
+      else if (d.seri) { o.seri = d.seri; kok.dataset.seri = o.seri; kok.querySelectorAll('.te-sec button').forEach((x) => x.setAttribute('aria-pressed', x === b)); } else if (d.gizle) gizle(d.gizle); else if (d.yilac) yilAc(d.yilac); else if ('yilhepsi' in d) { tekYil(''); cubuk.querySelector('select').focus({ preventScroll: true }); }
       else if ('kopyala' in d) { const v = kopyaVeri(); if (v) u.kopyala(v.html, v.metin).then((x) => u.toast(x ? kopyaYazi(v) : 'Kopyalanamadı', x ? 'ok' : 'hata')); } else if ('secsil' in d) { S.l = {}; secGoster(); }
     });
 
     // --- paylaşım: son iki yılın ayları ve bütün yıllar (395 ay bir resme sığmaz); ekranda kapalı olan yıl / ay paylaşılmaz ---
     const PAY = 24;
     const bolum = (seri) => {
-      const T = seri === 'tufe', st = [], l = aylar.filter((a) => !o.kapali[a.slice(0, 4)] && ok(E.deger(seri, a)) && !(T && bekler(a) && !E.hazir(a)));
+      const T = seri === 'tufe', st = [], l = aylar.filter((a) => !ayGizli(a.slice(0, 4)) && ok(E.deger(seri, a)) && !(T && bekler(a) && !E.hazir(a)));
       const h = (b, yil, ad, d) => [yil, ad, ok(d) ? { y: yz(d), kalin: true } : '', yz(b.yil), ...(T ? [en(b.e25)] : []), en(b.e03)];
       for (const a of l.slice(0, PAY)) { const b = bilgi(seri, a); st.push({ tip: T && a === ka ? 'vurgu' : '', h: h(b, a.slice(0, 4), u.AYLAR[+a.slice(5) - 1] + (T && bekler(a) ? ' *' : '') + (T && a === ka ? ` · ${u.ayKisa(ay)} SKB` : '') + (T && a === ay ? ` · ${u.ayKisa(ay)} GB` : ''), b.d) }); }
-      if (!o.yilGiz) for (const y of yillar) { const z = yilOzet(seri, y); if (z) st.push({ tip: 'grup', h: h(z.b, y, z.yari !== null ? `ilk ${z.n} ay` : '', z.yari) }); }
+      for (const y of yillar) { const z = yilGizli(y) ? null : yilOzet(seri, y); if (z) st.push({ tip: 'grup', h: h(z.b, y, z.yari !== null ? `ilk ${z.n} ay` : '', z.yari) }); }
       return { kolonlar: [{ ad: 'Yıl' }, { ad: 'Ay', sol: true }, { ad: 'Aylık' }, { ad: 'Yıllık' }].concat(T ? [{ ad: 'Endeks', alt: '2025=100' }, { ad: 'Endeks', alt: '2003=100' }] : [{ ad: 'Endeks', alt: '2003=100' }]), satirlar: st };
     };
-    const not = (seri) => [ayYok() ? 'Yılın son ayı.' : `${Object.keys(o.kapali).length ? `Açık yılların son ${PAY} ayı` : `Son ${PAY} ay`}${o.yilGiz ? '' : ' ve bütün yıllar (yılın son ayı)'}.`, seri === 'tufe' ? `SKB ve LNG/CNG hizmet bedelinde ${E.gecikme()} ay önceki ayın, GB'de aynı ayın TÜFE'si kullanılır.${bek.some((a) => E.resmiMi(a)) ? ' * açıklandı, programa henüz işlenmedi.' : ''}` : '', 'Kaynak: TÜİK.'].filter(Boolean).join(' ');
+    const not = (seri) => [o.tek ? `Yalnız ${o.tek} yılı.` : ayYok() ? 'Yılın son ayı.' : `${Object.keys(o.kapali).length ? `Açık yılların son ${PAY} ayı` : `Son ${PAY} ay`}${o.yilGiz ? '' : ' ve bütün yıllar (yılın son ayı)'}.`, seri === 'tufe' ? `SKB ve LNG/CNG hizmet bedelinde ${E.gecikme()} ay önceki ayın, GB'de aynı ayın TÜFE'si kullanılır.${bek.some((a) => E.resmiMi(a)) ? ' * açıklandı, programa henüz işlenmedi.' : ''}` : '', 'Kaynak: TÜİK.'].filter(Boolean).join(' ');
     for (const [k, seri] of [[kT, 'tufe'], [kU, 'ufe']]) k.querySelector('.te-pay').appendChild(GT.paylas.buton(() => ({ ust: GT.ozet.baslik(), baslik: AD[seri], alt: seri === 'tufe' ? 'Tüketici fiyatları · TÜİK' : 'Yurt içi üretici fiyatları · TÜİK', bolumler: [bolum(seri)], not: not(seri), dosya: `${seri === 'tufe' ? 'tufe' : 'yi-ufe'}-${ay}` })));
     cubukYaz();
     return { k: kok, bolum, not, bek, anaKilit, hazirla: () => { secGoster(); hizala(kok); } };
@@ -482,19 +497,40 @@
     return k;
   }
 
+  /** Sağdaki bölüm (k) ekrandan uzunsa: kendi içinde kaymaz, sayfayla birlikte iner ve çıkar. Aşağı kayarken sonu ekranın altına gelince, yukarı
+      kayarken başı üst çubuğun altına gelince orada durur. Yön değişince bulunduğu yer üst boşluk olarak yazılır, böylece hiç sıçramaz */
+  function yapistir(k, g, liste) {
+    let ust = 0, boy = 0, uzun = false, yon = 0, eski = window.scrollY;
+    const koy = (y, bosluk) => { yon = y; k.style.marginTop = bosluk + 'px'; k.style.top = y > 0 ? innerHeight - boy - 10 + 'px' : 'auto'; k.style.bottom = y > 0 ? 'auto' : innerHeight - ust - boy + 'px'; };
+    const kur = () => {
+      k.style.marginTop = k.style.top = k.style.bottom = ''; yon = 0; eski = window.scrollY;
+      const c = getComputedStyle(k); uzun = false; if (c.position !== 'sticky') return;
+      ust = parseFloat(c.top); boy = k.offsetHeight; uzun = boy > innerHeight - ust - 10;
+      if (uzun) koy(-1, Math.min(Math.max(0, ust - g.getBoundingClientRect().top), Math.max(0, g.offsetHeight - boy)));
+    };
+    const kay = () => {
+      if (!k.isConnected) { window.removeEventListener('scroll', kay); window.removeEventListener('resize', kur); goz.disconnect(); return; }
+      const d = window.scrollY - eski; eski = window.scrollY; if (!uzun || !d || Math.sign(d) === yon) return;
+      koy(Math.sign(d), Math.max(0, k.getBoundingClientRect().top - g.getBoundingClientRect().top));
+    };
+    const goz = new ResizeObserver(() => { if (k.isConnected) kur(); else goz.disconnect(); });
+    goz.observe(liste); goz.observe(k);
+    window.addEventListener('scroll', kay, { passive: true }); window.addEventListener('resize', kur);
+    kur();
+  }
+
   GT.sayfalar.tufe = {
     ayBagli: true,
     kilitSimge: true, // v54: uzun kilit şeridi yerine sağ üstteki "Program" kilidi
-    // açılış görünümü (js/gorunum.js): yalnız açık sekmenin seçimleri. Karşılaştırılan yıllar "son dört yıl" ise yazılmaz: yeni yıl gelince kayar
+    // açılış görünümü (js/gorunum.js): yalnız açık sekmenin seçimleri. Son yıl ve hazır karşılaştırmalar adıyla yazılır: yeni ay / yıl gelince kayar
     gorunum: {
       durum: O,
       al(o) {
         const s = o.sekme || 'liste'; if (s === 'yer') return { sekme: s };
-        if (s === 'liste') return { sekme: s, yilGiz: !!o.yilGiz, kapali: Object.keys(o.kapali).filter((y) => o.kapali[y]).sort(), seri: GT.app.salt ? o.seri || 'tufe' : '' };
-        const y = (o.kYil || []).slice().sort().reverse(), son = +E.sonAy('tufe').slice(0, 4), sonlar = y.length === (GT.app.salt ? 3 : 4) && y.every((x, i) => +x === son - i);
-        return { sekme: s, kGor: o.kGor || 'aylik', kYil: sonlar ? [] : y };
+        if (s === 'liste') return { sekme: s, tek: o.tek ? (o.tek === E.sonAy('tufe').slice(0, 4) ? 'son' : o.tek) : '', yilGiz: !!o.yilGiz, kapali: Object.keys(o.kapali).filter((y) => o.kapali[y]).sort(), seri: GT.app.salt ? o.seri || 'tufe' : '' };
+        return Object.assign({ sekme: s }, E.karsiAl(o));
       },
-      ver(o, v) { o.sekme = v.sekme; o.yilGiz = !!v.yilGiz; o.kapali = Object.fromEntries((v.kapali || []).map((y) => [y, true])); if (v.seri) o.seri = v.seri; else delete o.seri; if (v.kYil && v.kYil.length) o.kYil = v.kYil; else delete o.kYil; if (v.kGor) o.kGor = v.kGor; else delete o.kGor; },
+      ver(o, v) { o.sekme = v.sekme; o.tek = v.tek === 'son' ? E.sonAy('tufe').slice(0, 4) : v.tek || ''; o.yilGiz = !!v.yilGiz; o.kapali = Object.fromEntries((v.kapali || []).map((y) => [y, true])); if (v.seri) o.seri = v.seri; else delete o.seri; E.karsiVer(o, v); },
     },
     ciz(kap, ay) {
       const app = GT.app, o = O(), sekmeler = [['liste', 'Aylar ve yıllar'], ['kars', 'Karşılaştır'], ['yer', 'Nerede kullanılıyor']]; // üçüncüsü yalnız yan bölümün sığmadığı ekranda (telefon, dar pencere) görünür
@@ -519,7 +555,7 @@
         bolumler: [Object.assign(y.bolum(), { baslik: 'TÜFE nerede kullanılıyor' }), Object.assign(a.bolum('tufe'), { baslik: 'TÜFE · tüketici fiyatları' }), Object.assign(a.bolum('ufe'), { baslik: 'Yİ-ÜFE · yurt içi üretici fiyatları' })], not: a.not('tufe'), dosya: `tufe-ufe-${ay}` }), 'Sayfayı paylaş'));
       if (!app.salt) arac.append(kilitler(ay, a.anaKilit));
       if (sek0 === 'yer') return;
-      a.hazirla();
+      a.hazirla(); if (!app.salt) yapistir(y.k, g, a.k);
       let gen = 0;
       const boyut = new ResizeObserver(() => { if (!a.k.isConnected) { boyut.disconnect(); return; } if (Math.abs(a.k.clientWidth - gen) > 1) { gen = a.k.clientWidth; hizala(a.k); } });
       boyut.observe(a.k);
