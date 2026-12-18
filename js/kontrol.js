@@ -140,7 +140,7 @@
     }
 
     const say = (s) => l.filter((x) => x.sev === s).length;
-    return { ay, bulgular: l, sayim: { hata: say('hata'), uyari: say('uyari'), bilgi: say('bilgi') }, mutabakat, revizeKars, kilitli: !!(app && app.kilitli && app.kilitli(ay)) };
+    return { ay, bulgular: l, sayim: { hata: say('hata'), uyari: say('uyari'), bilgi: say('bilgi') }, mutabakat, revizeKars, kilitli: !!(app && app.ayKilitli && app.ayKilitli(ay)) };
   };
 
   /** Ana sayfa uyarı kutusu için: hatalar her zaman; uyarılar yalnız açık (kilitlenmemiş) ayda */
