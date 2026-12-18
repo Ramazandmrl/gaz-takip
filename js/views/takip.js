@@ -17,7 +17,7 @@
   const GT = window.GT, u = GT.u;
   const TUM = '*';
   // v36 (kullanıcı istedi): kilit düğmesi durumu gösterir — kilitliyken "🔒 Kilitli" (tıklayınca açılır), açıkken "🔓 Açık" (tıklayınca kilitlenir)
-  const KILITLI_BTN = (oz) => `<button class="btn kucuk kilit-dugme" ${oz} aria-pressed="true" title="Konular ve tanımlar kilitli. Değiştirmek için tıklayıp açın"><span aria-hidden="true">🔒</span> Kilitli</button>`;
+  const KILITLI_BTN = (oz) => `<button class="btn kucuk kilit-dugme" ${oz}${GT.app.girisOz()} aria-pressed="true" title="Konular ve tanımlar kilitli. Değiştirmek için tıklayıp açın"><span aria-hidden="true">🔒</span> Kilitli</button>`;
   const ACIK_BTN = (oz) => `<button class="btn kucuk kilit-dugme acik" ${oz} aria-pressed="false" title="Konular ve tanımlar düzenlemeye açık. Kilitlemek için tıklayın"><span aria-hidden="true">🔓</span> Açık</button>`;
   const GOR = 'gt.takip.gor', SEC_S = 'gt.takip.sirket', SEC_K = 'gt.takip.kisi', SEC_T = 'gt.takip.takvim', MODK = 'gt.takip.mod';
   const sutunlar = () => GT.S.ana.takipSutunlari || [];
@@ -84,7 +84,7 @@
     return { toplam: l.length, dolu, devam, oran: l.length ? dolu / l.length : 0 };
   }
 
-  const yapiKilitli = () => !!(GT.S.ana.ayarlar && GT.S.ana.ayarlar.takipKilit);
+  const yapiKilitli = () => GT.app.anaKilitli() || !!(GT.S.ana.ayarlar && GT.S.ana.ayarlar.takipKilit);
   /** Durum / not yazar. not: undefined → değişmez (eski serbest yazı nota taşınır), '' → silinir */
   function durumYaz(ay, s, c, d, not) {
     if (!GT.app.kilitKontrol(ay, true)) return false;
@@ -106,6 +106,7 @@
   /** Tanım değişikliği (konular, kişiler, atamalar): yapı kilitliyse yapılmaz. İlk değişiklikte eski "Sorumlu" adları
       kişi listesine ve şirket sorumlusuna yazılır (bundan sonra liste kullanıcının) */
   function tanimYaz(f, aciklama) {
+    if (!GT.app.anaKontrol()) return false;
     if (yapiKilitli()) { u.toast('🔒 Kapanış tanımları kilitli. Önce "🔒 Kilitli" düğmesine tıklayıp açın.', 'uyari'); return false; }
     const a = GT.S.ana;
     if (!Array.isArray(a.takipKisiler)) {
@@ -136,7 +137,7 @@
       <div class="tk-dz-durum" role="group" aria-label="Durum">${DURUM.map((x) => `<button type="button" class="tk-dr dr-${x.id || 'bos'}" data-v="${x.id}" aria-pressed="${d === x.id}"${dk ? ' disabled' : ''}>${x.ik} ${x.ad}</button>`).join('')}</div>
       <label class="tk-dz-not">Not<textarea rows="3" placeholder="Açıklama, bekleyen evrak, tedarikçi adı…"${dk ? ' disabled' : ''}>${u.esc(notAl(ay, s, c))}</textarea></label>
       ${yk ? '' : `<label class="tk-dz-kisi">Sorumlu (${u.esc(sirketAd(s))} · ${u.esc(c)})<select><option value="">Varsayılan${vars ? ': ' + u.esc(vars) : ' (atanmadı)'}</option>${kisiler().map((k) => `<option${ozel === k ? ' selected' : ''}>${u.esc(k)}</option>`).join('')}</select></label>`}
-      ${dk ? '<p class="soluk kucuk">Bu ay kilitli: yalnız görüntüleme.</p>' : ''}</div>`);
+      ${dk ? '<p class="soluk kucuk">' + (GT.app.anaKilitli() ? 'Program' : 'Bu ay') + ' kilitli: yalnız görüntüleme.</p>' : ''}</div>`);
     f.addEventListener('click', (e) => {
       const b = e.target.closest('.tk-dr');
       if (!b || b.disabled) return;
@@ -189,6 +190,7 @@
 
     /** Konu ekleme formu (Tanımlar, Şirket ve Kişi görünümlerinden; ön değerlerle) */
     async function konuEkle(on = {}) {
+      if (!app.anaKontrol()) return;
       if (yapiKilitli()) { u.toast('🔒 Kapanış tanımları kilitli. Önce "🔒 Kilitli" düğmesine tıklayıp açın.', 'uyari'); return; }
       const kl = kisiler();
       const f = u.el(`<div class="form tk-konu-form">
@@ -287,8 +289,8 @@
       const dk = durumKilit(), d = durum(ham(ay, s, c)), t = termin(ay, c), i = sutunlar().indexOf(c);
       const gec = t && t < bugun() && d !== 'ok';
       return `<tr class="tk-ls dr-${d || 'bos'}"><th>${ilk}</th><td class="tk-ls-kisi">${u.esc(sorumlu(s, c) || '–')}</td><td class="tk-ls-ter${gec ? ' gecikti' : ''}">${t ? terminYaz(t) : '–'}${gec ? '<small>gecikti</small>' : ''}</td>
-        <td class="tk-drl">${DURUM.map((x) => `<button type="button" class="tk-dr dr-${x.id || 'bos'}" data-dr="${x.id}" data-s="${u.esc(s)}" data-c="${i}" aria-pressed="${d === x.id}" title="${x.ad}"${dk ? ' disabled' : ''}>${x.ik}<span> ${x.ad}</span></button>`).join('')}</td>
-        <td class="tk-ls-not"><input type="text" class="tk-not-gir" data-s="${u.esc(s)}" data-c="${i}" value="${u.esc(notAl(ay, s, c))}" placeholder="not…" aria-label="${u.esc(sirketAd(s))} · ${u.esc(c)}: not"${dk ? ' disabled' : ''}></td></tr>`;
+        <td class="tk-drl">${DURUM.map((x) => `<button type="button" class="tk-dr dr-${x.id || 'bos'}" data-dr="${x.id}" data-s="${u.esc(s)}" data-c="${i}" aria-pressed="${d === x.id}" title="${x.ad}"${GT.app.girisOz(dk)}>${x.ik}<span> ${x.ad}</span></button>`).join('')}</td>
+        <td class="tk-ls-not"><input type="text" class="tk-not-gir" data-s="${u.esc(s)}" data-c="${i}" value="${u.esc(notAl(ay, s, c))}" placeholder="not…" aria-label="${u.esc(sirketAd(s))} · ${u.esc(c)}: not"${GT.app.girisOz(dk)}></td></tr>`;
     }
     const listeBas = (ilk) => `<thead><tr><th>${ilk}</th><th>Sorumlu</th><th>Termin</th><th>Durum</th><th>Not</th></tr></thead>`;
     const sayac = (l) => { const ok = l.filter((x) => durum(ham(ay, x.s, x.c)) === 'ok').length, dv = l.filter((x) => durum(ham(ay, x.s, x.c)) === 'devam').length; return `<span class="tk-say"><b>${ok}/${l.length}</b> tamamlandı${dv ? ` · <b>${dv}</b> devam ediyor` : ''}</span>`; };
@@ -362,7 +364,7 @@
     }
 
     function tanimGor() {
-      const yk = yapiKilitli(), kl = kisiler(), sut = sutunlar(), dis = yk ? ' disabled' : '';
+      const yk = yapiKilitli(), kl = kisiler(), sut = sutunlar(), dis = GT.app.girisOz(yk);
       const kap = u.el(`<div class="tk-gor tk-tanim${yk ? ' kilitli' : ''}">
         <div class="takip-arac ${yk ? 'kilitli' : ''}"><span class="soluk kucuk">${yk ? '🔒 Kapanış tanımları kilitli: konular, kişiler ve sorumlular değiştirilemez.' : 'Konuların kimin için olduğunu, sorumlusunu ve terminini; kişileri ve şirket sorumlularını belirleyin.'}</span><span class="bosluk"></span>${yk ? KILITLI_BTN('data-a="kilitAc"') : ACIK_BTN('data-a="kilitle"')}</div>
         <h4 class="tk-h">Konular <small>${sut.length} konu · termin: kapanış ayında gün</small></h4>
@@ -412,7 +414,7 @@
       const sek = u.el(`<div class="pn-grup tk-sekme" role="group" aria-label="Görünüm"><span class="et">Görünüm</span>${[['tablo', '▦ Tablo'], ['sirket', '🏢 Şirket'], ['kisi', '👤 Kişi'], ['takvim', '📅 Takvim'], ['tanim', '⚙ Tanımlar']].map(([k, y]) => `<button type="button" class="kd-cip${gor === k ? ' aktif' : ''}" data-gor="${k}" aria-pressed="${gor === k}">${y}</button>`).join('')}
         ${gor === 'tablo' ? `<span class="tk-mod"><span class="et">Hücreye tıklayınca</span><button type="button" class="kd-cip${mod === 'isaret' ? ' aktif' : ''}" data-mod="isaret" aria-pressed="${mod === 'isaret'}" title="Boş → ✔ tamamlandı → ◐ devam ediyor → boş">✔ İşaretle</button><button type="button" class="kd-cip${mod === 'yazi' ? ' aktif' : ''}" data-mod="yazi" aria-pressed="${mod === 'yazi'}" title="Durum, not ve sorumlu penceresi açılır">✎ Ayrıntı / not</button></span>` : ''}</div>`);
       ic.appendChild(sek);
-      if (dk) {
+      if (dk && !app.anaKilitli()) {
         const k = u.el(`<div class="kilit-serit"><span class="ik">🔒</span><div><b>${u.ayAd(ay)} kilitli · yalnızca görüntüleme</b><span>Geçmiş aylar yanlışlıkla değişmesin diye kapalıdır.</span></div><button class="btn kilit-dugme" aria-pressed="true" title="Ay kilitli. Düzenlemeye açmak için tıklayın"><span aria-hidden="true">🔒</span> Kilitli</button></div>`);
         k.querySelector('button').onclick = async () => { if (await app.kilitAc(ay)) ciz(); };
         ic.appendChild(k);
@@ -424,7 +426,7 @@
       else ic.appendChild(tanimGor());
       // ay notları
       const d = GT.S.donem[ay];
-      const not = u.el(`<div class="takip-not"><label>📝 ${u.ayAd(ay)} notları</label><textarea placeholder="Bu ayla ilgili notlar (fatura bekleyenler, açıklamalar…)" ${dk ? 'disabled' : ''}>${u.esc((d && d.notlar) || '')}</textarea></div>`);
+      const not = u.el(`<div class="takip-not"><label>📝 ${u.ayAd(ay)} notları</label><textarea placeholder="Bu ayla ilgili notlar (fatura bekleyenler, açıklamalar…)"${GT.app.girisOz(dk)}>${u.esc((d && d.notlar) || '')}</textarea></div>`);
       not.querySelector('textarea').addEventListener('change', (e) => {
         if (!app.kilitKontrol(ay, true)) { e.target.value = (d && d.notlar) || ''; return; }
         const dd = GT.store.donem(ay, true); dd.notlar = e.target.value; GT.store.donemDegisti(ay); u.toast('Not kaydedildi', 'ok');
@@ -521,7 +523,7 @@
       if (a === 'ekle') { konuEkle(); return; }
       if (a === 'kilitle') { GT.S.ana.ayarlar.takipKilit = true; GT.store.anaDegisti(); seciliAdim = null; u.toast('🔒 Kapanış konuları ve tanımları kilitlendi', 'ok'); ciz(); return; }
       if (a === 'kilitAc') {
-        if (!(await app.yetkiIste('Kapanış takip konuları ve tanımları değişikliğe açılsın mı'))) return;
+        if (!app.anaKontrol() || !(await app.yetkiIste('Kapanış takip konuları ve tanımları değişikliğe açılsın mı'))) return;
         GT.S.ana.ayarlar.takipKilit = false; GT.store.anaDegisti();
         u.toast('🔓 Konular ve tanımlar düzenlemeye açıldı', 'ok'); ciz();
       }
@@ -728,7 +730,7 @@
   }
   const basKalan = (b0) => { const b = basNorm(b0); return b ? Math.max(0, BAS_MAX - baslikSay(b)) : BAS_MAX; };
   function yeniKart(ay, v = {}) {
-    const yk = yapiKilitli(), sec = secimOku(), tum = sec.includes(TUM), dis = yk ? ' disabled' : '';
+    const yk = yapiKilitli(), sec = secimOku(), tum = sec.includes(TUM), dis = GT.app.girisOz(yk);
     const kap = localStorage.getItem(KS_KAP) === 'all' ? 'all' : 'sirket';
     const kim = kap === 'all' ? 'Tümü (All) kutusunda tek, genel kutucuk' : tum ? 'Tüm şirketler (her şirkete ayrı kutucuk)' : sec.length ? `${sec.length} şirket: ${sec.join(', ')}` : '<span class="ks-uyari">önce Şirketler kutusundan seçin</span>';
     const ka = kapanisAyi(ay), adlar = v.adlar && v.adlar.length ? v.adlar : [''];
@@ -869,7 +871,7 @@
     const d = durum(ham(ay, s, c)), t = termin(ay, c), n = notAl(ay, s, c), i = sutunlar().indexOf(c);
     const gec = t && t < bugun() && d !== 'ok';
     const kisi = sorumlu(s, c), sk = s === TUM ? '' : ((atama()[s] || {})[TUM] || eskiSorumlu(s) || '');
-    return `<li class="dr-${d || 'bos'}${gec ? ' gecikti' : ''}"><label><input type="checkbox" data-ks-k="${i}" data-s="${u.esc(s)}"${d === 'ok' ? ' checked' : ''}${d === 'devam' ? ' data-devam="1"' : ''}${dk ? ' aria-disabled="true"' : ''}><span class="ad">${u.esc(c)}${n ? `<small class="not">📝 ${u.esc(n)}</small>` : ''}</span></label>
+    return `<li class="dr-${d || 'bos'}${gec ? ' gecikti' : ''}"><label><input type="checkbox" data-ks-k="${i}" data-s="${u.esc(s)}"${d === 'ok' ? ' checked' : ''}${d === 'devam' ? ' data-devam="1"' : ''}${GT.app.anaKilitli() ? GT.app.girisOz() : dk ? ' aria-disabled="true"' : ''}><span class="ad">${u.esc(c)}${n ? `<small class="not">📝 ${u.esc(n)}</small>` : ''}</span></label>
       <span class="ks-k-sag">${t ? `<small class="ter${gec ? ' gec' : ''}" title="${gec ? 'Termin geçti' : 'Termin'}">${terminYaz(t).split(' · ')[0]}</small>` : ''}${kisi && kisi !== sk ? `<small class="kisi" title="Sorumlu">👤 ${u.esc(kisi)}</small>` : ''}<button type="button" class="ks-ayr" data-ks-ayr="${i}" data-s="${u.esc(s)}" title="Durum (◐ devam ediyor), not, sorumlu" aria-label="${u.esc(sirketAd(s))} · ${u.esc(c)}: ayrıntı">⋯</button></span></li>`;
   }
   /** v30 (kullanıcı istedi): Tümü (All) uzun kutu: Enerya ve Büyük Marmara için ayrı şirket × kutucuk tablosu (matris).
@@ -885,7 +887,7 @@
     if (!gecerli(s, c)) return `<td class="ks-m-h yok${ek}" title="${u.esc(s)}: bu kutucuk yok">–</td>`;
     const d = durum(ham(ay, s, c)), t = termin(ay, c), n = notAl(ay, s, c), gec = t && t < bugun() && d !== 'ok', k = sorumlu(s, c);
     const ip = `${s} · ${c}: ${durumAd(d)}${t ? ` · termin ${terminYaz(t)}${gec ? ' (geçti)' : ''}` : ''}${k ? ` · 👤 ${k}` : ''}${n ? ` · 📝 ${n}` : ''}`;
-    return `<td class="ks-m-h dr-${d || 'bos'}${gec ? ' gecikti' : ''}${ek}"><label title="${u.esc(ip)}"><input type="checkbox" data-ks-k="${sutunlar().indexOf(c)}" data-s="${u.esc(s)}"${d === 'ok' ? ' checked' : ''}${d === 'devam' ? ' data-devam="1"' : ''}${dk ? ' aria-disabled="true"' : ''} aria-label="${u.esc(ip)}">${n ? '<i class="ks-m-not" aria-hidden="true"></i>' : ''}</label></td>`;
+    return `<td class="ks-m-h dr-${d || 'bos'}${gec ? ' gecikti' : ''}${ek}"><label title="${u.esc(ip)}"><input type="checkbox" data-ks-k="${sutunlar().indexOf(c)}" data-s="${u.esc(s)}"${d === 'ok' ? ' checked' : ''}${d === 'devam' ? ' data-devam="1"' : ''}${GT.app.anaKilitli() ? GT.app.girisOz() : dk ? ' aria-disabled="true"' : ''} aria-label="${u.esc(ip)}">${n ? '<i class="ks-m-not" aria-hidden="true"></i>' : ''}</label></td>`;
   }
   function matrisHtml(ay, g, dk) {
     const ss = g.l.map((x) => x.ad), { bg, sira, ilk } = matrisKolon(ss), p = say(ay, grupKalem(ss, sira));
@@ -933,7 +935,7 @@
       ic.style.setProperty('--renk', u.sirketRenk(s));
       ic.innerHTML = `<div class="ks-pop-ust"><span>👤 ${u.esc(sk || 'sorumlu yok')}</span><span>${p.dolu}/${p.toplam} tamamlandı${p.devam ? ` · ${p.devam} devam` : ''}${p.gec ? ` · <em>${p.gec} gecikti</em>` : ''}</span><b class="ks-rozet${p.toplam && p.dolu === p.toplam ? ' tamam' : ''}">${yzYaz(p)}</b><span class="ks-pop-pay"></span></div>${cubuk(p.oran)}
         ${l.length ? bloklar(l.map((x) => x.c)).map((x) => `<fieldset class="ks-pop-g"><legend>${x.b ? `${u.esc(x.b)}<small>${x.l.length}/${BAS_MAX}</small>` : 'Kutucuklar'}</legend><ul class="ks-kutucuklar">${x.l.map((c) => kutucukSatir(ay, s, c, dk)).join('')}</ul></fieldset>`).join('') : '<p class="ks-ipucu">Bu şirket için kutucuk yok.</p>'}
-        <p class="ks-ipucu">İşaretleyin = tamamlandı · ⋯ ile ◐ devam ediyor, not ve sorumlu${dk ? ' · bu ay kilitli' : ''}</p>`;
+        <p class="ks-ipucu">İşaretleyin = tamamlandı · ⋯ ile ◐ devam ediyor, not ve sorumlu${GT.app.kilitEk(dk)}</p>`;
       u.$$('input[data-devam]', ic).forEach((c) => { c.indeterminate = true; });
       ic.querySelector('.ks-pop-pay').appendChild(payIkon(() => sirketModel(ay, s), s));
     };
@@ -1014,7 +1016,7 @@
       bas.querySelector('.araclar').appendChild(GT.paylas.buton(() => sayfaModel(ay)));
       const sayfa = u.el(`<div class="ks-sayfa">
         <section class="ks-ust" aria-label="Takvim, şirketler, yeni kutucuk ve rapor">${takvimKart(ay)}${sirketlerKart(ay)}${yeniKart(ay)}${raporKart(ay)}</section>
-        <header class="bolum-bas ks-alt-bas"><h2>Takip kutuları</h2><span class="alt">Tümü (All): şirket × kutucuk tablosu · altta şirket kutuları: tıklayınca kutucukları açılır${dk ? ' · bu ay kilitli' : ''}</span></header>
+        <header class="bolum-bas ks-alt-bas"><h2>Takip kutuları</h2><span class="alt">Tümü (All): şirket × kutucuk tablosu · altta şirket kutuları: tıklayınca kutucukları açılır${GT.app.kilitEk(dk)}</span></header>
         <section class="ks-alt" aria-label="Takip kutuları">${allKart(ay, dk)}
           <div class="ks-st-bas"><h3>Şirketler<small>şirket koduna göre · ⠿ tutup sürükleyerek yer değiştirin · tıklayınca kutucuklar</small></h3><button type="button" class="btn kucuk" data-ks="kodSira" title="Şirket kutularını şirket kodu sırasına döndür">↺ Kod sırası</button></div>
           <div class="ks-st-l" aria-label="Şirket kutuları">${kodluSirketler().map((so) => sirketKutu(ay, so)).join('')}</div></section></div>`);
@@ -1029,7 +1031,7 @@
       u.$$('input[data-devam]', sayfa).forEach((c) => { c.indeterminate = true; });
       // ay notları
       const d = GT.S.donem[ay];
-      const not = u.el(`<div class="takip-not ks-not"><label>📝 ${u.ayAd(ay)} notları</label><textarea placeholder="Bu ayla ilgili notlar (fatura bekleyenler, açıklamalar…)" ${dk ? 'disabled' : ''}>${u.esc((d && d.notlar) || '')}</textarea></div>`);
+      const not = u.el(`<div class="takip-not ks-not"><label>📝 ${u.ayAd(ay)} notları</label><textarea placeholder="Bu ayla ilgili notlar (fatura bekleyenler, açıklamalar…)"${GT.app.girisOz(dk)}>${u.esc((d && d.notlar) || '')}</textarea></div>`);
       not.querySelector('textarea').addEventListener('change', (e) => {
         if (!app.kilitKontrol(ay, true)) { e.target.value = (d && d.notlar) || ''; return; }
         const dd = GT.store.donem(ay, true); dd.notlar = e.target.value; GT.store.donemDegisti(ay); u.toast('Not kaydedildi', 'ok');
@@ -1113,7 +1115,7 @@
             u.toast('Şirket kutuları kod sırasına döndü', 'ok'); app.ciz(); return;
           }
           if (a === 'kilitle') { GT.S.ana.ayarlar.takipKilit = true; GT.store.anaDegisti(); u.toast('🔒 Kutucuk yapısı kilitlendi', 'ok'); app.ciz(); return; }
-          if (a === 'kilitAc') { if (!(await app.yetkiIste('Kapanış takip kutucukları ve tanımları değişikliğe açılsın mı'))) return; GT.S.ana.ayarlar.takipKilit = false; GT.store.anaDegisti(); u.toast('🔓 Kutucuk yapısı düzenlemeye açıldı', 'ok'); app.ciz(); return; }
+          if (a === 'kilitAc') { if (!app.anaKontrol() || !(await app.yetkiIste('Kapanış takip kutucukları ve tanımları değişikliğe açılsın mı'))) return; GT.S.ana.ayarlar.takipKilit = false; GT.store.anaDegisti(); u.toast('🔓 Kutucuk yapısı düzenlemeye açıldı', 'ok'); app.ciz(); return; }
         }
         const an = e.target.closest('[data-ks-analiz]');
         if (an) { analizAc(ay, an.dataset.ksAnaliz); return; }
