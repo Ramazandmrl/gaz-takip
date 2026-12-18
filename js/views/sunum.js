@@ -10,8 +10,8 @@
   const GT = window.GT, u = GT.u;
   const ok = (v) => typeof v === 'number' && isFinite(v);
   const R = {
-    kagit: '#f4f0e7', kagitAcik: '#faf7f0', murekkep: '#1a1714', murekkep2: '#3d362e', kirmizi: '#d7262e', yesil: '#2e7d4a',
-    soluk: '#6e6556', silik: '#a39a88', cizgi: '#d3c9b4', grup: '#e8e1d1', zebra: '#f2ede2', toplam: '#e2d9c6', koyuYazi: '#f4f0e7', koyuSoluk: '#c9bfa9',
+    kagit: '#f9efdf', kagitAcik: '#FFF6E8', murekkep: '#3E2A1F', murekkep2: '#6B4426', kirmizi: '#A0673A', yesil: '#2e7d4a',
+    soluk: '#7e5f46', silik: '#b0967b', cizgi: '#ddc6a9', grup: '#efdfc8', zebra: '#f8ecda', toplam: '#ead7bd', koyuYazi: '#FFF6E8', koyuSoluk: '#d4bc9e',
   };
   const FB = 'Montserrat, "Century Gothic", "Segoe UI", sans-serif', FD = '"Courier Prime", "Courier New", monospace';
   const W = 1600, H = 900, KX = 70, KY = 235, KW = W - 140, KH = 590;
