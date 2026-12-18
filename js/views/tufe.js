@@ -278,9 +278,9 @@
       const sr = ['tufe', 'ufe'].filter((s) => Object.keys(S.l).some((k) => seriOf(k) === s)); if (!sr.length) return null;
       const l = [...kT.querySelectorAll('tbody tr[data-a]')].map((x) => x.dataset.a).filter((a) => sr.some((s) => S.l[`${s}|${a}`]));
       const tl = l.filter((a) => S.l[`tufe|${a}`]), eski = tl.filter((a) => a.slice(0, 4) < '2003').length, taban = !eski ? '2003=100' : eski === tl.length ? '1994=100' : '2003=100, 2002 ve öncesi 1994=100';
-      const OR = '0\\.00%', EN = '\\#\\,\\#\\#0\\.00', kol = [['Yıl', '#3E2A1F'], ['Ay', '#3E2A1F']];
-      if (sr.includes('tufe')) kol.push(...['TÜFE aylık', 'TÜFE yıllık', 'TÜFE endeksi (2025=100)', `TÜFE endeksi (${taban})`].map((x) => [x, '#6B4426']));
-      if (sr.includes('ufe')) kol.push(...['Yİ-ÜFE aylık', 'Yİ-ÜFE yıllık', 'Yİ-ÜFE endeksi (2003=100)'].map((x) => [x, '#0d3e7c']));
+      const OR = '0\\.00%', EN = '\\#\\,\\#\\#0\\.00', kol = [['Yıl', '#1A1714'], ['Ay', '#1A1714']];
+      if (sr.includes('tufe')) kol.push(...['TÜFE aylık', 'TÜFE yıllık', 'TÜFE endeksi (2025=100)', `TÜFE endeksi (${taban})`].map((x) => [x, '#332D28']));
+      if (sr.includes('ufe')) kol.push(...['Yİ-ÜFE aylık', 'Yİ-ÜFE yıllık', 'Yİ-ÜFE endeksi (2003=100)'].map((x) => [x, '#B84A08']));
       const or = (v) => (ok(v) ? { t: yz(v).replace('−', '-'), v: u.yuvarla(v, 4), b: OR } : null), ed = (v) => (ok(v) ? { t: en(v), v: u.yuvarla(v, 2), b: EN } : null);
       const st = l.map((a) => {
         const yl = a.length === 4, z = yl ? yilOzet('tufe', a) || yilOzet('ufe', a) : null;
@@ -292,7 +292,7 @@
         return h;
       });
       const F = "font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:11pt;";
-      const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;${F}"><tr>${kol.map(([x, r], i) => `<th style="${F}background:${r};color:#ffffff;font-weight:700;text-align:${i < 2 ? 'left' : 'right'};border:.5pt solid #cbb294;">${u.esc(x)}</th>`).join('')}</tr>${st.map((h) => `<tr>${h.map((c, i) => `<td${c && c.v !== undefined ? ` x:num="${c.v}"` : ''} style="${F}text-align:${i < 2 ? 'left' : 'right'};border:.5pt solid #cbb294;${c && c.b ? `mso-number-format:'${c.b}';` : ''}">${c ? u.esc(c.t) : ''}</td>`).join('')}</tr>`).join('')}</table></body></html>`;
+      const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;${F}"><tr>${kol.map(([x, r], i) => `<th style="${F}background:${r};color:#ffffff;font-weight:700;text-align:${i < 2 ? 'left' : 'right'};border:.5pt solid #cfc7be;">${u.esc(x)}</th>`).join('')}</tr>${st.map((h) => `<tr>${h.map((c, i) => `<td${c && c.v !== undefined ? ` x:num="${c.v}"` : ''} style="${F}text-align:${i < 2 ? 'left' : 'right'};border:.5pt solid #cfc7be;${c && c.b ? `mso-number-format:'${c.b}';` : ''}">${c ? u.esc(c.t) : ''}</td>`).join('')}</tr>`).join('')}</table></body></html>`;
       return { html, metin: [kol.map((x) => x[0])].concat(st.map((h) => h.map((c) => (c ? c.t : '')))).map((x) => x.join('\t')).join('\r\n'), ozet: secOzet(), kol: kol.map((x) => x[0]), st };
     }
     secimVeri = salt ? null : { kok, veri: kopyaVeri };
