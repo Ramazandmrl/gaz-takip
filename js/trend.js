@@ -232,7 +232,7 @@
       dosya: `${M === 'otv' ? 'otv' : 'gaz-birim-fiyatlari'}${M === 'dahil' ? '-otv-dahil' : ''}${K ? `-${K}` : ''}-${ay}`,
     });
     ic.querySelector('.fd-arac').appendChild(GT.paylas.buton(model));
-    return u.modal({ baslik: baslik(), birim: birimRz(), icerik: ic, genis: true, sigdir: true, butonlar: (GT.app.salt ? [] : [{ yazi: 'Fiyatları düzenle →', deger: 'git' }]).concat([{ yazi: 'Kapat', tip: 'ana', deger: null }]) })
+    return u.modal({ baslik: baslik(), birim: birimRz(), icerik: ic, genis: true, sigdir: true, butonlar: GT.app.salt ? [] : [{ yazi: 'Fiyatları düzenle →', deger: 'git', sayfa: true }] })
       .then((v) => { if (v === 'git') GT.app.git('fiyatlar', { sekme: 'botas', kwh: false }); });
   };
   /** TÜFE penceresi: ana sayfada Hızlı bilgi ve TÜFE kutucuğu aynı pencereyi açar (kullanıcı istedi).
@@ -279,7 +279,7 @@
       D.g = b.dataset.v; localStorage.setItem(TUFE_PN, JSON.stringify(D)); ciz();
     });
     ciz();
-    return u.modal({ baslik: 'TÜFE · güncel ve cari aya etki eden', birim: u.birimRozet('oran', 'aylık değişim'), icerik: ic, genis: true, sigdir: true, butonlar: [{ yazi: 'TÜFE sayfası →', deger: 'git' }, { yazi: 'Kapat', tip: 'ana', deger: null }] })
+    return u.modal({ baslik: 'TÜFE · güncel ve cari aya etki eden', birim: u.birimRozet('oran', 'aylık değişim'), icerik: ic, genis: true, sigdir: true, butonlar: [{ yazi: 'TÜFE sayfası →', deger: 'git', sayfa: true }] })
       .then((v) => { if (v === 'git') GT.app.git('tufe'); });
   };
   /** TÜFE kayıtları listesi: endeks, aylık değişim, uygulandığı ay ve çarpan (en yeni üstte; seçili aya uygulanan kırmızı) */
@@ -293,9 +293,9 @@
       aciklama: `Son ${satir.length} kayıt · en yeni üstte`,
       html: `<div class="tablo-kap"><table class="tufe-tablo td-tablo"><thead><tr><th>TÜFE ayı</th><th>Endeks</th><th>Değişim</th><th>Uygulandığı ay</th><th>Çarpan</th></tr></thead>
         <tbody>${satir.map((t) => { const d = H.tufeDegisim(t.ay), k = hedef.has(t.ay); return `<tr class="${k ? 'secili' : ''}"><th>${u.esc(u.ayAd(t.ay))}</th><td>${ok(t.endeks) ? u.fmt(t.endeks, 2) : '–'}</td><td class="${k ? 'kaynak' : ''}">${ok(d) ? u.fmtYuzde(d, 2) : '–'}</td><td>${u.esc(u.ayAd(u.ayKaydir(t.ay, gec)))}</td><td>${ok(d) ? '× ' + u.fmt(1 + d, 4) : '–'}</td></tr>`; }).join('')}</tbody></table></div>`,
-      not: `n-${gec} kuralı: bir ayın TÜFE değişimi ${gec} ay sonraki hizmet birim fiyatına uygulanır. Kırmızı satır ${u.esc(kime)} uygulanan TÜFE.`,
+      not: `n-${gec} kuralı: bir ayın TÜFE değişimi ${gec} ay sonraki hizmet birim fiyatına uygulanır. Renkli satır ${u.esc(kime)} uygulanan TÜFE.`,
       model: () => ({
-        ust: GT.ozet.baslik(), baslik: 'TÜFE endeksleri ve değişimler', alt: `Son ${satir.length} kayıt · kırmızı: ${kime} uygulanan`,
+        ust: GT.ozet.baslik(), baslik: 'TÜFE endeksleri ve değişimler', alt: `Son ${satir.length} kayıt · renkli: ${kime} uygulanan`,
         bolumler: [{ kolonlar: [{ ad: 'TÜFE ayı' }, { ad: 'Endeks' }, { ad: 'Değişim' }, { ad: 'Uygulandığı ay' }, { ad: 'Çarpan' }],
           satirlar: satir.map((t) => { const d = H.tufeDegisim(t.ay); return { tip: hedef.has(t.ay) ? 'vurgu' : '', h: [u.ayAd(t.ay), ok(t.endeks) ? u.fmt(t.endeks, 2) : '–', ok(d) ? u.fmtYuzde(d, 2) : '–', u.ayAd(u.ayKaydir(t.ay, gec)), ok(d) ? '× ' + u.fmt(1 + d, 4) : '–'] }; }) }],
         not: `n-${gec} kuralı: bir ayın TÜFE değişimi ${gec} ay sonraki hizmet bedeline uygulanır.`,
@@ -659,7 +659,7 @@
     const kimeYazi = yil ? yil + ' aylarına' : u.ayAd(ay) + ' ayına';
     const html = `<div class="tablo-kap"><table class="tufe-tablo"><thead><tr><th>Aylık %</th>${yillar.map((y) => `<th>${y}</th>`).join('')}</tr></thead>
         <tbody>${govde}</tbody><tfoot><tr><th>Yıl birikimli</th>${birikim}</tr></tfoot></table></div>`;
-    const not = `En yakın ay üstte, en yeni yıl solda. n-${gecikme} kuralı: bir ayın TÜFE değişimi ${gecikme} ay sonraki hizmet bedeline uygulanır. Kırmızı rakam ${u.esc(kimeYazi)} uygulanan değişim.`;
+    const not = `En yakın ay üstte, en yeni yıl solda. n-${gecikme} kuralı: bir ayın TÜFE değişimi ${gecikme} ay sonraki hizmet bedeline uygulanır. Renkli rakam ${u.esc(kimeYazi)} uygulanan değişim.`;
     const model = () => {
       let alt;
       if (yil) {
@@ -680,7 +680,7 @@
       return {
         ust: GT.ozet.baslik(), baslik: 'TÜFE aylık değişim (%)', alt,
         bolumler: [{ kolonlar: [{ ad: 'Ay' }].concat(yillar.map((y) => ({ ad: y }))), satirlar }],
-        not: `n-${gecikme} kuralı: bir ayın TÜFE değişimi ${gecikme} ay sonraki hizmet bedeline uygulanır. Kırmızı hücre ${kimeYazi} uygulanan değişim.`,
+        not: `n-${gecikme} kuralı: bir ayın TÜFE değişimi ${gecikme} ay sonraki hizmet bedeline uygulanır. Renkli hücre ${kimeYazi} uygulanan değişim.`,
         dosya: `tufe-${yil || ay}`,
       };
     };
