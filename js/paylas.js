@@ -23,23 +23,15 @@
   'use strict';
   const GT = window.GT, u = GT.u;
   const P = (GT.paylas = {});
-  /** Paylaşım renkleri: programın kâğıt / mürekkep / kırmızısı; ▲ artış kırmızı, ▼ azalış yeşil.
-      v30 (kullanıcı istedi): Ödemeler sayfasından paylaşılan tablo ve resim sayfanın bordo renkleriyle (tema 'bordo') */
-  const TEMA = {
-    normal: {
-      murekkep: '#1a1714', kirmizi: '#d7262e', vurguYazi: '#b3141c', artis: '#c0262d', azalis: '#2e7d4a',
-      kagit: '#f4f0e7', govde: '#fbf9f4', zebra: '#f2ede2', grup: '#e8e1d1', toplam: '#e2d9c6', vurgu: '#fbe3e2',
-      cizgi: '#e0d8c7', cerceve: '#d3c9b4', soluk: '#6e6556', silik: '#a39a88', pasif: '#8a806e', altYazi: '#3d362e', altZemin: '#f3ecdd', basCizgi: '#3b342d', kwh: '#2d5c86',
-    },
-    bordo: {
-      // v33 (kullanıcı istedi): Ödemeler paylaşımı da koyu mavi (anahtar adı eski kayıtlar için 'bordo' kaldı)
-      murekkep: '#0f2a4a', kirmizi: '#1f5fa6', vurguYazi: '#1f5fa6', artis: '#15467e', azalis: '#2e7d4a',
-      kagit: '#f1f5fa', govde: '#f9fbfd', zebra: '#eef3f9', grup: '#dbe6f2', toplam: '#cddcee', vurgu: '#e2ecf7',
-      cizgi: '#d6e1ee', cerceve: '#b9cbe0', soluk: '#5a6b80', silik: '#8d9bb0', pasif: '#75849a', altYazi: '#24384f', altZemin: '#e7eef7', basCizgi: '#1a3d66', kwh: '#4a6a8c',
-    },
+  /** Paylaşım renkleri: programın kahve tonları (v56, Desert Sand); ▲ artış kırmızı, ▼ azalış yeşil */
+  const KAHVE = {
+    murekkep: '#3E2A1F', kirmizi: '#A0673A', vurguYazi: '#865630', artis: '#c0262d', azalis: '#2e7d4a',
+    kagit: '#FFF6E8', govde: '#fef8ef', zebra: '#f8ecda', grup: '#efdfc8', toplam: '#ead7bd', vurgu: '#fbe6cb',
+    cizgi: '#e9d6bb', cerceve: '#ddc6a9', soluk: '#7e5f46', silik: '#b0967b', pasif: '#977c63', altYazi: '#6B4426', altZemin: '#f7ebd9', basCizgi: '#6B4426', kwh: '#2d5c86',
   };
+  const TEMA = { normal: KAHVE, bordo: Object.assign({}, KAHVE, { artis: '#6B4426' }) }; // Ödemeler'de artış da kahve yazılır ('bordo' adı eski kayıtlar için kaldı)
   let R = TEMA.normal;
-  /** Modelin teması (m.tema) ya da paylaşımın yapıldığı sayfa: Ödemeler bordo, diğerleri programın renkleri */
+  /** Modelin teması (m.tema) ya da paylaşımın yapıldığı sayfa: Ödemeler kendi temasıyla, diğerleri programın renkleriyle */
   const temaSec = (m) => {
     const sayfa = (document.getElementById('icerik') || {}).dataset;
     R = TEMA[m && m.tema] || (sayfa && sayfa.sayfa === 'odemeler' ? TEMA.bordo : TEMA.normal);
@@ -168,7 +160,7 @@
         const yuk = bn === 1 ? 27 : i === 0 ? 20 : 19, dik = bn === 1 ? 'middle' : i === 0 ? 'bottom' : 'top';
         h += `<tr height="${yuk}" style="height:${yuk}px">` + kol.map((k) => {
           const x = k.bsl[i - (bn - k.bsl.length)] || { t: '' };
-          return `<td${k.dk ? ' colspan="2"' : ''} align="${k.sol ? 'left' : 'right'}" valign="${dik}" width="${k.w + k.wd}" bgcolor="${R.murekkep}" style="${FS}width:${k.w + k.wd}px;background:${R.murekkep};padding:0 ${PY}px;text-align:${k.sol ? 'left' : 'right'};vertical-align:${dik};white-space:nowrap;${x.alt ? 'color:#cfc5b2;font-weight:normal;font-size:10.5px;' : `color:${R.kagit};font-weight:bold;font-size:11.5px;`}${i === bn - 1 ? `border-bottom:3px solid ${R.kirmizi};` : ''}${k.j === 0 ? `border-left:${sinir};` : ''}${k.j === sonK ? `border-right:${sinir};` : ''}mso-number-format:'\\@'">${yaz(x.t)}</td>`;
+          return `<td${k.dk ? ' colspan="2"' : ''} align="${k.sol ? 'left' : 'right'}" valign="${dik}" width="${k.w + k.wd}" bgcolor="${R.murekkep}" style="${FS}width:${k.w + k.wd}px;background:${R.murekkep};padding:0 ${PY}px;text-align:${k.sol ? 'left' : 'right'};vertical-align:${dik};white-space:nowrap;${x.alt ? 'color:#d9c2a5;font-weight:normal;font-size:10.5px;' : `color:${R.kagit};font-weight:bold;font-size:11.5px;`}${i === bn - 1 ? `border-bottom:3px solid ${R.kirmizi};` : ''}${k.j === 0 ? `border-left:${sinir};` : ''}${k.j === sonK ? `border-right:${sinir};` : ''}mso-number-format:'\\@'">${yaz(x.t)}</td>`;
         }).join('') + '</tr>';
       }
       let z = 0;
@@ -417,7 +409,7 @@
         kutu(R.murekkep, PAD, y, t.gen, t.basY);
         let px = PAD;
         for (const k of t.kol) {
-          const l = k.satirlar.map((s) => [s, YT.kol, R.kagit]).concat(k.alt ? [[k.alt, YT.kolAlt, '#cfc5b2']] : []), n = l.length;
+          const l = k.satirlar.map((s) => [s, YT.kol, R.kagit]).concat(k.alt ? [[k.alt, YT.kolAlt, '#d9c2a5']] : []), n = l.length;
           l.forEach(([s, f, renk], i) => yaz(s, f, renk, k.sol ? px + HX : px + k.w - HX, y + t.basY / 2 + (i - (n - 1) / 2) * 12, k.sol ? 'left' : 'right'));
           px += k.w;
         }
