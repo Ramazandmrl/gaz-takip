@@ -650,7 +650,7 @@
     yenile();
     // git: { yazi, f } ya da birden çok [{ yazi, f }] (v26: tedarikçiler → hizmet bedelleri / tanımlar)
     const gitL = Array.isArray(git) ? git.filter(Boolean) : git ? [git] : [];
-    const butonlar = gitL.map((g, i) => ({ yazi: g.yazi, deger: 'git' + i })).concat([{ yazi: 'Kapat', tip: 'ana', deger: null }]);
+    const butonlar = gitL.map((g, i) => ({ yazi: g.yazi, deger: 'git' + i, sayfa: true }));
     return u.modal({ baslik, icerik: ic, genis: true, sigdir: true, butonlar, acilinca, birim: birimYaz() }).then((v) => {
       const i = typeof v === 'string' && v.startsWith('git') ? +v.slice(3) : -1;
       if (gitL[i]) gitL[i].f();
@@ -1018,7 +1018,7 @@
       ac: (c) => toplamPencere(c.ay, c.yil, c.aylar, false),
     },
     takvim: {
-      grup: 2, ad: 'Ödeme takvimi', aciklama: 'Botaş 18 / 25 taksitleri ve LNG / CNG; sıradaki ödeme kırmızı', birim: () => u.birimRozet('tl', 'KDV dahil'),
+      grup: 2, ad: 'Ödeme takvimi', aciklama: 'Botaş 18 / 25 taksitleri ve LNG / CNG; sıradaki ödeme renkli', birim: () => u.birimRozet('tl', 'KDV dahil'),
       ciz(c) {
         const h = GT.h, t = donemToplam(c.aylar);
         const tk = h.taksitler(c.ay).map((_, i) => u.sum(c.aylar, (a) => h.odemeBotas(a).toplam.Jtk[i] || 0));
@@ -1426,7 +1426,7 @@
     });
     ciz();
     const baslik = seritGecici === 'yil' ? `${ay.slice(0, 4)} yıl toplamı · aylara göre` : 'Ödenecek toplam';
-    return u.modal({ baslik, icerik: ic, genis: true, sigdir: true, birim: rz('tl', 'KDV dahil', birimAl(tamMi())), butonlar: [{ yazi: 'Ödemeler sayfası →', deger: 'git' }, { yazi: 'Kapat', tip: 'ana', deger: null }] })
+    return u.modal({ baslik, icerik: ic, genis: true, sigdir: true, birim: rz('tl', 'KDV dahil', birimAl(tamMi())), butonlar: [{ yazi: 'Ödemeler sayfası →', deger: 'git', sayfa: true }] })
       .then((v) => { seritGecici = null; gozler.forEach((g) => g.disconnect()); if (v === 'git') GT.app.git('odemeler'); });
   }
 
@@ -2052,7 +2052,7 @@
   function hizmetPencere(ay, yil) {
     const ic = u.el('<div class="pn pn-hizmet"></div>');
     ic.appendChild(GT.grafik.hizmetKart(ay, yil));
-    return u.modal({ baslik: 'LNG / CNG hizmet bedelleri', birim: u.birimRozet('fiyat', 'hizmet bedeli · KDV hariç'), icerik: ic, genis: true, sigdir: true, butonlar: [{ yazi: 'Hizmet bedeli girişi →', deger: 'git' }, { yazi: 'Kapat', tip: 'ana', deger: null }] })
+    return u.modal({ baslik: 'LNG / CNG hizmet bedelleri', birim: u.birimRozet('fiyat', 'hizmet bedeli · KDV hariç'), icerik: ic, genis: true, sigdir: true, butonlar: [{ yazi: 'Hizmet bedeli girişi →', deger: 'git', sayfa: true }] })
       .then((v) => { if (v === 'git') GT.app.git('fiyatlar', { sekme: 'hizmet', kwh: false }); });
   }
 
