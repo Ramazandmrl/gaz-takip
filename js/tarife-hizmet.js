@@ -199,7 +199,7 @@
     ic.addEventListener('click', (e) => { const b = e.target.closest('button'), x = b && ortakTik(b); if (x) ciz(x); });
     ic.addEventListener('change', (e) => { if (e.target.matches('[data-tggizle]')) { sakla({ gizle: !e.target.checked }); ciz('[data-tggizle]'); } });
     ciz();
-    return u.modal({ baslik: `Sistem kullanım bedeli · ${s.ad}`, birim: BR.rozet(SKB_ALT), icerik: ic, genis: true, sigdir: true, butonlar: [{ yazi: 'Kapat', tip: 'ana', deger: null }] });
+    return u.modal({ baslik: `Sistem kullanım bedeli · ${s.ad}`, birim: BR.rozet(SKB_ALT), icerik: ic, genis: true, sigdir: true, butonlar: [] });
   };
 
   // =====================================================================
@@ -423,6 +423,9 @@
     { id: 'skb', ad: 'SKB Sistem Kullanım Bedelleri', alt: 'Dağıtım şirketlerinin EPDK kademelerine göre bedelleri: güncel ve geçmiş aylar' },
   ];
   const GECMIS = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.6 8a5.5 5.5 0 1 0 1.7-4L2.4 5.8M2.4 2.6v3.2h3.2M8 5v3.2l2.2 1.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  /** İki ekranın kendisi (TÜFE sayfasındaki pencerelerde de açılır; js/tufe-pencere.js). Paylaşım modelini veren işlevi döndürür */
+  T.skbEkrani = (kap, ay) => { if (!T.skbVar()) { kap.appendChild(yokKutu()); return null; } return skbEkrani(kap, ay); };
+  T.hizmetEkrani = hizmetEkrani;
   T.hizmetSayfasi = function (kap, ay) {
     const ust = u.el('<div class="tg-ikili" role="tablist" aria-label="Hizmet bedelleri"></div>'), alan = u.el('<div></div>');
     kap.append(ust, alan);
