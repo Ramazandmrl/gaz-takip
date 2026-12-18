@@ -2,6 +2,7 @@
    Tahakkuk raporlarından şirket kodu bazında: toplam Sm3, Kar Merkezi Sm3, Ana Hesap / SKB Ana Hesap TL, Hesap Sınıfı,
    Tarife Tipi Sm3, 2. Kademe ve Taşıma abone detayı, Belge Tarihi gün toplamları. Veri: js/satis.js
    v50 (kullanıcı istedi): 2004 – Nisan 2017 yıl sonu gaz icmallerinden (yalnız Sm3), yeni yılların düzeninde, ayrı sınıf açmadan; kar merkezi kodlarının yanında SAP'deki adları; ana hesap ve SKB hesapları 1–6. kademe altında.
+   v53 (kullanıcı istedi): dönemler takvime göre (3A çeyrek, 6A yarıyıl, 1Y takvim yılı, 3Y bu yıl ve önceki 2 yıl); kapsadığı dönem her tablonun başında; ay ve yıl eklenip çıkarılır.
    v52 (kullanıcı istedi: "yukarısı çok kalabalık"): dönem A (cari ay), 3A, 6A, 1Y, 3Y, 5Y, 10Y, Tüm düğmeleriyle; yıl, ay ve şirket listeleri açılır pencerede, notlar düğmenin altında.
    Renk anlam taşır (kullanıcının renk paletleri): Sm3 = Glacier Blue, TL = Pistachio. Kutuda, sütun başlığında, ölçü düğmesinde aynı. */
 (function () {
@@ -12,25 +13,68 @@
   const OLCU = { sm3: ['Sm3', 1], tutar: ['Tutar TL', 2], skb: ['SKB Tutar TL', 3] };
   const BR = { 1: 'Sm3', 2: 'TL', 3: 'TL' };
   const D = () => {
-    const d = (GT.app.durum.satis = GT.app.durum.satis || { yil: null, ay: '', sure: 1, grup: '', kod: '', sekme: 'ozet', olcu: 'sm3', tur: '', ara: '', hepsi: false, acik: {}, ustAy: null });
+    const d = (GT.app.durum.satis = GT.app.durum.satis || { yil: null, ay: '', sure: 1, ozel: '', grup: '', kod: '', sekme: 'ozet', olcu: 'sm3', tur: '', ara: '', hepsi: false, acik: {}, ustAy: null });
     return d;
   };
-  /** Dönem düğmeleri: ay sayısı (0: hepsi), düğmede yazan, adı */
-  const SURE = [[1, 'A', 'Cari ay'], [3, '3A', 'Son 3 ay'], [6, '6A', 'Son 6 ay'], [12, '1Y', 'Son 1 yıl'], [36, '3Y', 'Son 3 yıl'], [60, '5Y', 'Son 5 yıl'], [120, '10Y', 'Son 10 yıl'], [0, 'Tüm', 'Bütün yıllar']];
-  const sure = (d) => d.sure || 1;
-  /** yil + ay: dönemin son ayı, sure kadar ay geriye gider. ay boşsa yılın tamamı, yil boşsa bütün yıllar */
+  /** Dönem düğmeleri (v53, takvime göre): ay sayısı (0: hepsi), düğmede yazan, ne olduğu.
+      A cari ay; 3A tamamlanmış son çeyrek; 6A tamamlanmış son yarıyıl; 1Y cari takvim yılı; 3Y, 5Y, 10Y cari yıl ve önceki yıllar */
+  const SURE = [[1, 'A', 'Cari ay'], [3, '3A', 'Çeyrek'], [6, '6A', 'Yarıyıl'], [12, '1Y', 'Takvim yılı'], [36, '3Y', 'Bu yıl ve önceki 2 yıl'], [60, '5Y', 'Bu yıl ve önceki 4 yıl'], [120, '10Y', 'Bu yıl ve önceki 9 yıl'], [0, 'Tüm', 'Bütün yıllar']];
+  /** Basılı düğme: ay sayısı, 0 (Tüm) ya da 'ozel' (eklenip çıkarılmış ay ve yıllar) */
+  const mod = (d) => (d.ozel ? 'ozel' : !d.yil ? 0 : d.sure > 12 ? d.sure : !d.ay ? 12 : d.sure || 1);
+  const iki = (n) => String(n).padStart(2, '0');
+  /** yil + ay: dönemin son ayı (çeyrekte 03, 06, 09, 12); ay boşsa takvim yılı; yil boşsa bütün yıllar; ozel doluysa seçilen aylar */
   const donem = (d) => {
-    if (!d.yil) return ''; if (!d.ay) return d.yil;
-    const s = `${d.yil}-${d.ay}`; if (sure(d) === 1) return s;
-    const b = u.ayKaydir(s, 1 - sure(d)), ilk = X.uclar()[0];
-    return `${b < ilk ? ilk : b}..${s}`;
+    const n = mod(d);
+    if (n === 'ozel') return d.ozel; if (n === 0) return ''; if (n === 1) return `${d.yil}-${d.ay}`; if (n === 12) return d.yil;
+    if (n > 12) return `${Math.max(+d.yil - n / 12 + 1, +X.uclar()[0].slice(0, 4))}-01..${d.yil}-12`;
+    const b = Math.floor((+d.ay - 1) / n) * n + 1;
+    return `${d.yil}-${iki(b)}..${d.yil}-${iki(b + n - 1)}`;
   };
-  const aralikMi = (x) => x.includes('..');
-  const donemAd = (x) => (!x ? 'Bütün yıllar' : x.length === 4 ? `${x} · yılın tamamı` : aralikMi(x) ? aralik(x.split('..')) : u.ayAd(x));
-  /** Kısa ad: "Eyl–Kas 2025", "Ara 24–Kas 25" */
-  const kisaAd = (x) => { if (!aralikMi(x)) return x.length === 7 ? u.ayAd(x) : x; const [b, s] = x.split('..'), a3 = (a) => AY3[+a.slice(5) - 1]; return b.slice(0, 4) === s.slice(0, 4) ? `${a3(b)}–${a3(s)} ${s.slice(0, 4)}` : `${a3(b)} ${b.slice(2, 4)}–${a3(s)} ${s.slice(2, 4)}`; };
   /** Cari ay: üstteki çalışma ayı; o ayın raporu yoksa son raporlu ay */
   const cari = () => (X.aylar(GT.app.ay).length ? GT.app.ay : X.uclar()[1]);
+  /** Düğmenin bugünkü dönemi. Çeyrek ve yarıyıl bitmemişse bir öncekine gidilir: Kasım'da 3A → Temmuz – Eylül */
+  const bugunku = (n) => {
+    const c = cari(), y = c.slice(0, 4), e = Math.floor(+c.slice(5) / n) * n, o = { ozel: '', sure: n || 1 };
+    if (!n) return Object.assign(o, { yil: null, ay: '' }); if (n === 1) return Object.assign(o, { yil: y, ay: c.slice(5) }); if (n >= 12) return Object.assign(o, { yil: y, ay: '' });
+    return Object.assign(o, e ? { yil: y, ay: iki(e) } : { yil: String(+y - 1), ay: '12' });
+  };
+  /** Art arda sayılar: [1,2,3,6] → [[1,3],[6,6]] */
+  const kosu = (l) => l.reduce((r, x) => { const g = r[r.length - 1]; if (g && g[1] === x - 1) g[1] = x; else r.push([x, x]); return r; }, []);
+  const ayYaz = (l, kisa) => kosu(l).map(([b, s]) => (b === s ? (kisa ? AY3 : u.AYLAR)[b - 1] : kisa ? `${AY3[b - 1]}–${AY3[s - 1]}` : `${u.AYLAR[b - 1]} – ${u.AYLAR[s - 1]}`)).join(', ');
+  const yilYaz = (l) => kosu(l.map(Number)).map(([b, s]) => (b === s ? b : `${b} – ${s}`)).join(', ');
+  /** Seçilmiş aylar, yıllara göre toplu: "Ocak – Kasım 2025 – 2026", "2024 + Ocak – Mart 2026" */
+  function ayListe(al) {
+    const g = new Map();
+    for (const y of [...new Set(al.map((a) => a.slice(0, 4)))]) { const m = al.filter((a) => a.startsWith(y)).map((a) => +a.slice(5)), q = m.length === X.aylar(y).length ? '' : ayYaz(m); if (!g.has(q)) g.set(q, []); g.get(q).push(y); }
+    return [...g].map(([m, yl]) => (m ? `${m} ${yilYaz(yl)}` : yilYaz(yl))).join(' + ');
+  }
+  /** Dönemin adı: { y: "3. çeyrek 2026", k: "Temmuz – Eylül", s: "son rapor: Kasım" (dönem bitmemişse) } */
+  function donAd(x) {
+    const al = X.aylar(x), son = al[al.length - 1] || '', sonAy = son ? u.AYLAR[+son.slice(5) - 1] : '';
+    if (!x) return { y: 'Bütün yıllar', k: `${u.ayAd(al[0])} – ${u.ayAd(son)}`, s: '' };
+    if (x.length === 7) return { y: u.ayAd(x), k: x === cari() ? 'cari ay' : '', s: '' };
+    if (x.length === 4) return { y: `${x} yılı`, k: 'Ocak – Aralık', s: son && son < `${x}-12` ? `son rapor: ${sonAy}` : '' };
+    const r = /^(\d{4})-(\d\d)\.\.(\d{4})-(\d\d)$/.exec(x);
+    if (r) {
+      const [, y, b, y2, e] = r, n = +e - b + 1, kal = son && son < `${y2}-${e}`;
+      if (y === y2) {
+        const k = `${u.AYLAR[b - 1]} – ${u.AYLAR[e - 1]}`, s = kal ? `son rapor: ${sonAy}` : '';
+        if (n === 3 && e % 3 === 0) return { y: `${e / 3}. çeyrek ${y}`, k, s };
+        if (n === 6 && e % 6 === 0) return { y: `${e / 6}. yarıyıl ${y}`, k, s };
+        if (b === '01') return { y: `${y} · ${+e} ay itibarıyla`, k, s };
+      } else if (b === '01' && e === '12') return { y: `${y} – ${y2}`, k: `${+y2 - y + 1} takvim yılı`, s: kal ? `son rapor: ${u.ayAd(son)}` : '' };
+    }
+    return { y: ayListe(al), k: `${al.length} ay`, s: '' };
+  }
+  const donemAd = (x) => { const a = donAd(x); return a.y + (a.k ? ` · ${a.k}` : '') + (a.s ? ` (${a.s})` : ''); };
+  /** Karşılaştırma kutusunda kısa ad: "Tem–Eyl 2025", "Oca 21–Kas 23" */
+  const kisaAd = (al, kay = 12) => {
+    const b = al[0], s = al[al.length - 1], a3 = (a) => AY3[+a.slice(5) - 1], y = b.slice(0, 4);
+    if (al.length === 1) return u.ayAd(b);
+    if (u.ayFark(b, s) + 1 !== al.length) return `${kay / 12} yıl önceki aynı aylar`;
+    if (y !== s.slice(0, 4)) return b.endsWith('-01') && s.endsWith('-12') ? `${y}–${s.slice(0, 4)}` : `${a3(b)} ${b.slice(2, 4)}–${a3(s)} ${s.slice(2, 4)}`;
+    return al.length === 12 ? y : `${a3(b)}–${a3(s)} ${y}`;
+  };
   const gunYaz = (g) => `${g.slice(8)}.${g.slice(5, 7)}.${g.slice(0, 4)}`;
   /** Seçili şirket kodları: tek şirket, bir grup (Enerya, Büyük Marmara) ya da hepsi; kodlar() o dönemde raporu başlamamış olanları almaz */
   const secili = (d) => (d.kod ? [d.kod] : d.grup ? X.veri().kod.filter((k) => X.sirketGrup(k) === d.grup) : X.veri().kod);
@@ -54,7 +98,7 @@
   function tablo(t, o = {}) {
     const el = u.el(`<div class="bs-sar${o.sinif ? ' ' + o.sinif : ''}"><table class="bs-t${t.kol.length > 11 ? ' sik' : ''}"><thead><tr>${t.kol.map((k) => `<th scope="col" class="${k.sol ? 'sol' : olcuSinif(k.b)}${k.yan ? ' bs-sut' : ''}">${k.renk ? `<i class="bs-nk" style="background:${k.renk}"></i>` : ''}${u.esc(k.ad)}${k.dip ? `<sup class="bs-dip">${k.dip}</sup>` : ''}${k.alt ? `<span class="kd">${u.esc(k.alt)}</span>` : ''}${k.b ? `<small>${k.b}</small>` : ''}</th>`).join('')}</tr></thead><tbody></tbody></table></div>`);
     const tb = el.querySelector('tbody');
-    tb.innerHTML = t.sat.map((s, i) => `<tr${s.tip || s.tik ? ` class="${[s.tip, s.tik ? 'tik' : ''].filter(Boolean).join(' ')}"` : ''}${s.tik ? ` data-i="${i}" tabindex="0" role="button"${s.ac !== undefined ? ` aria-expanded="${!!s.ac}"` : ''}` : ''}>${s.h.map((c, j) => {
+    tb.innerHTML = t.sat.map((s, i) => `<tr${s.tip || s.tik ? ` class="${[s.tip, s.tik ? 'tik' : '', s.sec ? 'secili' : ''].filter(Boolean).join(' ')}"` : ''}${s.tik ? ` data-i="${i}" tabindex="0" role="button"${s.ac !== undefined ? ` aria-expanded="${!!s.ac}"` : ''}` : ''}>${s.h.map((c, j) => {
       const sol = t.kol[j].sol, kucuk = c && typeof c === 'object' && c.k ? `<span class="kd">${u.esc(c.k)}</span>` : '';
       const nk = c && typeof c === 'object' && c.renk ? `<i class="bs-nk" style="background:${c.renk}"></i>` : '';
       const ok = j === 0 && s.ac !== undefined ? `<span class="bs-ok" aria-hidden="true">${s.ac ? '▾' : '▸'}</span>` : '';
@@ -111,31 +155,40 @@
       sat: gr.flatMap(([a, m]) => m.map((x) => ({ h: [sirketHucre(x.k), ...x.h], tik: d.kod ? undefined : () => sec({ kod: x.k }) })).concat(gr.length > 1 ? [{ tip: 'ara', h: [a, ...topla(m)], tik: () => sec({ grup: a }) }] : [])).concat(d.kod ? [] : [{ tip: 'toplam', h: ['Toplam', ...top] }]),
     };
   }
-  /** Zaman: en yeni üstte. Tek ayda o yılın bütün ayları, bir yıla kadar dönemde dönemin ayları, daha uzununda yıllar (aylar açılır).
-      Tümü seçiliyken şirketler yan yana, tek şirkette tarife tipleri ve TL */
+  /** Zaman: en yeni üstte. Tek ayda o yılın bütün ayları; çeyrek ve yarıyılda yıl başından o döneme kadarki çeyrekler (yarıyıllar) ve "9 ay toplamı";
+      tek yılda aylar; birden çok yılda yıllar (aylar açılır). Tümü seçiliyken şirketler yan yana, tek şirkette tarife tipleri ve TL */
   function zamanTablo(d) {
-    const don = donem(d), zd = don.length === 7 ? d.yil : don, tekYil = zd.length === 4, kisa = tekYil || (!!zd && sure(d) <= 12);
+    const don = donem(d), n = mod(d), cy = n === 3 || n === 6, zd = n === 1 ? d.yil : cy ? `${d.yil}-01..${don.slice(-7)}` : don;
     const tek = !!d.kod, dar = tek || !!d.grup, k = kodlar(d, zd), tum = X.aylar(zd, dar ? k : undefined), oi = OLCU[d.olcu][1], dn = (x) => dip(zd, x);
     const tl = tek ? tarifeler(X.grup(zd, k, 'tt'), d) : [];
-    const satir = (don) => {
-      if (!tek) { const h = k.map((x) => X.toplam(don, [x])[oi]); return [h.reduce((a, b) => a + b, 0), ...h]; }
-      const g = X.grup(don, k, 'tt'), t = X.toplam(don, k);
+    const satir = (don2) => {
+      if (!tek) { const h = k.map((x) => X.toplam(don2, [x])[oi]); return [h.reduce((a, b) => a + b, 0), ...h]; }
+      const g = X.grup(don2, k, 'tt'), t = X.toplam(don2, k);
       return [t[1], ...tl.map((x) => x.l.reduce((s, q) => s + (g.get(q) ? top4(g.get(q))[1] : 0), 0)), t[2], t[3]];
     };
     const ayAd = (a) => { const y = X.eksikler(a, k).yarim[0]; return { y: u.ayAd(a), k: y ? `${+y[1].slice(8)} ${AY3[+y[1].slice(5, 7) - 1]}'a kadar` : '' }; };
-    const sat = [], aySat = (a) => sat.push({ tip: 'alt' + (a === don ? ' secili' : ''), h: [ayAd(a), ...satir(a)], tik: () => sec({ yil: a.slice(0, 4), ay: a.slice(5), sure: 1 }) });
-    if (kisa) { sat.push({ tip: 'grup', h: [tekYil ? `${zd} toplamı` : `${SURE.find((x) => x[0] === sure(d))[2].slice(4)} toplamı`, ...satir(zd)] }); tum.slice().reverse().forEach(aySat); } else {
-      for (const y of [...new Set(tum.map((a) => a.slice(0, 4)))].reverse()) {
-        // yılın yalnız dönemin içinde kalan ayları toplanır; eksik yılda hangi aylar olduğu yazılır
-        const al = tum.filter((a) => a.startsWith(y)), acik = !!d.acik['z' + y];
-        sat.push({ tip: 'grup', h: [al.length < 12 ? { y, k: al.length === 1 ? AY3[+al[0].slice(5) - 1] : `${AY3[+al[0].slice(5) - 1]}–${AY3[+al[al.length - 1].slice(5) - 1]}` } : y, ...satir(`${al[0]}..${al[al.length - 1]}`)], ac: acik, tik: () => { d.acik['z' + y] = !acik; GT.app.ciz(); } });
-        if (acik) al.reverse().forEach(aySat);
-      }
-      if (sat.length) sat.push({ tip: 'toplam', h: ['Toplam', ...satir(zd)] });
+    const aylari = (al) => ayYaz(al.map((a) => +a.slice(5)), true), yl = [...new Set(tum.map((a) => a.slice(0, 4)))].reverse();
+    const sat = [], aySat = (a) => sat.push({ tip: 'alt', sec: a === don, h: [ayAd(a), ...satir(a)], tik: () => sec({ ozel: '', yil: a.slice(0, 4), ay: a.slice(5), sure: 1 }) });
+    /** Açılır başlık satırı: yalnız dönemin içinde kalan ayları toplar */
+    const bas = (an, ilk, y, al, o = {}) => {
+      const acik = d.acik[an] === undefined ? ilk : !!d.acik[an];
+      sat.push(Object.assign({ tip: 'grup', h: [y, ...satir(X.sikistir(al))], ac: acik, tik: () => { d.acik[an] = !acik; GT.app.ciz(); } }, o));
+      if (acik) al.slice().reverse().forEach(aySat);
+    };
+    const parca = cy ? [...new Set(tum.map((a) => Math.ceil(+a.slice(5) / n)))].reverse() : [];
+    let baslik = 'Aylara göre';
+    if (parca.length > 1) {
+      baslik = n === 3 ? 'Çeyreklere göre' : 'Yarıyıllara göre';
+      for (const p of parca) { const al = tum.filter((a) => Math.ceil(+a.slice(5) / n) === p), bu = p === Math.ceil(+d.ay / n); bas(`c${n}${d.yil}${p}`, bu, { y: `${p}. ${n === 3 ? 'çeyrek' : 'yarıyıl'}`, k: aylari(al) }, al, { sec: bu }); }
+      sat.push({ tip: 'toplam', h: [`${tum.length} ay toplamı`, ...satir(zd)] });
+    } else if (yl.length < 2) { sat.push({ tip: 'grup', h: [zd.length === 4 ? `${zd} toplamı` : `${tum.length} ay toplamı`, ...satir(zd)] }); tum.slice().reverse().forEach(aySat); } else {
+      baslik = 'Yıllara ve aylara göre';
+      for (const y of yl) { const al = tum.filter((a) => a.startsWith(y)); bas('z' + y, false, al.length < 12 ? { y, k: aylari(al) } : y, al); }
+      sat.push({ tip: 'toplam', h: ['Toplam', ...satir(zd)] });
     }
     const tr = { ad: 'Toplam', b: tek ? 'Sm3' : BR[oi], dip: !tek && oi > 1 ? dn(k) : '' };
     return {
-      baslik: tekYil ? `${zd} aylara göre` : kisa ? 'Aylara göre' : 'Yıllara ve aylara göre', xl: 'Aylara göre', olculu: !tek,
+      baslik, don: zd, xl: 'Aylara göre', olculu: !tek,
       alt: tek ? '' : OLCU[d.olcu][0],
       kol: [{ ad: 'Dönem', sol: true }, tr, ...(tek ? tl.map((t) => ({ ad: t.ad, b: 'Sm3' })).concat([{ ad: 'Tutar', b: 'TL', dip: dn(k) }, { ad: 'SKB Tutar', b: 'TL', dip: dn(k) }]) : k.map((x) => ({ ad: x, alt: ad(x), b: BR[oi], yan: true, renk: X.sirketRenk(x), dip: oi > 1 ? dn([x]) : '' })))],
       sat,
@@ -236,14 +289,14 @@
     GT.app.ciz();
     const o = odak && document.querySelector('.bs-secim ' + odak); if (o && !o.disabled) o.focus({ preventScroll: true });
   }
-  const kapsam = (d) => `${donemAd(donem(d))} · ${d.kod ? `${d.kod} ${ad(d.kod)}` : d.grup ? `${d.grup} şirketleri` : 'bütün şirket kodları'}`;
-  const dosyaDon = (d) => donem(d).replace('..', '_');
+  const kapsam = (d, don = donem(d)) => `${donemAd(don)} · ${d.kod ? `${d.kod} ${ad(d.kod)}` : d.grup ? `${d.grup} şirketleri` : 'bütün şirket kodları'}`;
+  const dosyaDon = (d) => { const x = donem(d); return x.includes(',') ? `ozel-${X.aylar(x).length}-ay` : x.replace('..', '_'); };
   const dosyaEk = (d) => (d.kod ? '-' + d.kod : d.grup ? '-' + d.grup.replace(/\s+/g, '-').replace(/ü/g, 'u').replace(/Ü/g, 'U').replace(/ı/g, 'i').replace(/ş/g, 's') : '');
-  const model = (d, l, baslik, sinir) => ({ ust: GT.ozet.baslik(), baslik, vurgu: kapsam(d), alt: l.length === 1 && l[0].alt ? l[0].alt : kaynak(d), bolumler: l.map((t) => bolum(t, sinir)), not: uyariYazi(d), dosya: `botas-satis-${dosyaDon(d) || 'tum'}${dosyaEk(d)}` });
+  const model = (d, l, baslik, sinir) => ({ ust: GT.ozet.baslik(), baslik, vurgu: kapsam(d, l[0].don), alt: l.length === 1 && l[0].alt ? l[0].alt : kaynak(d), bolumler: l.map((t) => bolum(t, sinir)), not: uyariYazi(d), dosya: `botas-satis-${dosyaDon(d) || 'tum'}${dosyaEk(d)}` });
   const doluMu = (t) => t.sat.some((s) => s.tip !== 'toplam');
   /** Kart: başlık + (ölçü seçimi) + Paylaş + tablo */
   function kart(d, t, o = {}) {
-    const k = u.el(`<section class="kart bs-kart${o.sinif ? ' ' + o.sinif : ''}"><div class="bs-bas"><h3>${o.renk ? `<i class="bs-nk" style="background:${o.renk}"></i>` : ''}${u.esc(t.baslik)}</h3>${t.olculu ? `<div class="bs-olcu" role="group" aria-label="Gösterilen rakam">${Object.entries(OLCU).map(([x, [a]]) => `<button type="button" class="${x === 'sm3' ? 'o-sm3' : 'o-tl'}" data-o="${x}" aria-pressed="${d.olcu === x}">${a}</button>`).join('')}</div>` : ''}<span class="bs-pay"></span></div></section>`);
+    const k = u.el(`<section class="kart bs-kart${o.sinif ? ' ' + o.sinif : ''}"><div class="bs-bas"><div><h3>${o.renk ? `<i class="bs-nk" style="background:${o.renk}"></i>` : ''}${u.esc(t.baslik)}</h3><p class="bs-dn">${u.esc(donemAd(t.don === undefined ? donem(d) : t.don))}</p></div>${t.olculu ? `<div class="bs-olcu" role="group" aria-label="Gösterilen rakam">${Object.entries(OLCU).map(([x, [a]]) => `<button type="button" class="${x === 'sm3' ? 'o-sm3' : 'o-tl'}" data-o="${x}" aria-pressed="${d.olcu === x}">${a}</button>`).join('')}</div>` : ''}<span class="bs-pay"></span></div></section>`);
     const ol = k.querySelector('.bs-olcu'); if (ol) ol.onclick = (e) => { const b = e.target.closest('[data-o]'); if (b) sec({ olcu: b.dataset.o }); };
     k.querySelector('.bs-pay').appendChild(GT.paylas.buton(() => model(d, [t], t.baslik, o.sinir)));
     k.appendChild(doluMu(t) ? tablo(t, o) : u.el(`<p class="bs-bos">${yalnizSm3(d) || !o.bos ? 'Bu dönemin kaynak dosyasında bu bilgi yok: yalnız Sm3 var.' : o.bos}</p>`));
@@ -262,59 +315,89 @@
     dugme.popoverTargetElement = p;
     return p;
   }
-  /** Dönemin son ayı: ok bir dönem ileri / geri gider (A'da bir ay, 3A'da üç ay…, bir yıldan uzunda bir yıl) */
+  /** Ok: A'da bir ay, 3A'da bir çeyrek, 6A'da bir yarıyıl, 1Y ve uzununda bir takvim yılı ileri / geri. Gidilecek yerde rapor yoksa null */
   function adim(d, yon) {
-    const l = X.aylar(), [ilk, son] = X.uclar();
-    if (!d.yil) return null;
-    if (!d.ay) { const y = String(+d.yil + yon); return X.aylar(y).length ? { yil: y } : null; }
-    const s = `${d.yil}-${d.ay}`, n = sure(d);
-    let h = n === 1 ? (yon > 0 ? l.find((a) => a > s) : l.filter((a) => a < s).pop()) : u.ayKaydir(s, yon * Math.min(n, 12));
-    if (!h || h < ilk || s === son && yon > 0) return null;
-    if (h > son) h = son;
-    return { yil: h.slice(0, 4), ay: h.slice(5) };
+    const n = mod(d), l = X.aylar(), [ilk, son] = X.uclar();
+    if (!n || n === 'ozel') return null;
+    if (n >= 12) { const y = String(+d.yil + yon); return y >= ilk.slice(0, 4) && y <= son.slice(0, 4) ? { yil: y, ay: '', sure: n } : null; }
+    const s = `${d.yil}-${d.ay}`, h = n === 1 ? (yon > 0 ? l.find((a) => a > s) : l.filter((a) => a < s).pop()) : u.ayKaydir(donem(d).slice(-7), yon * n);
+    if (!h) return null;
+    const x = { yil: h.slice(0, 4), ay: h.slice(5), sure: n };
+    return X.aylar(donem(x)).length ? x : null;
   }
-  /** Tek satır: dönem düğmeleri, dönemin son ayı, şirket, not */
+  /** Tek satır: dönem düğmeleri, dönemin adı, ay ekle / çıkar, şirket, not */
   function secimKart(d) {
-    const sk = d.kod || d.grup ? secili(d) : undefined, don = donem(d), c = cari(), bugun = d.yil && d.ay ? `${d.yil}-${d.ay}` : '';
-    const on = (n) => (n === 0 ? !d.yil : !!bugun && sure(d) === n), [oncesi, sonrasi] = [adim(d, -1), adim(d, 1)];
-    const ipucu = (n, a) => { if (!n) return a; const s = `${d.yil || ''}-${d.ay || ''}`, t = donemAd(donem({ yil: (bugun ? s : c).slice(0, 4), ay: (bugun ? s : c).slice(5), sure: n })); return n === 1 ? `Aylık: ${t}` : `${a}: ${t}`; };
-    const ok = (h, yon, ad2) => `<button type="button" class="ok" data-ok="${yon}"${h ? ` aria-label="${ad2}: ${u.esc(donemAd(donem(Object.assign({}, d, h))))}" title="${ad2}: ${u.esc(donemAd(donem(Object.assign({}, d, h))))}"` : ` aria-label="${ad2}" disabled`}>${yon < 0 ? '‹' : '›'}</button>`;
-    const [ilk, son] = X.uclar(), sirk = d.kod ? `<i class="bs-nk" style="background:${X.sirketRenk(d.kod)}"></i>${d.kod} <span>${u.esc(ad(d.kod))}</span>` : d.grup ? `${u.esc(d.grup)} <span>şirketleri</span>` : 'Bütün şirketler';
+    const sk = d.kod || d.grup ? secili(d) : undefined, don = donem(d), n = mod(d), c = cari(), cy = c.slice(0, 4), da0 = n === 'ozel' ? { y: 'Özel seçim', k: `${X.aylar(don).length} ay` } : donAd(don);
+    const buMu = n !== 'ozel' && don === donem(bugunku(n)), [oncesi, sonrasi] = [adim(d, -1), adim(d, 1)];
+    const ipucu = (x, a) => (x ? `${a}: ${donemAd(donem(bugunku(x)))}` : donemAd(''));
+    const ok = (h, yon, ad2) => { const a = h ? `${ad2}: ${u.esc(donemAd(donem(h)))}` : ad2; return `<button type="button" class="ok" data-ok="${yon}" aria-label="${a}"${h ? ` title="${a}"` : ' disabled'}>${yon < 0 ? '‹' : '›'}</button>`; };
+    const sirk = d.kod ? `<i class="bs-nk" style="background:${X.sirketRenk(d.kod)}"></i>${d.kod} <span>${u.esc(ad(d.kod))}</span>` : d.grup ? `${u.esc(d.grup)} <span>şirketleri</span>` : 'Bütün şirketler';
     const el = u.el(`<div class="bs-secim">
-      <div class="bs-sure" role="group" aria-label="Dönem">${SURE.map(([n, k, a]) => `<button type="button" data-n="${n}" aria-pressed="${on(n)}" title="${u.esc(ipucu(n, a))}" aria-label="${u.esc(ipucu(n, a))}">${k}</button>`).join('')}</div>
-      <div class="bs-don">${ok(oncesi, -1, 'Önceki dönem')}<button type="button" class="ac" aria-haspopup="dialog" aria-expanded="false" title="Başka ay ya da yıl seç">${u.esc(don ? donemAd(don) : aralik([ilk, son]))}</button>${ok(sonrasi, 1, 'Sonraki dönem')}</div>
-      <div class="bs-sir"><button type="button" class="ac" aria-haspopup="dialog" aria-expanded="false" title="Şirket seç">${sirk}</button>${d.kod || d.grup ? '<button type="button" class="ok" data-g="" data-k="" aria-label="Bütün şirketlere dön" title="Bütün şirketlere dön">✕</button>' : ''}</div>
-      ${d.yil && bugun !== c ? `<button type="button" class="bs-cari" data-cari>Cari aya dön</button>` : ''}</div>`);
-    // ay penceresi: yıllar, seçili yılın ayları, yılın tamamı
-    const da = el.querySelector('.bs-don .ac'), sa = el.querySelector('.bs-sir .ac');
-    let py = d.yil || c.slice(0, 4);
-    const yv = new Set(X.yillar(sk));
-    const ayCiz = (p) => {
-      const varmi = new Set(X.aylar(py, sk)), yarim = (a) => X.eksikler(a, X.veri().kod).yarim.length > 0;
-      p.innerHTML = `<div class="yil" role="group" aria-label="Yıl">${X.yillar().map((y) => `<button type="button" data-y="${y}" aria-pressed="${y === py}"${yv.has(y) ? '' : ' disabled title="Bu şirketin bu yıl raporu yok"'}>${y}</button>`).join('')}</div>
-        <div class="ayl"><p>${bugun && sure(d) > 1 ? `${SURE.find((x) => x[0] === sure(d))[2].slice(4)}, seçtiğiniz ayda biter` : `${py} ayları`}</p><div class="ay" role="group" aria-label="Ay">${u.AYLAR.map((a, i) => { const m = String(i + 1).padStart(2, '0'), v = `${py}-${m}`, vr = varmi.has(v); return `<button type="button" data-a="${m}" aria-pressed="${v === bugun}"${vr ? '' : ' disabled title="Bu ayın raporu yok"'}>${a}${vr && yarim(v) ? '<i title="Ay sonuna kadar gitmeyen rapor">*</i>' : ''}</button>`; }).join('')}</div>
-        <button type="button" class="tam" data-tam aria-pressed="${d.yil === py && !d.ay}">${py} yılının tamamı</button></div>`;
+      <div class="bs-sure" role="group" aria-label="Dönem">${SURE.map(([x, k, a]) => `<button type="button" data-n="${x}" aria-pressed="${n === x}" title="${u.esc(ipucu(x, a))}" aria-label="${k}, ${u.esc(ipucu(x, a))}">${k}</button>`).join('')}</div>
+      <div class="bs-don">${ok(oncesi, -1, 'Önceki')}<button type="button" class="ac" aria-haspopup="dialog" aria-expanded="false" title="Başka dönem seç">${u.esc(da0.y)}${da0.k ? ` <span>${u.esc(da0.k)}</span>` : ''}</button>${ok(sonrasi, 1, 'Sonraki')}</div>
+      <button type="button" class="bs-ekle" aria-haspopup="dialog" aria-expanded="false" aria-pressed="${n === 'ozel'}" title="Döneme ay ya da yıl ekle, içinden çıkar">Ay / yıl ekle, çıkar</button>
+      <div class="bs-sir"><button type="button" class="ac" aria-haspopup="dialog" aria-expanded="false" title="Şirket seç">${sirk}</button>${d.kod || d.grup ? '<button type="button" class="ok" data-g="" aria-label="Bütün şirketlere dön" title="Bütün şirketlere dön">✕</button>' : ''}</div>
+      ${buMu ? '' : `<button type="button" class="bs-cari" data-cari title="${u.esc(donemAd(donem(bugunku(n === 'ozel' ? 1 : n))))}">Cari döneme dön</button>`}</div>`);
+    const da = el.querySelector('.bs-don .ac'), ea = el.querySelector('.bs-ekle'), sa = el.querySelector('.bs-sir .ac');
+    // dönem penceresi: A'da yıl ve ay, 3A'da yıl ve çeyrek, 6A'da yıl ve yarıyıl, 1Y ve uzununda yalnız (son) yıl
+    const pn = n && n !== 'ozel' ? n : 1, yv = new Set(X.yillar(sk)); let py;
+    const ciz = (p) => {
+      const varmi = new Set(X.aylar(py, sk)), yarim = (a) => X.eksikler(a, X.veri().kod).yarim.length > 0, adet = 12 / pn;
+      const dugme = (i) => {
+        const e = iki((i + 1) * pn), x = donem({ yil: py, ay: e, sure: pn }), vr = X.aylar(x).some((a) => varmi.has(a)), y = pn === 1 ? u.AYLAR[i] : `${i + 1}. ${pn === 3 ? 'çeyrek' : 'yarıyıl'}`, a = donAd(x);
+        return `<button type="button" data-a="${e}" aria-pressed="${x === don}"${vr ? '' : ' disabled title="Raporu yok"'}>${y}${pn > 1 ? ` <span>${a.k}${vr && a.s ? ` · ${a.s}` : ''}</span>` : vr && yarim(x) ? '<i title="Ay sonuna kadar gitmeyen rapor">*</i>' : ''}</button>`;
+      };
+      p.innerHTML = `<div class="yil" role="group" aria-label="Yıl">${X.yillar().map((y) => `<button type="button" data-y="${y}" aria-pressed="${y === py}"${yv.has(y) ? '' : ' disabled title="Bu şirketin bu yıl raporu yok"'}>${y}</button>`).join('')}</div>${pn >= 12 ? `<p class="acik">${pn === 12 ? 'Takvim yılını seçin' : `${pn / 12} yıl, seçtiğiniz yılda biter`}</p>` : `<div class="ayl"><p>${py} ${pn === 1 ? 'ayları' : pn === 3 ? 'çeyrekleri' : 'yarıyılları'}</p><div class="ay${pn > 1 ? ' uzun' : ''}" role="group">${Array.from({ length: adet }, (_, i) => dugme(i)).join('')}</div>
+        <button type="button" class="tam" data-tam>${py} yılının tamamı</button></div>`}`;
     };
-    const pa = pencere(da, 'bs-aypen', (p) => { py = d.yil || c.slice(0, 4); ayCiz(p); });
+    const pa = pencere(da, 'bs-aypen' + (pn >= 12 ? ' yalniz' : ''), (p) => { py = d.yil || cy; if (n === 'ozel') py = X.aylar(don).pop().slice(0, 4); ciz(p); });
     pa.onclick = (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
-      if (b.dataset.y) { py = b.dataset.y; ayCiz(pa); pa.querySelector(`[data-y="${py}"]`).focus(); } else if (b.dataset.a) sec({ yil: py, ay: b.dataset.a, sure: bugun ? sure(d) : 1 }, '.bs-don .ac'); else sec({ yil: py, ay: '', sure: 1 }, '.bs-don .ac');
+      if (b.dataset.y && pn >= 12) sec({ ozel: '', yil: b.dataset.y, ay: '', sure: pn }, '.bs-don .ac');
+      else if (b.dataset.y) { py = b.dataset.y; ciz(pa); pa.querySelector(`[data-y="${py}"]`).focus(); } else sec({ ozel: '', yil: py, ay: b.dataset.a || '', sure: b.dataset.a ? pn : 12 }, '.bs-don .ac');
     };
+    const pe = ekleCikar(ea, d, sk);
     // şirket penceresi: grup başlığı kendisi de seçilir, altında şirket kodları
     const ps = pencere(sa, 'bs-sirpen', (p) => { const i = p.querySelector('[aria-pressed="true"]'); if (i) i.autofocus = true; });
     ps.innerHTML = `<button type="button" data-g="" aria-pressed="${!d.kod && !d.grup}">Bütün şirketler</button>${X.gruplar().map((g) => `<button type="button" class="gr" data-g="${u.esc(g)}" aria-pressed="${!d.kod && d.grup === g}">${u.esc(g)} <span>şirketleri</span></button><div role="group" aria-label="${u.esc(g)}">${X.veri().kod.filter((k) => X.sirketGrup(k) === g).map((k) => `<button type="button" data-k="${k}" aria-pressed="${d.kod === k}"><i class="bs-nk" style="background:${X.sirketRenk(k)}"></i>${k} <span>${u.esc(ad(k))}</span></button>`).join('')}</div>`).join('')}`;
     ps.onclick = (e) => { const b = e.target.closest('button'); if (b) sec(b.dataset.k ? { kod: b.dataset.k } : { kod: '', grup: b.dataset.g }, '.bs-sir .ac'); };
-    el.append(pa, ps);
+    el.append(pa, pe, ps);
     el.onclick = (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled || b.closest('.bs-pen')) return;
-      if (b.dataset.n !== undefined) {
-        const n = +b.dataset.n, q = `[data-n="${n}"]`; if (!n) { sec({ yil: null, ay: '', sure: 1 }, q); return; }
-        // basılı düğmeye yeniden basınca ve Tüm'den gelince cari ay; yılın tamamından gelince o yılın son raporlu ayı
-        const s = (on(n) ? '' : bugun || (d.yil && X.aylar(d.yil, sk).pop())) || c;
-        sec({ yil: s.slice(0, 4), ay: s.slice(5), sure: n }, q);
-      } else if (b.dataset.ok) sec(adim(d, +b.dataset.ok), `[data-ok="${b.dataset.ok}"]`); else if (b.dataset.cari !== undefined) sec({ yil: c.slice(0, 4), ay: c.slice(5), sure: bugun ? sure(d) : 1 }, '.bs-don .ac'); else if (b.dataset.g === '') sec({ kod: '', grup: '' }, '.bs-sir .ac');
+      if (b.dataset.n !== undefined) sec(bugunku(+b.dataset.n), `[data-n="${b.dataset.n}"]`);
+      else if (b.dataset.ok) sec(adim(d, +b.dataset.ok), `[data-ok="${b.dataset.ok}"]`);
+      else if (b.dataset.cari !== undefined) sec(bugunku(n === 'ozel' ? 1 : n), '.bs-don .ac');
+      else if (b.dataset.g === '') sec({ kod: '', grup: '' }, '.bs-sir .ac');
     };
     return el;
+  }
+  /** Ay ekle / çıkar: yıllar satır, aylar sütun. Pencere o anki dönem işaretli açılır; "Göster"e basınca uygulanır */
+  function ekleCikar(dugme, d, sk) {
+    const varmi = X.aylar('', sk), vs = new Set(varmi), yl = X.yillar(sk); let s;
+    const p = pencere(dugme, 'bs-mat', () => { s = new Set(X.aylar(donem(d)).filter((a) => vs.has(a))); yenile(); });
+    p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Ay ve yıl ekle, çıkar');
+    p.innerHTML = `<p><b>Aya</b> tıklayın: eklenir ya da çıkar. <b>Yıla</b> tıklayın: yılın tamamı. <b>Üstteki ay adına</b> tıklayın: o ay, seçili yılların hepsinde.</p>
+      <div class="mt"><table><thead><tr><td></td>${AY3.map((a, i) => `<th scope="col"><button type="button" data-m="${iki(i + 1)}" aria-label="${u.AYLAR[i]}, seçili yılların hepsinde">${a}</button></th>`).join('')}</tr></thead>
+      <tbody>${yl.map((y) => `<tr><th scope="row"><button type="button" data-y="${y}" aria-label="${y} yılının tamamı">${y}</button></th>${AY3.map((_, i) => { const a = `${y}-${iki(i + 1)}`; return `<td>${vs.has(a) ? `<button type="button" data-a="${a}" aria-label="${u.ayAd(a)}"></button>` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="alt"><span aria-live="polite"></span><button type="button" data-sil>Temizle</button><button type="button" class="goster" data-goster>Göster</button></div>`;
+    const yenile = () => {
+      p.querySelectorAll('[data-a]').forEach((b) => b.setAttribute('aria-pressed', s.has(b.dataset.a)));
+      p.querySelectorAll('[data-y]').forEach((b) => { const l = varmi.filter((a) => a.startsWith(b.dataset.y)), n = l.filter((a) => s.has(a)).length; b.setAttribute('aria-pressed', n === l.length ? 'true' : n ? 'mixed' : 'false'); });
+      const l = [...s].sort(); p.querySelector('.alt span').textContent = l.length ? `${l.length} ay: ${ayListe(l)}` : 'Hiç ay seçilmedi'; p.querySelector('.goster').disabled = !l.length; p.querySelector('[data-sil]').disabled = !l.length;
+    };
+    /** Hepsi seçiliyse çıkar, değilse eksikleri ekler */
+    const cevir = (l) => { const hep = l.every((a) => s.has(a)); l.forEach((a) => (hep ? s.delete(a) : s.add(a))); };
+    p.onclick = (e) => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.a) cevir([b.dataset.a]); else if (b.dataset.y) cevir(varmi.filter((a) => a.startsWith(b.dataset.y)));
+      else if (b.dataset.m) { const y = new Set([...s].map((a) => a.slice(0, 4))); cevir(varmi.filter((a) => a.endsWith('-' + b.dataset.m) && (!y.size || y.has(a.slice(0, 4))))); } else if (b.dataset.sil !== undefined) s.clear(); else {
+        // tek ay ya da tek yılın bütün ayları kalmışsa olağan dönem düğmesine döner
+        const l = [...s].sort(), y = l[0].slice(0, 4);
+        sec(l.length === 1 ? { ozel: '', yil: y, ay: l[0].slice(5), sure: 1 } : l.join() === X.aylar(y).join() ? { ozel: '', yil: y, ay: '', sure: 12 } : { ozel: X.sikistir(l) }, '.bs-ekle'); return;
+      }
+      yenile();
+    };
+    return p;
   }
   const adlar = (kl) => kl.map((k) => `${k} ${ad(k)}`).join(', ');
   const sonrakiAy = (a) => (a.slice(5) === '12' ? `${+a.slice(0, 4) + 1}-01` : `${a.slice(0, 5)}${String(+a.slice(5) + 1).padStart(2, '0')}`);
@@ -357,32 +440,32 @@
     dg.onclick = () => { d.notAcik = !d.notAcik; el.hidden = !d.notAcik; dg.setAttribute('aria-expanded', d.notAcik); };
     return { el, dg };
   }
-  /** Bir yıla kadar dönem geçen yılın aynı aylarıyla, daha uzunu kendinden önceki aynı uzunlukta dönemle karşılaştırılır;
-      yalnız iki dönemde de raporu tam olan şirketler girer. i: 1 Sm3, 2 Tutar, 3 SKB, 4 Tutar + SKB */
+  /** Geçen yılın aynı aylarıyla; birden çok yıllık dönem kendinden önceki aynı sayıda yılla karşılaştırılır (3Y: 2024 – 2026 ile 2021 – 2023).
+      Yıl bitmemişse önceki dönemde de yalnız aynı aylar alınır. İki dönemde de raporu tam olan şirketler girer. i: 1 Sm3, 2 Tutar, 3 SKB, 4 Tutar + SKB */
   function kiyas(don, k, i) {
-    if (!don) return null;
-    const al = X.aylar(don), v = X.veri().ay, ar = aralikMi(don), n = ar ? u.ayFark(...don.split('..')) + 1 : 1, kay = n > 12 ? n : 12, bir = (a) => u.ayKaydir(a, -kay);
-    const gec = ar ? don.split('..').map(bir).join('..') : don.length === 4 ? String(+don - 1) : bir(don);
-    if (!X.aylar(gec).length || (don.length !== 7 && X.aylar(gec).length !== al.length)) return null;
-    const uy = k.filter((x) => al.every((a) => [v[a][x], (v[bir(a)] || {})[x]].every((q) => q && !q.yarim && (i === 1 || !q.oz || (i === 4 && q.ft)))));
+    const al = don ? X.aylar(don) : []; if (!al.length) return null;
+    const v = X.veri().ay, kay = (+al[al.length - 1].slice(0, 4) - al[0].slice(0, 4) + 1) * 12, bir = (a) => u.ayKaydir(a, -kay), gec = al.map(bir);
+    if (!gec.every((a) => v[a])) return null;
+    const uy = k.filter((x) => al.every((a) => [v[a][x], v[bir(a)][x]].every((q) => q && !q.yarim && (i === 1 || !q.oz || (i === 4 && q.ft)))));
     if (!uy.length) return null;
-    const al2 = (x) => { const t = X.toplam(x, uy); return i === 4 ? t[2] + t[3] : t[i]; }, g = al2(gec);
-    return g ? { gec, g, f: al2(don) / g - 1, haric: k.filter((x) => !uy.includes(x)) } : null;
+    const al2 = (x) => { const t = X.toplam(x, uy); return i === 4 ? t[2] + t[3] : t[i]; }, g = al2(X.sikistir(gec));
+    return g ? { gec, kay, g, f: al2(don) / g - 1, haric: k.filter((x) => !uy.includes(x)) } : null;
   }
-  /** Üstteki toplamlar; altında karşılaştırılan önceki dönem */
+  /** Üstteki toplamlar; altında önceki dönem, çeyrek ve yarıyılda yıl başından o döneme kadarki toplam ("9 ay itibarıyla") */
   function kutular(d) {
-    const k = kodlar(d), don = donem(d), t = X.toplam(don, k), al = X.aylar('', d.kod || d.grup ? k : undefined);
-    const kut = [['Toplam miktar', t[1], 'Sm3', 1, ''], ['Ana hesap tutarı', t[2], 'TL', 2, dip(don, k)], ['SKB ana hesap tutarı', t[3], 'TL', 3, dip(don, k)], ['Tutar + SKB', t[2] + t[3], 'TL', 4, dip(don, k, false)]];
-    return u.el(`<div class="bs-kutular">${kut.map(([b, v, br, i, dn]) => {
-      const c = kiyas(don, k, i);
-      const alt = c ? `${kisaAd(c.gec)}: ${u.fmt(c.g, 2)} ${br} <i>${c.f >= 0 ? '▲' : '▼'} %${u.fmt(Math.abs(c.f) * 100, 1)}${c.haric.length ? `<abbr title="Karşılaştırmada hariç: ${u.esc(adlar(c.haric))}">*</abbr>` : ''}</i>` : don ? '' : `${al[0].slice(0, 4)} – ${al[al.length - 1].slice(0, 4)}`;
-      return `<div class="${i === 1 ? 'k-sm3' : i === 4 ? 'k-top' : 'k-tl'}"><span>${b}${dn ? `<sup class="bs-dip">${dn}</sup>` : ''}</span><b>${Math.abs(v) < 0.005 ? '–' : kurus(u.fmt(v, 2))} <small>${br}</small></b><em>${alt}</em></div>`;
+    const k = kodlar(d), don = donem(d), t = X.toplam(don, k), n = mod(d), al = X.aylar('', d.kod || d.grup ? k : undefined);
+    const kd = (n === 3 || n === 6) && !don.startsWith(`${d.yil}-01`) ? `${d.yil}-01..${don.slice(-7)}` : '', kt = kd && X.toplam(kd, k);
+    const kut = [['Toplam miktar', (x) => x[1], 'Sm3', 1, ''], ['Ana hesap tutarı', (x) => x[2], 'TL', 2, dip(don, k)], ['SKB ana hesap tutarı', (x) => x[3], 'TL', 3, dip(don, k)], ['Tutar + SKB', (x) => x[2] + x[3], 'TL', 4, dip(don, k, false)]];
+    return u.el(`<div class="bs-kutular">${kut.map(([b, f, br, i, dn]) => {
+      const c = kiyas(don, k, i), v = f(t);
+      const alt = c ? `${kisaAd(c.gec, c.kay)}: ${u.fmt(c.g, 2)} ${br} <i>${c.f >= 0 ? '▲' : '▼'} %${u.fmt(Math.abs(c.f) * 100, 1)}${c.haric.length ? `<abbr title="Karşılaştırmada hariç: ${u.esc(adlar(c.haric))}">*</abbr>` : ''}</i>` : don ? '' : `${al[0].slice(0, 4)} – ${al[al.length - 1].slice(0, 4)}`;
+      return `<div class="${i === 1 ? 'k-sm3' : i === 4 ? 'k-top' : 'k-tl'}"><span>${b}${dn ? `<sup class="bs-dip">${dn}</sup>` : ''}</span><b>${Math.abs(v) < 0.005 ? '–' : kurus(u.fmt(v, 2))} <small>${br}</small></b><em>${alt}</em>${kt ? `<em class="kum" title="${u.esc(donemAd(kd))}">${X.aylar(kd).length} ay itibarıyla: ${Math.abs(f(kt)) < 0.005 ? '–' : `${u.fmt(f(kt), 2)} ${br}`}</em>` : ''}</div>`;
     }).join('')}</div>`);
   }
   /** Seçilen dönemde raporu olmayan şirket: boş tablolar yerine nedeni ve son raporlu ayı */
   function raporYok(d) {
-    const l = X.aylar('', secili(d)), son = l[l.length - 1], kim = d.kod ? `${d.kod} ${ad(d.kod)}` : `${d.grup} şirketleri`, ilk = secili(d).map(X.ilkAy).sort()[0], b = u.el(`<section class="kart bs-kart bs-yok"><h3>${u.esc(kim)} · ${u.esc(donemAd(donem(d)))} raporu klasörde yok</h3><p>${ilk > donem(d) ? `${d.kod ? 'Bu şirketin' : 'Bu şirketlerin'} raporları ${u.ayAd(l[0])} ayından başlıyor.` : `Klasördeki son raporu ${u.ayAd(son)}.`}</p><button type="button" class="btn ana">${u.ayAd(son)} raporunu aç</button></section>`);
-    b.querySelector('button').onclick = () => sec({ yil: son.slice(0, 4), ay: son.slice(5), sure: 1 });
+    const l = X.aylar('', secili(d)), son = l[l.length - 1], kim = d.kod ? `${d.kod} ${ad(d.kod)}` : `${d.grup} şirketleri`, ilk = secili(d).map(X.ilkAy).sort()[0], b = u.el(`<section class="kart bs-kart bs-yok"><h3>${u.esc(kim)} · ${u.esc(donAd(donem(d)).y || 'bu dönemin')} raporu klasörde yok</h3><p>${ilk > donem(d) ? `${d.kod ? 'Bu şirketin' : 'Bu şirketlerin'} raporları ${u.ayAd(l[0])} ayından başlıyor.` : `Klasördeki son raporu ${u.ayAd(son)}.`}</p><button type="button" class="btn ana">${u.ayAd(son)} raporunu aç</button></section>`);
+    b.querySelector('button').onclick = () => sec({ ozel: '', yil: son.slice(0, 4), ay: son.slice(5), sure: 1 });
     return b;
   }
 
@@ -425,9 +508,9 @@
   };
   /** Seçilen dönem ve şirketin bütün tabloları tek Excel dosyasında */
   function excel(d) {
-    const ust = `${kapsam(d)} · ${kaynak(d)}`, dh = Object.assign({}, d, { tur: '', ara: '' });
+    const ust = (t) => `${kapsam(d, t.don)} · ${kaynak(d)}${t.alt ? ` · ${t.alt}` : ''}`, dh = Object.assign({}, d, { tur: '', ara: '' });
     const l = [ozetTablo(d), zamanTablo(d), kmHepsi(d), anaTablo(d), skbTablo(d), sinifTablo(d), tarifeTablo(d), detTablo(dh), gunTablo(Object.assign({}, d, { acik: new Proxy({}, { get: () => true }) }))];
-    GT.xlsx.indir(`Botas-Satislari-${dosyaDon(d) || 'butun-yillar'}${dosyaEk(d)}`, l.map((t) => xlSayfa(t, t.alt ? `${ust} · ${t.alt}` : ust, uyariYazi(d))));
+    GT.xlsx.indir(`Botas-Satislari-${dosyaDon(d) || 'butun-yillar'}${dosyaEk(d)}`, l.map((t) => xlSayfa(t, ust(t), uyariYazi(d))));
     u.toast('Excel dosyası indirildi: ' + l.length + ' sayfa', 'ok');
   }
 
@@ -455,7 +538,7 @@
         return;
       }
       // açılışta üstteki çalışma ayı; o ayın raporu yoksa son raporlu ay
-      if (d.ustAy !== app.ay) { d.ustAy = app.ay; const a = cari(); d.yil = a.slice(0, 4); d.ay = a.slice(5); }
+      if (d.ustAy !== app.ay) { const n = d.ustAy ? mod(d) : 1; d.ustAy = app.ay; Object.assign(d, bugunku(n === 'ozel' ? 1 : n)); }
       if (!CIZ[d.sekme]) d.sekme = 'ozet';
       app.baslik(kap, 'Botaş Satışları', `${kaynak(d)}, şirket kodu bazında`, [{ yazi: '⬇ Excel', ipucu: 'Seçilen dönem ve şirketin bütün tabloları tek Excel dosyasında', tik: () => excel(d) }]);
       const ust = secimKart(d); kap.appendChild(ust);
