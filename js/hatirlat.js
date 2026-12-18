@@ -84,12 +84,12 @@
       };
       kok.innerHTML = `<div class="ht-bas"><span class="ht-ik" aria-hidden="true">${n ? '🔔' : '✓'}</span><div class="ht-baslik"><b>${u.esc(ayK)}</b><small>${n ? 'girilmeyen birim fiyatlar' : 'birim fiyatlar tamam'}</small></div>
           <button type="button" class="ht-btn" data-ht="kucult" title="Küçült (sayfalarda küçük olarak gezer)" aria-label="Hatırlatmayı küçült">–</button>
-          <button type="button" class="ht-btn" data-ht="kapat" title="Hatırlatmayı kapat" aria-label="Hatırlatmayı kapat">✕</button></div>
+          <button type="button" class="ht-btn" data-ht="kapat" title="Hatırlatmayı kapat" aria-label="Hatırlatmayı kapat">${u.simge('kapat')}</button></div>
         <div class="ht-sayac" role="status" aria-live="polite"><div class="ht-sayi${azaldi ? ' azaldi' : ''}"><b>${n}</b><span>eksik veri</span></div>
           <div class="ht-ilerleme"><div class="ht-cubuk" role="progressbar" aria-valuemin="0" aria-valuemax="${top}" aria-valuenow="${top - n}" aria-label="Tamamlanan"><i style="width:${yz}%"></i></div><small><b>%${yz}</b> tamamlandı · ${top - n} / ${top}</small></div></div>
         ${n ? `<div class="ht-govde"><ul class="ht-liste">${bolum('tufe', 'TÜFE (hizmet bedelleri)', 'TÜFE sayfasına git')}${bolum('botas', 'Botaş birim fiyatları', 'Fiyatlar sayfasına git')}${bolum('hizmet', 'Hizmet bedeli olmayan lokasyonlar', 'Hizmet birim fiyatlarına git')}</ul>
         <p class="ht-ipucu">Kaleme tıklayın: o sayfaya gidip satırı gösterir. Botaş fiyatı değişmediyse Fiyatlar'da <b>"Devralınan fiyatları bu aya sabitle"</b> hepsini bir kerede tamamlar.</p></div>`
-        : `<p class="ht-tamam-yazi">Bütün birim fiyatlar girildi.</p><div class="ht-alt"><button type="button" class="btn ana" data-ht="kapat">Kapat</button></div>`}`;
+        : `<p class="ht-tamam-yazi">Bütün birim fiyatlar girildi.</p>`}`;
     }
     document.body.classList.add('hatirlat-var');
     document.documentElement.style.setProperty('--ht-h', kok.offsetHeight + 'px');
@@ -111,7 +111,7 @@
     }
     if (islem === 'kapat') {
       const n = kalemler(H.ay).filter((x) => !x.tamam).length;
-      if (n && !(await u.onay(`${u.ayAd(H.ay)} için ${n} birim fiyat girilmedi. Hatırlatma kapatılsın mı? Eksikleri sonra "Veri Kontrolü"nde de görebilirsiniz.`, { baslik: 'Hatırlatma', evet: 'Kapat' }))) return;
+      if (n && !(await u.onay(`${u.ayAd(H.ay)} için ${n} birim fiyat girilmedi. Hatırlatma kapatılsın mı? Eksikleri sonra "Veri Kontrolü"nde de görebilirsiniz.`, { baslik: 'Hatırlatma', evet: 'Evet, kapat' }))) return;
       H.kapali = true; yaz(H); gizle(); return;
     }
     if (islem === 'git') {
