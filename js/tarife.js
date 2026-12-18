@@ -161,6 +161,7 @@
     KATSAYI: 10.64,
     /** 'sm3' | 'kwh' | 'iki' (üstte Sm3, altında kWh) */
     mod() { if (birimMod === null) { let v = ''; try { v = localStorage.getItem(BIRIM); } catch (e) { /* kapalı */ } birimMod = v === 'kwh' || v === 'iki' ? v : 'sm3'; } return birimMod; },
+    yenile() { birimMod = null; },
     sec(v) { birimMod = v === 'kwh' || v === 'iki' ? v : 'sm3'; try { localStorage.setItem(BIRIM, birimMod); } catch (e) { /* dolu */ } },
     /** fn'i verilen birimle çalıştırır: giriş sekmelerinin Sm3 ⇄ kWh simgesi buradaki genel seçimden ayrıdır (v44) */
     ile(v, fn) { const e = BR.mod(); birimMod = v; try { return fn(); } finally { birimMod = e; } },
@@ -211,6 +212,8 @@
   };
   const sakla = (x) => { Object.assign(D(), x); try { localStorage.setItem(KAYIT, JSON.stringify(secim)); } catch (e) { /* dolu */ } };
   T.secim = D; T.sakla = sakla;
+  /** Saklı seçimler dışarıdan değişti (açılış görünümü): yeniden okunsun */
+  T.secimYenile = () => { secim = null; BR.yenile(); };
 
   // =====================================================================
   //  Ortak ekran (v41-v42, kullanıcı istedi). Botaş fiyat geçmişi, LNG/CNG hizmet ve sistem kullanım bedelleri aynı düzendedir:
@@ -462,9 +465,10 @@
   const COK = 8, YF = '"Segoe UI", system-ui, sans-serif';
   const ayNo = (a) => +a.slice(0, 4) * 12 + +a.slice(5, 7) - 1;
   function grafik(S, c) {
-    const olc = OLCEK.some((x) => x[0] === D().gOl) ? D().gOl : '', L = S.slice(0, COK).map((s) => ({ s, l: pencereAylari(s, c) })).filter((x) => x.l.length);
+    const olc = OLCEK.some((x) => x[0] === D().gOl) ? D().gOl : '', L = S.slice(0, COK).map((s) => ({ s, l: pencereAylari(s, c).filter((x) => !olc || x.v > 0) })).filter((x) => x.l.length); // v54: 0 bedelli aylar oransal ölçeklerde çizilemez
+    const sifir = S.slice(0, COK).every((s) => pencereAylari(s, c).every((x) => !x.v));
     let taban = '';
-    if (olc === 'end') {
+    if (olc === 'end' && L.length) {
       taban = L.map((x) => x.l[0].ay).sort().pop();
       for (const x of L) { const b = x.l.find((z) => z.ay === taban) || x.l[0]; x.l = x.l.filter((z) => z.ay >= b.ay); x.b = b.v; }
     }
@@ -476,14 +480,15 @@
     let yer = null;
     return {
       grafik: true, // resimde çizginin kendisi, kopyalanan tabloda değişim tablosu gider
-      html, bolumler: [{ svg: () => yer && yer.querySelector('.tg-grafik svg'), lejant: nok.map((x) => ({ ad: x.s.ad, renk: RENK[x.s.renk] })), yedek: d.bolumler[0] }], payNot: '', baslat: (kok) => { yer = kok; cizGrafik(kok, nok, olc, c); },
-      not: (olc === 'end' ? `${u.ayAd(taban)} = 100: çizgi 250'ye geldiyse o tarihten beri 2,5 katına çıkmıştır.` : olc === 'log' ? 'Oransal ölçek: aynı yükseklik aynı yüzde değişimdir.' : 'Eski yılların küçük değerlerini görmek için "Oransal" ölçeği ya da kısa dönemi seçin.') + (S.length > COK ? ` Grafikte en çok ${COK} çizgi gösterilir; ilk ${COK} seçim çizildi.` : '') + (c.son > c.ay ? ` Çizgiler ${u.ayAd(c.son)} sonuna kadar gelir.` : ''),
+      html, bolumler: [{ svg: () => yer && yer.querySelector('.tg-grafik svg'), lejant: nok.map((x) => ({ ad: x.s.ad, renk: RENK[x.s.renk] })), yedek: d.bolumler[0] }], payNot: '', baslat: (kok) => { yer = kok; cizGrafik(kok, nok, olc, c, sifir); },
+      not: (sifir ? '' : olc === 'end' ? `${u.ayAd(taban)} = 100: çizgi 250'ye geldiyse o tarihten beri 2,5 katına çıkmıştır.` : olc === 'log' ? 'Oransal ölçek: aynı yükseklik aynı yüzde değişimdir.' : 'Eski yılların küçük değerlerini görmek için "Oransal" ölçeği ya da kısa dönemi seçin.') + (S.length > COK ? ` Grafikte en çok ${COK} çizgi gösterilir; ilk ${COK} seçim çizildi.` : '') + (c.son > c.ay ? ` Çizgiler ${u.ayAd(c.son)} sonuna kadar gelir.` : ''),
     };
   }
   let olcuT = null;
   const olcu = (y, f) => { olcuT = olcuT || document.createElement('canvas').getContext('2d'); olcuT.font = f; return olcuT.measureText(y).width; };
-  function cizGrafik(kok, N, olc, c) {
+  function cizGrafik(kok, N, olc, c, sifir) {
     const k = kok.querySelector('.tg-grafik');
+    if (sifir) { k.innerHTML = '<div class="grafik-bos">Bu dönemde bedel 0: çizilecek değişim yok.</div>'; return; }
     if (!N.length || N.every((x) => x.p.length < 2)) { k.innerHTML = '<div class="grafik-bos">Grafik için en az iki ay gerekir.</div>'; return; }
     const tek = N.length === 1, W = Math.max(280, k.clientWidth), dar = W < 560, H = dar ? 280 : 380;
     const a0 = Math.min(...N.map((x) => ayNo(x.p[0].ay))), a1 = Math.max(...N.map((x) => ayNo(x.p[x.p.length - 1].ay))) + 1;
@@ -800,9 +805,8 @@
     return u.modal({ baslik: adi(sonu), birim: rozet(alan), icerik: kutu, genis: true, sigdir: true, butonlar: [{ yazi: 'Fiyatlar sayfasında aç →', deger: 'gecmis' }].concat(GT.app.salt ? [] : [{ yazi: 'Fiyatları düzenle →', deger: 'git' }], [{ yazi: 'Kapat', tip: 'ana', deger: null }]) })
       .then((v) => {
         if (!v) return;
-        if (v === 'gecmis') { const x = e.durum(); sakla({ kadl: x.sec, alan: x.alan, g: gorunumSec(D().pg) }); }
-        GT.app.durum.fiyatlar = Object.assign(GT.app.durum.fiyatlar || {}, { sekme: v === 'git' ? 'botas' : 'gecmis', kwh: false });
-        GT.app.git('fiyatlar');
+        const x = v === 'gecmis' ? e.durum() : null;
+        GT.app.git('fiyatlar', { sekme: v === 'git' ? 'botas' : 'gecmis', kwh: false }, x ? () => sakla({ kadl: x.sec, alan: x.alan, g: gorunumSec(D().pg) }) : null);
       });
   };
 
