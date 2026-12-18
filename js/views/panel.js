@@ -739,7 +739,7 @@
     cng: {
       baslik: 'LNG / CNG ödemeleri', ilk: 'Tedarikçi', ayr: [['ozet', 'İlk 4 tedarikçi'], ['detay', 'Tüm tedarikçiler'], ['lok', 'Tedarikçi → il → lokasyon']],
       not: 'Ödenecek = dönem faturası + fiyat farkı (revize), KDV dahil. En çok ödenen tedarikçi üstte. Ödeme ayrıntısı ve işaretleme Ödemeler sayfasında.',
-      git: { yazi: 'Ayrıntı: Ödemeler sayfası →', f: () => { GT.app.durum.odemeler = Object.assign(GT.app.durum.odemeler || {}, { odak: 'cng' }); GT.app.git('odemeler'); } },
+      git: { yazi: 'Ayrıntı: Ödemeler sayfası →', f: () => GT.app.git('odemeler', { odak: 'cng' }) },
     },
   };
   const satirCls = (s) => satirSinif(s.tip) + (s.ted ? ' ted' : '');
@@ -2053,7 +2053,7 @@
     const ic = u.el('<div class="pn pn-hizmet"></div>');
     ic.appendChild(GT.grafik.hizmetKart(ay, yil));
     return u.modal({ baslik: 'LNG / CNG hizmet bedelleri', birim: u.birimRozet('fiyat', 'hizmet bedeli · KDV hariç'), icerik: ic, genis: true, sigdir: true, butonlar: [{ yazi: 'Hizmet bedeli girişi →', deger: 'git' }, { yazi: 'Kapat', tip: 'ana', deger: null }] })
-      .then((v) => { if (v === 'git') { GT.app.durum.fiyatlar = Object.assign(GT.app.durum.fiyatlar || {}, { sekme: 'hizmet', kwh: false }); GT.app.git('fiyatlar'); } });
+      .then((v) => { if (v === 'git') GT.app.git('fiyatlar', { sekme: 'hizmet', kwh: false }); });
   }
 
   function uyariKutusu(ay) {
@@ -2084,9 +2084,6 @@
         yil ? null : { html: `<span class="mini-halka" style="--o:${yz}%"></span>Kapanış %${yz}`, ipucu: `Kapanış takip listesi · ${kp.dolu}/${kp.toplam} adım`, tik: () => app.popupAc('takip') },
         { duzen: true, yazi: '＋ Yeni ay aç', tik: () => app.yeniAy() },
       ]);
-      // v31 (kullanıcı istedi): başlığın yanında program sürümü
-      const bh = kap.querySelector('.sayfa-bas h2');
-      if (bh && GT.SURUM) bh.insertAdjacentHTML('beforeend', `<span class="surum-rozet" title="Program sürümü: ${GT.SURUM}. sürüm">Sürüm v${GT.SURUM}</span>`);
       const cari = veri.length ? veri[veri.length - 1] : app.sonAy();
       if (yil) {
         const n = u.el(`<div class="uyari-kutu mavi bilgi-serit"><b>${yil}</b> yılının toplamları gösteriliyor. <button class="btn kucuk">${u.ayAd(ay)} ayına dön</button></div>`);
