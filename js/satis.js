@@ -85,9 +85,18 @@
   };
 
   // ---------------------------------------------------------------------
-  //  Dönem ve toplama. donem: '2026-11' (ay), '2026' (yıl), '2026-09..2026-11' (iki ay arası, ikisi de içinde; v52), '' (bütün yıllar)
+  //  Dönem ve toplama. donem: '2026-11' (ay), '2026' (yıl), '2026-07..2026-09' (iki ay arası, ikisi de içinde; v52), virgülle birden çoğu ('2024,2026-01..2026-03'; v53), '' (bütün yıllar)
   // ---------------------------------------------------------------------
-  const icinde = (donem) => { const i = donem.indexOf('..'); if (i < 0) return (a) => a.startsWith(donem); const b = donem.slice(0, i), s = donem.slice(i + 2); return (a) => a >= b && a <= s; };
+  const icinde = (donem) => {
+    const l = donem.split(',').map((p) => { const i = p.indexOf('..'); if (i < 0) return (a) => a.startsWith(p); const b = p.slice(0, i), s = p.slice(i + 2); return (a) => a >= b && a <= s; });
+    return l.length === 1 ? l[0] : (a) => l.some((f) => f(a));
+  };
+  /** Ay listesi → dönem yazısı: art arda aylar aralık, tam yıl yalnız yıl olur */
+  X.sikistir = (aylar) => {
+    const r = [];
+    for (const a of aylar.slice().sort()) { const g = r[r.length - 1]; if (g && u.ayFark(g[1], a) === 1) g[1] = a; else r.push([a, a]); }
+    return r.map(([b, s]) => (b === s ? b : b.slice(0, 4) === s.slice(0, 4) && b.endsWith('-01') && s.endsWith('-12') ? b.slice(0, 4) : `${b}..${s}`)).join(',');
+  };
   X.aylar = (donem = '', kodlar) => { if (!veri) return []; const ic = icinde(donem); return Object.keys(veri.ay).filter((a) => ic(a) && (!kodlar || kodlar.some((k) => veri.ay[a][k]))).sort(); };
   /** Kaynaklardaki ilk ve son ay */
   let uclar = null;
