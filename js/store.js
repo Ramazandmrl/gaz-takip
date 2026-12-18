@@ -69,6 +69,8 @@
       return !!S.ana;
     },
     bosMu() { return !S.ana; },
+    /** v60: daha önce başlatılmış yazmalar bitince tamamlanır (Çıkış, pencereyi kapatmadan önce bekler) */
+    yazilsin() { return tx('readonly', (st) => istek(st.count())); },
     /** Bir dosyayı yerel depoya yazar (senkron katmanı da kullanır) */
     async dosyaYaz(path, data, { sha = null, dirty = false } = {}) {
       veriKoy(path, data);
@@ -98,6 +100,11 @@
       if (onceStr !== undefined && yeniStr0 === onceStr) return; // gerçekte değişiklik yok
       const once = onceStr === undefined ? undefined : JSON.parse(onceStr);
       const farklar = GT.fark ? GT.fark.bul(once, data) : [];
+      // v60: program kilitliyken (sağ üstteki ana kilit) yeni ay dosyası da oluşmaz
+      if (!store.serbest && onceStr === undefined && path !== ANA && GT.app && GT.app.anaKilitli && GT.app.anaKilitli()) {
+        const a = path.match(/^veri\/donem\/(.+)\.json$/);
+        if (a) { delete S.donem[a[1]]; if (GT.h) GT.h.temizle(); GT.app.kilitUyar(); GT.emit('yenidenCiz'); return; }
+      }
       // v37 (kullanıcı istedi): telefonda yalnız görüntüleme — değişiklik kaydedilmez, son hâline döndürülür
       if (!store.serbest && onceStr !== undefined && GT.app && GT.app.salt) {
         veriKoy(path, once);
@@ -114,7 +121,8 @@
           veriKoy(path, once);
           if (path === ANA) anaTamamla(once);
           if (GT.h) GT.h.temizle();
-          u.toast('🔒 ' + ihlal + ' – değişiklik kaydedilmedi. Düzenlemek için üstteki "🔒 Kilitli" düğmesine tıklayıp açın.', 'hata');
+          if (GT.app.anaKilitli()) GT.app.kilitUyar('Değişiklik kaydedilmedi. Değiştirmek için');
+          else u.toast('🔒 ' + ihlal + ' – değişiklik kaydedilmedi. Düzenlemek için üstteki "🔒 Kilitli" düğmesine tıklayıp açın.', 'hata');
           GT.emit('yenidenCiz');
           return;
         }
@@ -163,6 +171,7 @@
       if (!S.donem[ay] && olustur) {
         S.donem[ay] = bosDonem(ay);
         store.donemDegisti(ay);
+        if (!S.donem[ay]) return bosDonem(ay); // v60: program kilitli; çağıran boş bir kopya görür, hiçbir şey yazılmaz
       }
       const d = S.donem[ay];
       if (d) donemTamamla(d);
