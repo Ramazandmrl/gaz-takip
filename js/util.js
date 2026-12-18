@@ -189,7 +189,7 @@
       if (!kutu) { kutu = document.createElement('div'); kutu.id = 'toastlar'; document.body.appendChild(kutu); }
       const t = document.createElement('div');
       t.className = 'toast ' + (tip || '');
-      t.textContent = mesaj;
+      t.innerHTML = `${GT.ikon({ ok: 'onay', hata: 'carpi', uyari: 'zil' }[tip] || 'bilgi')}<span></span>`; t.lastChild.textContent = mesaj;
       kutu.appendChild(t);
       setTimeout(() => t.classList.add('gor'), 10);
       // uzun yönerge (ör. "WhatsApp'ta sohbeti seçip Ctrl+V") okunabilsin diye daha uzun kalır
@@ -216,7 +216,7 @@
       // sigdir: pencere içeriği kadar genişler (en dar hâliyle açılır; tabloya sütun eklenince genişler)
       return new Promise((res) => {
         const arka = u.el(`<div class="modal-arka"><div class="modal ${genis ? 'genis' : ''}${sigdir ? ' sigdir' : ''}" role="dialog" aria-modal="true">
-          <div class="modal-bas"><h3>${u.esc(baslik || '')}</h3><span class="modal-birim">${birim || ''}</span>${kapanabilir ? '<button class="ikon-btn kapat" title="Kapat">✕</button>' : ''}</div>
+          <div class="modal-bas"><h3>${u.esc(baslik || '')}</h3><span class="modal-birim">${birim || ''}</span>${kapanabilir ? '<button class="ikon-btn kapat" title="Kapat" aria-label="Kapat"><span aria-hidden="true">✕</span></button>' : ''}</div>
           <div class="modal-icerik"></div><div class="modal-alt"></div></div></div>`);
         const ic = arka.querySelector('.modal-icerik');
         if (typeof icerik === 'string') ic.innerHTML = icerik; else if (icerik) ic.appendChild(icerik);
@@ -332,7 +332,7 @@
 
   // ---------- v26 (kullanıcı istedi): her tablo başlığında birim belirgin ----------
   // Sütun başlıklarının altındaki küçük birim yazıları ("mn TL", "Sm3", "TL/Sm3", "%") renkli etikete dönüşür (TL koyu,
-  // Sm3 koyu gri, TL/Sm3 turuncu); sayfa ya da pencere her değiştiğinde yeni tablolar da işaretlenir
+  // Sm3 mavi-gri, TL/Sm3 kahve); sayfa ya da pencere her değiştiğinde yeni tablolar da işaretlenir
   const birimTuru = (s) => {
     const t = String(s || '').trim();
     if (!t || t.length > 22) return '';
