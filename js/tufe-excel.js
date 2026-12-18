@@ -37,9 +37,9 @@
   /** Bütün TÜFE ve Yİ-ÜFE: sade liste (yıl, ay, sonra rakamlar), en yeni üstte. Oranlar gerçek yüzde, endeksler gerçek sayıdır; formülle ya da
       özet tabloyla kullanılabilir. 1994=100 endeksi ayrı sütundadır, baz yılları birbirine karışmaz */
   X.aktarSayfalar = function () {
-    const R1 = ['#332D28', '#F7F5F2'], R2 = ['#B84A08', '#FFF6EC'], K0 = ['#1A1714', '#f4f0ec'], CZ = '#d9d2ca';
+    const R1 = ['#1763C2', '#E9F2FD'], R2 = ['#0C7394', '#E5F4F9'], K0 = ['#1B457F', '#EDF3FA'], CZ = '#C3D3E7';
     const bas = (ad, r, h = 'right') => ({ v: ad, st: { k: 1, r: '#ffffff', z: r[0], h, c: CZ, s: 1 } });
-    const sayi = (v, b, r) => (ok(v) ? { v, st: { b, h: 'right', c: CZ, z: r, r: '#1A1714' } } : { v: '', st: { c: CZ, z: r } });
+    const sayi = (v, b, r) => (ok(v) ? { v, st: { b, h: 'right', c: CZ, z: r, r: '#14233A' } } : { v: '', st: { c: CZ, z: r } });
     const or = (v, r) => sayi(ok(v) ? u.yuvarla(v, 4) : null, '0.00%', r), en = (v, r) => sayi(ok(v) ? u.yuvarla(v, 2) : null, '#,##0.00', r), yil = (y) => ({ v: +y, st: { b: '0', h: 'left', c: CZ, k: 1 } }), yazi = (t) => ({ v: t, st: { c: CZ, h: 'left' } });
     const bek = new Set(E.bekleyen()), sonK = E.sonGirilen() || '', yok = (a) => (a > sonK || bek.has(a)) && !E.hazir(a); // açıklanmamış ya da okunmamış ay
     const T = (a) => (yok(a) ? null : E.deger('tufe', a)), son = [E.sonAy('tufe'), E.sonAy('ufe')].sort().pop(), aylar = [];
