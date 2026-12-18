@@ -30,14 +30,14 @@
     const d = GT.store.donem(ay);
     const onceki = u.ayKaydir(ay, -1);
     const ara = u.el('<div class="cizgi-ara"></div>');
-    const sabitle = u.el('<button class="btn">Devralınan fiyatları bu aya sabitle</button>');
+    const sabitle = GT.app.girisBagla(u.el('<button class="btn">Devralınan fiyatları bu aya sabitle</button>'));
     sabitle.onclick = () => {
       if (!GT.app.kilitKontrol(ay)) return;
       const dd = GT.store.donem(ay, true);
       for (const k of a.kategoriler) if (!dd.botasFiyat[k.ad]) { const f = h.botasFiyat(ay, k.ad); if (!f.yok) dd.botasFiyat[k.ad] = { f1: f.f1, o1: f.o1, f2: f.f2, o2: f.o2 }; }
       GT.store.donemDegisti(ay); GT.app.ciz();
     };
-    const temizle = u.el('<button class="btn">Bu ayın fiyatlarını kaldır (önceki aydan devral)</button>');
+    const temizle = GT.app.girisBagla(u.el('<button class="btn">Bu ayın fiyatlarını kaldır (önceki aydan devral)</button>'));
     temizle.onclick = async () => {
       if (!d || !Object.keys(d.botasFiyat).length || !GT.app.kilitKontrol(ay)) return;
       if (!(await u.onay(`${u.ayAd(ay)} için girilen Botaş fiyatları kaldırılsın mı? Önceki ayın fiyatları kullanılacak.`, { evet: 'Kaldır', tehlike: true }))) return;
@@ -103,14 +103,14 @@
       <label>Şirket <select name="sirket">${u.secenekler(Array.from(new Set(a.lokasyonlar.map((l) => l.sirket).filter(Boolean))), dr.sirket, 'Tümü')}</select></label>
       <label>Tedarikçi <select name="ted">${u.secenekler(Array.from(new Set(a.lokasyonlar.map((l) => l.ted).filter(Boolean))).sort(u.karsilastir), dr.ted, 'Tümü')}</select></label></div>`);
     ara.addEventListener('change', (e) => { if (e.target.name) { dr[e.target.name] = e.target.value; GT.app.ciz(); } });
-    const tufeIle = u.el('<button class="btn">Elle değerleri kaldır → TÜFE ile hesapla</button>');
+    const tufeIle = GT.app.girisBagla(u.el('<button class="btn">Elle değerleri kaldır → TÜFE ile hesapla</button>'));
     tufeIle.onclick = async () => {
       if (!elle) { u.toast('Bu ay elle girilmiş hizmet bedeli yok'); return; }
       if (!GT.app.kilitKontrol(ay)) return;
       if (!(await u.onay(`${u.ayAd(ay)} için ${elle} lokasyondaki elle hizmet bedeli kaldırılacak ve TÜFE ile hesaplanacak. Devam?`, { evet: 'Kaldır', tehlike: true }))) return;
       d.hizmet = {}; GT.store.donemDegisti(ay); GT.app.ciz();
     };
-    const sabitle = u.el('<button class="btn">Hesaplananları elle değer olarak sabitle</button>');
+    const sabitle = GT.app.girisBagla(u.el('<button class="btn">Hesaplananları elle değer olarak sabitle</button>'));
     sabitle.onclick = () => {
       if (!GT.app.kilitKontrol(ay)) return;
       const dd = GT.store.donem(ay, true);
