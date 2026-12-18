@@ -195,6 +195,6 @@
       if (kapat) kapat(null);
       GT.app.git(b.dataset.git);
     });
-    return u.modal({ baslik: `Veri kontrolü · ${u.ayAd(ay)}`, icerik: ic, genis: true, butonlar: [{ yazi: 'Kapat', tip: 'ana', deger: null }], acilinca: (c, kp) => { kapat = kp; } });
+    return u.modal({ baslik: `Veri kontrolü · ${u.ayAd(ay)}`, icerik: ic, genis: true, butonlar: [], acilinca: (c, kp) => { kapat = kp; } });
   };
 })();
