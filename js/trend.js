@@ -22,7 +22,7 @@
 
   // Seri renkleri (karşılaştırma tablosundaki noktalar; kâğıt zemin için): mürekkep, kırmızı, petrol mavisi, hardal, zeytin, toprak grisi, mürdüm, pas.
   // Renk serinin listedeki sabit yerine bağlıdır; seçim değişince kalan seriler renk değiştirmez.
-  const RENK = ['#1a1714', '#d7262e', '#2f6f8a', '#b8811c', '#6e7b2f', '#8c8270', '#7a3b5c', '#a9542a'];
+  const RENK = ['#A0673A', '#1579E6', '#2E9E6B', '#8b5cd6', '#B98200', '#C0265E', '#0F86B5', '#6E7B2F']; // v56: tarife.js ile aynı sıra
 
   // ---- değişim yazıları ----
   /** Rakamın önündeki küçük ▲ / ▼ değişim (önceki değere göre); değişmediyse boş */
