@@ -81,23 +81,23 @@
   ];
   /** Basılı pano: fiyatın parçaları → { svg, kut: dört kalemin çerçevesi, yer: kalemlerin [x sağ, y, punto] yeri, snr: sınır kutusu } */
   function pano(d, dik) {
-    const y = baski, K = ' font-weight="800"', G = ' fill="#6e6556"', SAG = ' text-anchor="end" font-weight="800"', snr = d.sinir ? `${u.fmt(d.sinir, 2)} Sm3` : '–';
+    const y = baski, K = ' font-weight="800"', G = ' fill="#635b53"', SAG = ' text-anchor="end" font-weight="800"', snr = d.sinir ? `${u.fmt(d.sinir, 2)} Sm3` : '–';
     const KAL = [['Botaş fiyatı', f6(d.f1), `${d.tarih ? d.tarih + ' tarifesi' : 'Botaş tarifesi'}`], ['ÖTV', f6(d.o1), 'özel tüketim vergisi'], ['SKB', f6(d.skb), 'sistem kullanım (hizmet) bedeli'], ['KDV', kdvY(d), 'katma değer vergisi oranı']];
     if (!dik) {
       const ust = (i) => 226 + i * 148;
       return {
-        svg: `<rect x="20" y="20" width="568" height="1020" rx="10" fill="#f7f0df" stroke="#cdbf9f" stroke-width="2.5"/>${y(48, 76, 38, 'Dayanak', K)}<path d="M48 92H560" stroke="#d7262e" stroke-width="5"/>
+        svg: `<rect x="20" y="20" width="568" height="1020" rx="10" fill="#F7F5F2" stroke="#cfc7be" stroke-width="2.5"/>${y(48, 76, 38, 'Dayanak', K)}<path d="M48 92H560" stroke="#D9600C" stroke-width="5"/>
           ${y(48, 142, 31, `${d.s.ad} · Konut, 1. Kademe`, K)}${y(48, 180, 25, `${u.ayAd(d.ay)} · TL/Sm3`, G)}
-          ${KAL.map(([a, v, n], i) => `<path d="M48 ${ust(i) - 22}H560" stroke="#cdbf9f" stroke-width="2"/>${y(48, ust(i) + 40, 34, a, K)}${y(556, ust(i) + 44, 48, v, SAG)}${y(48, ust(i) + 84, 25, n, G)}`).join('')}
-          <path d="M48 ${ust(4) - 22}H560" stroke="#cdbf9f" stroke-width="2"/>${y(48, ust(4) + 34, 31, 'Konut 1. kademe sınırı', K)}${y(48, ust(4) + 86, 40, snr, K)}${y(330, ust(4) + 86, 25, `${u.ayAd(d.ay)}`, G)}
+          ${KAL.map(([a, v, n], i) => `<path d="M48 ${ust(i) - 22}H560" stroke="#cfc7be" stroke-width="2"/>${y(48, ust(i) + 40, 34, a, K)}${y(556, ust(i) + 44, 48, v, SAG)}${y(48, ust(i) + 84, 25, n, G)}`).join('')}
+          <path d="M48 ${ust(4) - 22}H560" stroke="#cfc7be" stroke-width="2"/>${y(48, ust(4) + 34, 31, 'Konut 1. kademe sınırı', K)}${y(48, ust(4) + 86, 40, snr, K)}${y(330, ust(4) + 86, 25, `${u.ayAd(d.ay)}`, G)}
           ${y(48, 974, 21, 'SKB: EPDK Kurul Kararı 14544, Madde 26 (TÜFE)', G)}${y(48, 1004, 21, 'Sınır: Botaş aylık tüketim limitleri', G)}`,
         kut: KAL.map((_, i) => [34, ust(i) - 12, 540, 118]), yer: KAL.map((_, i) => [556, ust(i) + 44, 48]), snr: [34, ust(4) - 12, 540, 124],
       };
     }
     const yer = [[498, 154], [1042, 154], [498, 250], [1042, 250]];
     return {
-      svg: `<rect x="14" y="14" width="1052" height="342" rx="10" fill="#f7f0df" stroke="#cdbf9f" stroke-width="2.5"/>${y(40, 64, 36, `${d.s.ad} · Konut, 1. Kademe`, K)}${y(1042, 64, 30, `${u.ayAd(d.ay)} · TL/Sm3`, `${G} text-anchor="end"`)}<path d="M40 82H1042" stroke="#d7262e" stroke-width="5"/>
-        ${KAL.map(([a, v], i) => y(i % 2 ? 560 : 40, yer[i][1], i ? 35 : 31, i ? a : 'Botaş', K) + y(yer[i][0], yer[i][1], 45, v, SAG)).join('')}<path d="M529 96V282M40 188H1042M40 282H1042" stroke="#cdbf9f" stroke-width="2"/>
+      svg: `<rect x="14" y="14" width="1052" height="342" rx="10" fill="#F7F5F2" stroke="#cfc7be" stroke-width="2.5"/>${y(40, 64, 36, `${d.s.ad} · Konut, 1. Kademe`, K)}${y(1042, 64, 30, `${u.ayAd(d.ay)} · TL/Sm3`, `${G} text-anchor="end"`)}<path d="M40 82H1042" stroke="#D9600C" stroke-width="5"/>
+        ${KAL.map(([a, v], i) => y(i % 2 ? 560 : 40, yer[i][1], i ? 35 : 31, i ? a : 'Botaş', K) + y(yer[i][0], yer[i][1], 45, v, SAG)).join('')}<path d="M529 96V282M40 188H1042M40 282H1042" stroke="#cfc7be" stroke-width="2"/>
         ${y(40, 332, 33, 'Konut 1. kademe sınırı', K)}${y(1042, 332, 37, `${snr} / ay`, SAG)}`,
       kut: yer.map(([x, yy]) => [x - 474, yy - 54, 490, 82]), yer: yer.map(([x, yy]) => [x, yy, 45]), snr: [24, 288, 1032, 60],
     };
@@ -119,11 +119,11 @@
       yol(13, E.cizgi(640, 360, 1300, 360, 2), KL.ink, 5); yaz(13, R, 422, f6(d.ham), 60, KL.ink, 'end'); yaz(14, X, 422, '= KDV\'siz', 54); yaz(14, N, 420, `${bir} gaz, KDV hariç`, 38, KL.gri);
       yol(15, E.kutu(...pn.kut[3]), KL.kir, 6, GEC);
       yaz(16, X, 498, `× (1 + KDV)`, 54); yaz(16, R, 498, `× (1 + ${kdvO(d)})`, 56, KL.ink, 'end'); yaz(17, N, 480, '1: fiyatın kendisi', 35, KL.gri); yaz(18, N, 520, `${kdvO(d)}: üstüne gelen vergi`, 35, KL.gri);
-      zemin(19, 636, 538, 1244, 84, '#fdeeb4'); yol(19, E.cizgi(640, 530, 1300, 530, 2), KL.ink, 5); yaz(19, X, 600, '= KDV dahil', 54, KL.kir); yaz(19, R, 600, f6(d.dahil), 62, KL.kir, 'end'); yaz(19, N, 598, `TL/Sm3 · konut fiyatı`, 42, KL.kir);
-      yol(20, E.cizgi(640, 650, 1880, 650, 2), '#b9ae98', 3); yaz(20, X, 744, 'Fatura', 60, KL.kir);
+      zemin(19, 636, 538, 1244, 84, '#FFDDB8'); yol(19, E.cizgi(640, 530, 1300, 530, 2), KL.ink, 5); yaz(19, X, 600, '= KDV dahil', 54, KL.kir); yaz(19, R, 600, f6(d.dahil), 62, KL.kir, 'end'); yaz(19, N, 598, `TL/Sm3 · konut fiyatı`, 42, KL.kir);
+      yol(20, E.cizgi(640, 650, 1880, 650, 2), '#a0968c', 3); yaz(20, X, 744, 'Fatura', 60, KL.kir);
       sayac(21, 900, 666, 150, 116); yaz(21, 1076, 742, 'bu ayki tüketim', 38, KL.gri);
       yaz(22, X, 838, `${f6(d.dahil)} × ${d.sm3} Sm3`, 56); yaz(23, 1274, 838, '=', 60, KL.kir); yaz(23, 1340, 838, `${tl(d.fatura)} TL`, 64, KL.kir); yol(23, E.halka(1514, 818, 200, 46), KL.kir, 6);
-      zemin(24, 636, 880, 1244, 72, '#fdeeb4'); yol(24, E.kutu(636, 880, 1244, 72), KL.kir, 5);
+      zemin(24, 636, 880, 1244, 72, '#FFDDB8'); yol(24, E.kutu(636, 880, 1244, 72), KL.kir, 5);
       yaz(25, 662, 932, '(Botaş + ÖTV + SKB)', 49); yaz(26, 1146, 932, '× (1 + KDV)', 49); yaz(27, 1443, 932, '× Sm3 = Fatura', 49, KL.kir);
       if (d.sinir) { yaz(29, 640, 998, `1. kademe sınırı: ${kisaAy(d.ay)} ayında ${u.fmt(d.sinir, 2)} Sm3`, 38, KL.mavi); yaz(30, 640, 1042, `Aşarsak ayın tamamı 2. kademe fiyatından${s2 ? ` (Botaş ${s2})` : ''}`, 38, KL.kir); }
       yol(31, 'M1752 800L1780 832L1836 764', KL.yesil, 8);
@@ -137,11 +137,11 @@
     yol(13, E.cizgi(40, 704, 712, 704, 2), KL.ink, 5); yaz(13, R, 772, f6(d.ham), 62, KL.ink, 'end'); yaz(14, X, 772, '= KDV\'siz', 56); yaz(14, N, 770, `${bir} gaz`, 38, KL.gri);
     yol(15, E.kutu(...pn.kut[3]), KL.kir, 6, GEC);
     yaz(16, X, 856, `× (1 + KDV)`, 56); yaz(16, R, 856, `× ${u.fmt(1 + d.kdv, 2)}`, 60, KL.ink, 'end'); yaz(17, N, 836, '1: fiyatın kendisi', 36, KL.gri); yaz(18, N, 878, `${kdvO(d)}: gelen vergi`, 36, KL.gri);
-    zemin(19, 34, 896, 1012, 90, '#fdeeb4'); yol(19, E.cizgi(40, 888, 712, 888, 2), KL.ink, 5); yaz(19, X, 960, '= KDV dahil', 56, KL.kir); yaz(19, R, 960, f6(d.dahil), 64, KL.kir, 'end'); yaz(19, N, 958, 'konut fiyatı', 46, KL.kir);
-    yol(20, E.cizgi(40, 1018, 1040, 1018, 2), '#b9ae98', 3); yaz(20, X, 1112, 'Fatura', 62, KL.kir);
+    zemin(19, 34, 896, 1012, 90, '#FFDDB8'); yol(19, E.cizgi(40, 888, 712, 888, 2), KL.ink, 5); yaz(19, X, 960, '= KDV dahil', 56, KL.kir); yaz(19, R, 960, f6(d.dahil), 64, KL.kir, 'end'); yaz(19, N, 958, 'konut fiyatı', 46, KL.kir);
+    yol(20, E.cizgi(40, 1018, 1040, 1018, 2), '#a0968c', 3); yaz(20, X, 1112, 'Fatura', 62, KL.kir);
     sayac(21, 280, 1036, 160, 122); yaz(21, 470, 1112, 'bu ayki tüketim', 40, KL.gri);
     yaz(22, X, 1222, `${f6(d.dahil)} × ${d.sm3} Sm3`, 58); yaz(23, X, 1300, `= ${tl(d.fatura)} TL`, 70, KL.kir); yol(23, E.halka(300, 1278, 250, 50), KL.kir, 6);
-    zemin(24, 34, 1346, 1012, 122, '#fdeeb4'); yol(24, E.kutu(34, 1346, 1012, 122), KL.kir, 5);
+    zemin(24, 34, 1346, 1012, 122, '#FFDDB8'); yol(24, E.kutu(34, 1346, 1012, 122), KL.kir, 5);
     yaz(25, 56, 1396, '(Botaş + ÖTV + SKB)', 52); yaz(26, 56, 1452, '× (1 + KDV)', 52); yaz(27, 370, 1452, '× Sm3 = Fatura', 52, KL.kir);
     if (d.sinir) { yaz(29, 46, 1516, `1. kademe sınırı: ayda ${u.fmt(d.sinir, 2)} Sm3`, 40, KL.mavi); yaz(30, 46, 1564, 'aşarsak ayın tamamı 2. kademeden', 40, KL.kir); }
     yol(31, 'M640 1276L672 1310L736 1236', KL.yesil, 9);
