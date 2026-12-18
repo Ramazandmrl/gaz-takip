@@ -55,6 +55,16 @@
     return l;
   }
 
+  /** Dağılım kartı (TÜFE sayfasındaki pencerede de açılır; js/tufe-pencere.js) */
+  function dagilimKart(dg) {
+    const sut = [{ b: 'Şirket', k: 'sirket' }, { b: 'Tedarikçi', k: 'ted' }, { b: 'Sm3', k: 'sm3', tip: 'num', d: 0 }, { b: '621 hesap', k: 'k621' }, { b: '621 · gaz bedeli', k: 'h621', tip: 'num' }, { b: '740 hesap', k: 'k740' }, { b: '740 · hizmet bedeli', k: 'h740', tip: 'num' }, { b: 'Toplam', k: 'toplam', tip: 'num' }];
+    const k2 = u.el(`<div class="kart kf-dagilim"><h3>LNG / CNG maliyet dağılımı <span class="soluk kucuk">621 gaz bedeli · 740 hizmet bedeli · KDV hariç TL</span></h3>${GT.grid.tabloHtml(sut, dg, { toplam: 'Toplam' })}
+      <p class="pn-not">Hizmet bedeli = Sm3 × lokasyonun hizmet birim fiyatı (TÜFE ile güncellenir). Gaz bedeli = fatura tutarı − hizmet bedeli.</p></div>`);
+    k2.querySelector('.grid-sar').classList.add('uzun');
+    return k2;
+  }
+  GT.kayitDagilim = (ay) => { const dg = dagilim(ay, GT.h.sirketler()); return dg.length ? dagilimKart(dg) : null; };
+
   /** Bu muhasebe dönemine giren revize faturaları: 153 hesaplara etkisi (KDV hariç, işaretli) */
   function revizeler(ay, ss) {
     const h = GT.h, hs = GT.S.ana.ayarlar.hesaplar || {}, k = 1 + h.kdv(), l = [];
@@ -124,13 +134,7 @@
     k1.querySelector('.araclar').appendChild(GT.paylas.buton(() => fisModel(ay, fl, kapsam)));
     kap.appendChild(k1);
 
-    if (dg.length) {
-      const sut = [{ b: 'Şirket', k: 'sirket' }, { b: 'Tedarikçi', k: 'ted' }, { b: 'Sm3', k: 'sm3', tip: 'num', d: 0 }, { b: '621 hesap', k: 'k621' }, { b: '621 · gaz bedeli', k: 'h621', tip: 'num' }, { b: '740 hesap', k: 'k740' }, { b: '740 · hizmet bedeli', k: 'h740', tip: 'num' }, { b: 'Toplam', k: 'toplam', tip: 'num' }];
-      const k2 = u.el(`<div class="kart kf-dagilim"><h3>LNG / CNG maliyet dağılımı <span class="soluk kucuk">621 gaz bedeli · 740 hizmet bedeli · KDV hariç TL</span></h3>${GT.grid.tabloHtml(sut, dg, { toplam: 'Toplam' })}
-        <p class="pn-not">Hizmet bedeli = Sm3 × lokasyonun hizmet birim fiyatı (TÜFE ile güncellenir). Gaz bedeli = fatura tutarı − hizmet bedeli.</p></div>`);
-      k2.querySelector('.grid-sar').classList.add('uzun');
-      kap.appendChild(k2);
-    }
+    if (dg.length) kap.appendChild(dagilimKart(dg));
 
     const sutR = [{ b: 'Şirket', k: 'sirket' }, { b: 'Tedarikçi', k: 'ted' }, { b: 'Hesap', k: 'hesap' }, { b: 'Açıklama', k: 'ack' }, { b: 'Kayıt', k: 'sayi', tip: 'num', d: 0 }, { b: 'Fatura tutarı (KDV hariç)', k: 'tutar', tip: 'num' }, { b: 'KDV dahil', k: 'kdvli', tip: 'num' }];
     const k3 = u.el(`<div class="kart"><h3>Revize faturaları <span class="soluk kucuk">${u.ayAd(ay)} muhasebe dönemi · 153 hesaplara etkisi</span><span class="araclar"><button class="btn kucuk">Revize sayfası →</button></span></h3>${GT.grid.tabloHtml(sutR, rv, { toplam: 'Toplam', bos: 'Bu muhasebe döneminde revize faturası yok' })}
