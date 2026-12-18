@@ -6,7 +6,7 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 53;
+  GT.SURUM = 54;
 
   const MENU = [
     { ad: 'panel', yazi: 'Ana Sayfa', ik: '🏠', mobil: true },
@@ -140,9 +140,11 @@
   app.kilitli = (ay) => !!ay && ay < app.sonAy() && !app.acik.has(ay);
   /** Ödeme / kapanış işaretleri cari ay ile bir önceki ayda serbesttir (ödeme ertesi ay yapılır) */
   app.durumKilitli = (ay) => !!ay && ay < u.ayKaydir(app.sonAy(), -1) && !app.acik.has(ay);
+  /** v54: TÜFE sayfasında uzun kilit şeridi yok, aynı işi sağ üstteki "Program" kilidi yapar (sayfanın kilitSimge işareti) */
+  const simgeli = () => !!(GT.sayfalar[app.sayfa] || {}).kilitSimge;
   app.kilitKontrol = function (ay, durum) {
     const k = durum ? app.durumKilitli(ay) : app.kilitli(ay);
-    if (k) u.toast(`🔒 ${u.ayAd(ay)} kilitli. Değiştirmek için üstteki "🔒 Kilitli" düğmesine tıklayıp ayı açın.`, 'uyari');
+    if (k) u.toast(`🔒 ${u.ayAd(ay)} kilitli. Değiştirmek için ${simgeli() ? 'sağ üstteki "Program" kilidine' : 'üstteki "🔒 Kilitli" düğmesine'} tıklayıp ayı açın.`, 'uyari');
     return !k;
   };
   app.kilitAc = async function (ay) {
@@ -150,7 +152,7 @@
     app.acik.add(ay);
     GT.emit('ayAcildi', ay); // v38: Botaş kapanmış ayın hâlini son kaydedilen olarak saklar
     GT.store.kayitNotu(GT.store.donemYolu(ay), `🔓 Düzenlemeye açıldı`);
-    u.toast(`${u.ayAd(ay)} düzenlemeye açıldı (🔓 Açık). İşiniz bitince "🔓 Açık" düğmesine tıklayıp tekrar kilitleyin.`, 'ok');
+    u.toast(`${u.ayAd(ay)} düzenlemeye açıldı (🔓 Açık). İşiniz bitince ${simgeli() ? 'sağ üstteki "Program" kilidine' : '"🔓 Açık" düğmesine'} tıklayıp tekrar kilitleyin.`, 'ok');
     app.ciz();
     return true;
   };
@@ -187,7 +189,7 @@
   function kilitSeridi(kap) {
     const ay = app.ay;
     const s = GT.sayfalar[app.sayfa];
-    if (!s || !s.ayBagli || !ay || ay >= app.sonAy()) return;
+    if (!s || !s.ayBagli || s.kilitSimge || !ay || ay >= app.sonAy()) return;
     if (app.acik.has(ay)) {
       const d = u.el(`<div class="kilit-serit acik"><span class="ik">🔓</span><div><b>${u.ayAd(ay)} düzenlemeye açık</b><span>Cari ay ${u.ayAd(app.sonAy())}. Yaptığınız değişiklikler kim/ne zaman bilgisiyle kaydedilir; geri almak için ↶ düğmesi.</span></div><div class="kilit-dugmeler"><button class="btn kilit-dugme acik" aria-pressed="false" title="Ay düzenlemeye açık. Tekrar kilitlemek için tıklayın"><span aria-hidden="true">🔓</span> Açık</button></div></div>`);
       d.querySelector('.kilit-dugme').onclick = () => app.kilitle(ay);
@@ -360,6 +362,7 @@
       s.ciz(kap, app.ay);
       if (app.sayfa === 'panel') GT.kurulum.serit(kap);
     } catch (e) {
+      if (GT.gorunum.vazgec(app.sayfa)) { app.ciz(); return; }
       console.error(e);
       kap.innerHTML = `<div class="uyari-kutu kirmizi"><b>Sayfa çizilirken hata oluştu:</b> ${u.esc(e.message)}</div>`;
     }
@@ -367,6 +370,7 @@
     app._ayniSayfa = app.sayfa;
     geriGoster();
     gezGoster();
+    GT.gorunum.goster();
   };
   /** Sayfa başlığı + araç çubuğu (+ kilitli ay şeridi). Araç tanımında kilit:true olan düğme kilitli ayda pasif olur. */
   app.baslik = function (kap, baslik, alt, araclar) {
@@ -388,7 +392,15 @@
     if (!app.salt) kilitSeridi(kap); // telefonda ay kilidi şeridi yok (zaten giriş yapılmaz)
     return d;
   };
-  app.git = function (sayfa) { location.hash = '#/' + sayfa; };
+  /** Sayfaya git. hedef: sayfanın durumuna yazılacak alanlar (örn. { sekme: 'botas' }), once: çizimden hemen önce çalışır; ikisi de
+      sabitlenmiş açılış görünümünün (js/gorunum.js) üstüne yazılır */
+  app.git = function (sayfa, hedef, once) {
+    if (hedef || once) {
+      if (app.sayfa === sayfa) { Object.assign(GT.gorunum.durum(sayfa), hedef); if (once) once(); app.ciz(); return; }
+      app._hedef = { sayfa, hedef, once };
+    }
+    location.hash = '#/' + sayfa;
+  };
   // v41 (kullanıcı istedi): üst çubukta "Önceki sayfa" ve "Ana sayfa". Gezilen sayfalar burada tutulur: tarayıcının geri düğmesi
   // olmayan yerde (masaüstü penceresi, telefonun ana ekranı, başka programın içi) de çalışır
   const gezilen = [];
@@ -433,6 +445,10 @@
       if (tarayiciGeri) gezilen.pop();
       else { gezilen.push(onceki); if (gezilen.length > 50) gezilen.shift(); }
     }
+    // v54: sayfa sabitlenmiş görünümüyle açılır; geri dönülen sayfa bırakıldığı gibi kalır
+    if (!app._geriDon && !tarayiciGeri) GT.gorunum.ac(app.sayfa);
+    const hd = app._hedef; app._hedef = null;
+    if (hd && hd.sayfa === app.sayfa) { if (hd.hedef) Object.assign(GT.gorunum.durum(app.sayfa), hd.hedef); if (hd.once) hd.once(); }
     app._geriDon = false;
     // "tüm yıl" görünümü yalnız destekleyen sayfalarda kalır
     if (app.yil && !GT.sayfalar[app.sayfa].yilDestek) { app.yil = null; app.ayDoldur(); }
