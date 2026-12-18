@@ -21,7 +21,7 @@
   const secili = (d) => (d.kod ? [d.kod] : d.grup ? X.veri().kod.filter((k) => X.sirketGrup(k) === d.grup) : X.veri().kod);
   const kodlar = (d, don = donem(d)) => { if (d.kod) return [d.kod]; const v = X.kodlar(don); return secili(d).filter((k) => v.includes(k)); };
   const ad = (k) => X.sirketAd(k);
-  const kaynak = (d) => { const e = X.eksikler(donem(d), kodlar(d)).ic; return !e.length ? 'Tahakkuk raporlarından' : e.reduce((s, x) => s + x[1].length, 0) === X.aylar(donem(d)).reduce((s, a) => s + kodlar(d).filter((k) => X.veri().ay[a][k]).length, 0) ? 'Yıl sonu gaz icmallerinden' : 'Tahakkuk raporlarından ve gaz icmallerinden'; };
+  const kaynak = (d) => { const e = X.eksikler(donem(d), kodlar(d)).ic; const ft = X.eksikler(donem(d), kodlar(d)).ft.length; return !e.length ? 'Tahakkuk raporlarından' : e.reduce((s, x) => s + x[1].length, 0) === X.aylar(donem(d)).reduce((s, a) => s + kodlar(d).filter((k) => X.veri().ay[a][k]).length, 0) ? 'Yıl sonu gaz icmallerinden' + (ft ? ' ve fatura listelerinden' : '') : ft ? 'Tahakkuk raporlarından, gaz icmallerinden ve fatura listelerinden' : 'Tahakkuk raporlarından ve gaz icmallerinden'; };
   const top4 = (m) => { const t = [0, 0, 0, 0]; for (const v of m.values()) v.forEach((x, i) => { t[i] += x; }); return t; };
   const ekle4 = (a, b) => b.forEach((x, i) => { a[i] += x; });
   /** Sütun başlığındaki dipnot: (1) kaynağı yalnız Sm3 veren ay var, (2) SKB payı hesaplanan ay var, (3) eski icmalden gelen ay var.
@@ -85,7 +85,8 @@
   /** Özet: şirket kodu başına toplam Sm3, tarife tipleri ve TL */
   function ozetTablo(d) {
     const g = X.grup(donem(d), kodlar(d), 'tt'), tl = tarifeler(g, d);
-    const al = (k) => { const t = [0, 0, 0, 0], tt = tl.map((x) => x.l.reduce((s, q) => { const v = (g.get(q) || new Map()).get(k) || [0, 0, 0, 0]; ekle4(t, v); return s + v[1]; }, 0)); return [t[1], ...tt, t[2], t[3], t[2] + t[3]]; };
+    // toplam ve TL şirket toplamından: eski aylarda (fatura listesi) TL tarife tiplerine bölünmüş değil, yalnız toplamda var
+    const al = (k) => { const t = X.toplam(donem(d), [k]), tt = tl.map((x) => x.l.reduce((s, q) => s + ((g.get(q) || new Map()).get(k) || [0, 0, 0, 0])[1], 0)); return [t[1], ...tt, t[2], t[3], t[2] + t[3]]; };
     const l = kodlar(d).map((k) => ({ k, h: al(k) }));
     const topla = (m) => m.reduce((a, x) => (x.h.forEach((v, i) => { a[i] = (a[i] || 0) + v; }), a), []), top = topla(l);
     const gr = X.gruplar().map((a) => [a, l.filter((x) => X.sirketGrup(x.k) === a)]).filter((x) => x[1].length);
@@ -253,7 +254,10 @@
     for (const [kl, al] of ardarda(e.oz)) l.push(`(1) ${adlar(kl)} · ${aralik(al)}: kaynak dosya yalnız Sm3 veriyor; TL, hesap, gün ve abone bilgisi yok; hesap sınıfı Konut yazıldı.`);
     if (e.ic.length) {
       const al = e.ic.map((x) => x[0]), bol = ardarda(al.map((a) => [a, []])).map(([, q]) => aralik(q)).join(', ');
-      l.push(`(3) ${bol}: tahakkuk raporu yok, rakamlar yıl sonu gaz icmallerinden; yalnız Sm3 var. Abone satışı Konut'a (ticari de içinde), Sanayi ve Serbest tüketici 2. Kademe'ye yazıldı.${al.some((a) => a.endsWith('-01') && a < '2016') ? ' İcmalin Ocak satışından düştüğü önceki Aralık tahakkuku geri eklendi.' : ''} Ayrıntı: Tanımlar › Satış eşleştirme.`);
+      // v51: TL o ayın fatura listelerinden (ft: 1); bulunamayan aylar ayrıca yazılır
+      const tlYok = ardarda(e.ic.map(([a, kl]) => [a, kl.filter((k) => !X.veri().ay[a][k].ft)]).filter((x) => x[1].length));
+      const tlYazi = !e.ft.length ? ' Bu aylarda TL yok.' : ` Tutar o ayın fatura listelerinden: KDV hariç gaz bedeli, SKB içinde (2017'den önce faturada ayrı yazılmazdı). Fatura listesinde olmayan satışın (çoğu taşıma) tutarı yok. TL yalnız şirket toplamında; tarife tipi, kar merkezi ve hesap kırılımlarında yok.${tlYok.length ? ` Fatura listesi bulunamayan aylar (TL yok): ${tlYok.map(([kl, q]) => `${adlar(kl)} · ${aralik(q)}`).join('; ')}.` : ''}`;
+      l.push(`(3) ${bol}: tahakkuk raporu yok. Sm3 yıl sonu gaz icmallerinden; abone satışı Konut'a (ticari de içinde), Sanayi ve Serbest tüketici 2. Kademe'ye yazıldı.${al.some((a) => a.endsWith('-01') && a < '2016') ? ' İcmalin Ocak satışından düştüğü önceki Aralık tahakkuku geri eklendi.' : ''}${tlYazi} Ayrıntı: Tanımlar › Satış eşleştirme.`);
     }
     for (const [kl, al] of ardarda(e.sh)) l.push(`(2) ${adlar(kl)} · ${aralik(al)}: fatura listesinde SKB ayrı yazılmamış. SKB payı tarifeden hesaplandı; Tutar + SKB toplamı listedeki tutardır.`);
     return l;
@@ -269,7 +273,7 @@
   function kiyas(don, k, i) {
     const bir = (a) => String(+a.slice(0, 4) - 1) + a.slice(4), gec = don ? bir(don) : '', al = X.aylar(don), v = X.veri().ay;
     if (!don || !X.aylar(gec).length || (don.length === 4 && X.aylar(gec).length !== al.length)) return null;
-    const uy = k.filter((x) => al.every((a) => [v[a][x], (v[bir(a)] || {})[x]].every((q) => q && !q.yarim && (i === 1 || !q.oz))));
+    const uy = k.filter((x) => al.every((a) => [v[a][x], (v[bir(a)] || {})[x]].every((q) => q && !q.yarim && (i === 1 || !q.oz || (i === 4 && q.ft)))));
     if (!uy.length) return null;
     const al2 = (x) => { const t = X.toplam(x, uy); return i === 4 ? t[2] + t[3] : t[i]; }, g = al2(gec);
     return g ? { gec, g, f: al2(don) / g - 1, haric: k.filter((x) => !uy.includes(x)) } : null;
