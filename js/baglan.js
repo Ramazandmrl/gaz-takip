@@ -92,7 +92,7 @@
       ciz();
     });
     ciz();
-    return u.modal({ baslik: '📱 Telefona bağla', icerik: ic, butonlar: [{ yazi: 'Kapat', tip: 'ana', deger: true }] });
+    return u.modal({ baslik: '📱 Telefona bağla', icerik: ic, butonlar: [] });
   }
 
   GT.baglan = { link, coz, adrestenAl, kur, uygula, qrGoster, programAdresi };
