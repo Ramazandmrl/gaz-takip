@@ -484,7 +484,7 @@
         ${Math.abs(ek) > 1e-9 ? `<tr><th>Satırdaki ek bedel</th><td>${fm(ek)}</td></tr>` : ''}
         <tr class="bf-toplam"><th>= ${no}. birim fiyat <small>TL/Sm3 · ÖTV dahil, KDV hariç</small></th><td>${fm(p)}</td></tr></tbody></table>`}
       <p class="kucuk soluk">Değiştirmek için: Fiyatlar › Botaş birim fiyatları giriş › <b>${u.esc(u.amac(c.kat).ad)}</b> satırı, ${no === 2 ? '"2. fiyat" ve "2. ÖTV"' : '"Botaş fiyatı" ve "ÖTV"'} sütunları.</p></div>`);
-    const r = await u.modal({ baslik: `${no}. birim fiyat · ${u.ayAd(ay)}`, icerik: ic, butonlar: [{ yazi: 'Kapat', deger: null }, { yazi: 'Fiyatlar\'da düzenle →', tip: 'ana', deger: 'git' }] });
+    const r = await u.modal({ baslik: `${no}. birim fiyat · ${u.ayAd(ay)}`, icerik: ic, butonlar: [{ yazi: 'Fiyatlar\'da düzenle →', tip: 'ana', deger: 'git', sayfa: true }] });
     if (r === 'git') fiyatlaraGit(c.kat, no);
   }
   /** Tablodaki 1. / 2. birim fiyat hücrelerine tıklama: bul(ri) → satırın hesap sonucu */
@@ -725,14 +725,12 @@
 
   // ---------- grup toplamı (v33, kullanıcı istedi): ENERYA = bütün illerin toplamı, BÜYÜK MAR. = Yalova + Çorlu ----------
   // v34 (kullanıcı istedi): grup toplamında bir ile tıklanınca o şirketin ayrıntısı sayfayı değiştirmeden pencerede açılır;
-  // "‹ Geri" (ya da Esc) ile grup toplamına dönülür. Penceredeki değişiklikler kapanınca grubun toplamına yansır.
+  // geri simgesi (ya da Esc) ile grup toplamına dönülür. Penceredeki değişiklikler kapanınca grubun toplamına yansır.
   async function sirketPenceresi(ay, ad) {
     const ic = u.el('<div class="sirket-pencere"></div>');
-    let kapat = null;
     const ciz = () => {
       ic.innerHTML = '';
-      const ust = u.el(`<div class="sp-ust"><button type="button" class="btn kucuk sp-geri" title="Grup toplamına dön (Esc)">‹ Geri</button><span class="sirket-baslik" style="--renk:${u.sirketRenk(ad)}"><i></i>${u.esc(ad)}</span><span class="kucuk soluk">${u.esc(u.ayAd(ay))} · Botaş alışları</span></div>`);
-      ust.querySelector('.sp-geri').onclick = () => { if (kapat) kapat('geri'); };
+      const ust = u.el(`<div class="sp-ust"><span class="sirket-baslik" style="--renk:${u.sirketRenk(ad)}"><i></i>${u.esc(ad)}</span><span class="kucuk soluk">${u.esc(u.ayAd(ay))} · Botaş alışları</span></div>`);
       ic.appendChild(ust);
       const alan = u.el('<div></div>');
       ic.appendChild(alan);
@@ -741,9 +739,9 @@
     ciz();
     const r = await u.modal({
       baslik: `${ad} · Dönem Ft ve Revize Ft`, icerik: ic,
-      butonlar: [{ yazi: '‹ Geri', deger: 'geri' }, { yazi: 'Şirket sayfasında aç →', tip: 'ana', deger: 'ac' }],
-      // açılınca imleç bir miktar kutusuna değil "‹ Geri" düğmesine gelir (yanlışlıkla yazılmasın)
-      acilinca: (_, k) => { kapat = k; ic.closest('.modal').classList.add('sirket-modal'); setTimeout(() => { const g = ic.querySelector('.sp-geri'); if (g) g.focus(); }, 60); },
+      geri: 'geri', butonlar: [{ yazi: 'Şirket sayfasında aç →', tip: 'ana', deger: 'ac' }],
+      // açılınca imleç bir miktar kutusuna değil geri simgesine gelir (yanlışlıkla yazılmasın)
+      acilinca: () => { const m = ic.closest('.modal'); m.classList.add('sirket-modal'); setTimeout(() => { const g = m.querySelector('.pen-geri'); if (g) g.focus(); }, 60); },
     });
     const app = GT.app;
     if (app.sayfa !== 'botas' || !/^#\/botas\b/.test(location.hash)) return; // pencereden başka sayfaya gidildi (örn. Fiyatlar'da düzenle)
