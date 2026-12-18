@@ -58,6 +58,33 @@
     if (/^\d+$/.test(k2)) o.k2 = [u.ayKaydir(sonu2(), -k2), sonu2()]; else if (/^\d{4}-\d\d,\d{4}-\d\d$/.test(k2)) o.k2 = k2.split(',');
   };
 
+  /** İki ay arasındaki artış ve çarpan. o.k2: seçili iki ay, ciz(odak): seçim değişince yeniden çizer (sayfa ya da js/tufe-pencere.js) */
+  E.ikiAy = function (o, ciz) {
+    const son = E.sonAy('tufe'), hepYil = Array.from({ length: +son.slice(0, 4) - 1993 }, (_, i) => String(+son.slice(0, 4) - i));
+    const s2 = sonu2(); if (!o.k2) o.k2 = [u.ayKaydir(s2, -12), s2];
+    const [a, b] = o.k2.slice().sort(), n = u.ayFark(a, b), K = {};
+    for (const q of SERI) K[q] = { art: n ? E.degisim(q, b, n) : 0, r: [['Endeks', E.deger(q, b), E.deger(q, a), en], ['Aylık', E.aylik(q, b), E.aylik(q, a), yz], ['Yıllık', E.yillik(q, b), E.yillik(q, a), yz]] };
+    const SURE = [[3, 'Son 3 ay'], [6, 'Son 6 ay'], [12, 'Son 12 ay'], [+son.slice(5), 'Yılbaşından'], [60, 'Son 5 yıl']].filter((x, i, l) => l.findIndex((y) => y[0] === x[0]) === i);
+    const kutu2 = (i) => { const [y, m] = o.k2[i].split('-'); return `<select class="te-sc" data-k2="${i}" data-p="m" aria-label="${i ? 'Bitiş' : 'Başlangıç'} ayı">${u.AYLAR.map((x, j) => `<option value="${iki(j + 1)}"${iki(j + 1) === m ? ' selected' : ''}>${x}</option>`).join('')}</select><select class="te-sc" data-k2="${i}" data-p="y" aria-label="${i ? 'Bitiş' : 'Başlangıç'} yılı">${hepYil.map((x) => `<option${x === y ? ' selected' : ''}>${x}</option>`).join('')}</select>`; };
+    const tabanNot = a < '2003-01' ? ' TÜFE endeksi 2002 ve öncesinde 1994=100, sonrasında 2003=100 serisidir; toplam artış iki seri birleştirilerek hesaplanır.' : '';
+    const ikiKart = u.el(`<section class="te-kart yer te-iki" aria-label="İki ay arasındaki artış"><header><div class="te-ad"><h3>İki ay arasındaki artış</h3><span>toplam artış ve çarpan</span></div><span class="te-pay"></span></header>
+      <div class="te-iki-ic"><div class="te-sure" role="group" aria-label="Hazır süreler">${SURE.map(([x, ad]) => `<button type="button" class="te-yc" data-sure2="${x}" aria-pressed="${b === son && n === x}">${ad}</button>`).join('')}</div>
+      <div class="te-ikisec"><span>Başlangıç</span>${kutu2(0)}<span>Bitiş</span>${kutu2(1)}</div>
+      ${SERI.map((q) => `<div class="te-sonuc ${q}" data-sonuc="${q}"><b class="te-et ${q}">${AD[q]}</b><span><b>${yz(K[q].art)}</b><small>${n} ayda toplam</small></span><span><b>${ok(K[q].art) ? '× ' + u.fmt(1 + K[q].art, 4) : '–'}</b><small>çarpan</small></span>
+        <table><thead><tr><th></th><th>${u.esc(u.ayKisa(b))}</th><th>${u.esc(u.ayKisa(a))}</th></tr></thead><tbody>${K[q].r.map((r) => `<tr><th>${r[0]}</th><td>${r[3](r[1])}</td><td>${r[3](r[2])}</td></tr>`).join('')}</tbody></table></div>`).join('')}
+      <p class="te-not">${ok(K.tufe.art) ? `TÜFE ile değerleme: 100 TL (${u.esc(u.ayAd(a))}) → <b>${u.fmt(100 * (1 + K.tufe.art), 2)} TL</b> (${u.esc(u.ayAd(b))}).` : 'Seçilen aylardan birinin rakamı yok.'}${tabanNot}</p></div></section>`);
+    ikiKart.addEventListener('click', (e) => { const x = e.target.closest('[data-sure2]'); if (x) { o.k2 = [u.ayKaydir(son, -x.dataset.sure2), son]; ciz(`[data-sure2="${x.dataset.sure2}"]`); } });
+    ikiKart.addEventListener('change', (e) => {
+      const s = e.target; if (s.dataset.k2 === undefined) return;
+      const i = +s.dataset.k2, p = o.k2[i].split('-'); p[s.dataset.p === 'y' ? 0 : 1] = s.value;
+      const y = p.join('-'); o.k2[i] = y > son ? son : y;
+      if (y > son) u.toast(`${u.ayAd(y)} henüz açıklanmadı; ${u.ayAd(son)} alındı`, 'uyari');
+      ciz(`[data-k2="${i}"][data-p="${s.dataset.p}"]`);
+    });
+    const ikiBolum = () => ({ baslik: `${u.ayAd(a)} → ${u.ayAd(b)} (${n} ay)`, kolonlar: [{ ad: '' }, { ad: 'Toplam artış' }, { ad: 'Çarpan' }, { ad: 'Endeks', alt: u.ayKisa(b) }, { ad: 'Endeks', alt: u.ayKisa(a) }], satirlar: SERI.map((q) => ({ tip: '', h: [{ y: AD[q], kalin: true }, { y: yz(K[q].art), kalin: true }, ok(K[q].art) ? '× ' + u.fmt(1 + K[q].art, 4) : '–', en(K[q].r[0][1]), en(K[q].r[0][2])] })) });
+    ikiKart.querySelector('.te-pay').appendChild(GT.paylas.buton(() => ({ ust: GT.ozet.baslik(), baslik: 'İki ay arasındaki artış', alt: 'TÜFE ve Yİ-ÜFE', bolumler: [ikiBolum()], not: 'Kaynak: TÜİK.' + tabanNot, dosya: `tufe-ufe-${a}-${b}` })));
+    return { kart: ikiKart, bolum: ikiBolum };
+  };
   E.karsilastir = function () {
     const app = GT.app, o = (app.durum.tufe = app.durum.tufe || {});
     const son = E.sonAy('tufe'), sonYil = +son.slice(0, 4), EN = sinir();
@@ -124,30 +151,7 @@
       elle({ ay: l.length === 12 ? [] : l }); ciz(`[data-ka="${m}"]`);
     });
 
-    // --- iki ay arası ---
-    const s2 = sonu2(); if (!o.k2) o.k2 = [u.ayKaydir(s2, -12), s2];
-    const [a, b] = o.k2.slice().sort(), n = u.ayFark(a, b), K = {};
-    for (const q of SERI) K[q] = { art: n ? E.degisim(q, b, n) : 0, r: [['Endeks', E.deger(q, b), E.deger(q, a), en], ['Aylık', E.aylik(q, b), E.aylik(q, a), yz], ['Yıllık', E.yillik(q, b), E.yillik(q, a), yz]] };
-    const SURE = [[3, 'Son 3 ay'], [6, 'Son 6 ay'], [12, 'Son 12 ay'], [+son.slice(5), 'Yılbaşından'], [60, 'Son 5 yıl']].filter((x, i, l) => l.findIndex((y) => y[0] === x[0]) === i);
-    const kutu2 = (i) => { const [y, m] = o.k2[i].split('-'); return `<select class="te-sc" data-k2="${i}" data-p="m" aria-label="${i ? 'Bitiş' : 'Başlangıç'} ayı">${u.AYLAR.map((x, j) => `<option value="${iki(j + 1)}"${iki(j + 1) === m ? ' selected' : ''}>${x}</option>`).join('')}</select><select class="te-sc" data-k2="${i}" data-p="y" aria-label="${i ? 'Bitiş' : 'Başlangıç'} yılı">${hepYil.map((x) => `<option${x === y ? ' selected' : ''}>${x}</option>`).join('')}</select>`; };
-    const tabanNot = a < '2003-01' ? ' TÜFE endeksi 2002 ve öncesinde 1994=100, sonrasında 2003=100 serisidir; toplam artış iki seri birleştirilerek hesaplanır.' : '';
-    const ikiKart = u.el(`<section class="te-kart yer te-iki" aria-label="İki ay arasındaki artış"><header><div class="te-ad"><h3>İki ay arasındaki artış</h3><span>toplam artış ve çarpan</span></div><span class="te-pay"></span></header>
-      <div class="te-iki-ic"><div class="te-sure" role="group" aria-label="Hazır süreler">${SURE.map(([x, ad]) => `<button type="button" class="te-yc" data-sure2="${x}" aria-pressed="${b === son && n === x}">${ad}</button>`).join('')}</div>
-      <div class="te-ikisec"><span>Başlangıç</span>${kutu2(0)}<span>Bitiş</span>${kutu2(1)}</div>
-      ${SERI.map((q) => `<div class="te-sonuc ${q}" data-sonuc="${q}"><b class="te-et ${q}">${AD[q]}</b><span><b>${yz(K[q].art)}</b><small>${n} ayda toplam</small></span><span><b>${ok(K[q].art) ? '× ' + u.fmt(1 + K[q].art, 4) : '–'}</b><small>çarpan</small></span>
-        <table><thead><tr><th></th><th>${u.esc(u.ayKisa(b))}</th><th>${u.esc(u.ayKisa(a))}</th></tr></thead><tbody>${K[q].r.map((r) => `<tr><th>${r[0]}</th><td>${r[3](r[1])}</td><td>${r[3](r[2])}</td></tr>`).join('')}</tbody></table></div>`).join('')}
-      <p class="te-not">${ok(K.tufe.art) ? `TÜFE ile değerleme: 100 TL (${u.esc(u.ayAd(a))}) → <b>${u.fmt(100 * (1 + K.tufe.art), 2)} TL</b> (${u.esc(u.ayAd(b))}).` : 'Seçilen aylardan birinin rakamı yok.'}${tabanNot}</p></div></section>`);
-    ikiKart.addEventListener('click', (e) => { const x = e.target.closest('[data-sure2]'); if (x) { o.k2 = [u.ayKaydir(son, -x.dataset.sure2), son]; ciz(`[data-sure2="${x.dataset.sure2}"]`); } });
-    ikiKart.addEventListener('change', (e) => {
-      const s = e.target; if (s.dataset.k2 === undefined) return;
-      const i = +s.dataset.k2, p = o.k2[i].split('-'); p[s.dataset.p === 'y' ? 0 : 1] = s.value;
-      const y = p.join('-'); o.k2[i] = y > son ? son : y;
-      if (y > son) u.toast(`${u.ayAd(y)} henüz açıklanmadı; ${u.ayAd(son)} alındı`, 'uyari');
-      ciz(`[data-k2="${i}"][data-p="${s.dataset.p}"]`);
-    });
-    const ikiBolum = () => ({ baslik: `${u.ayAd(a)} → ${u.ayAd(b)} (${n} ay)`, kolonlar: [{ ad: '' }, { ad: 'Toplam artış' }, { ad: 'Çarpan' }, { ad: 'Endeks', alt: u.ayKisa(b) }, { ad: 'Endeks', alt: u.ayKisa(a) }], satirlar: SERI.map((q) => ({ tip: '', h: [{ y: AD[q], kalin: true }, { y: yz(K[q].art), kalin: true }, ok(K[q].art) ? '× ' + u.fmt(1 + K[q].art, 4) : '–', en(K[q].r[0][1]), en(K[q].r[0][2])] })) });
-    ikiKart.querySelector('.te-pay').appendChild(GT.paylas.buton(() => ({ ust: GT.ozet.baslik(), baslik: 'İki ay arasındaki artış', alt: 'TÜFE ve Yİ-ÜFE', bolumler: [ikiBolum()], not: 'Kaynak: TÜİK.' + tabanNot, dosya: `tufe-ufe-${a}-${b}` })));
-
+    const { kart: ikiKart, bolum: ikiBolum } = E.ikiAy(o, ciz);
     const g = u.el(`<div class="te-govde te-kgovde"><div class="te-alanlar esit${gor === 'endeks' && yillar.length > 6 ? ' altalta' : ''}"></div></div>`);
     g.firstChild.append(...SERI.map(kart)); g.appendChild(ikiKart);
     return { k: [hz, ks, g], model: () => model(SERI, [ikiBolum()]) };
