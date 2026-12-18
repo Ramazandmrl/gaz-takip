@@ -4052,6 +4052,7 @@ body:has(#icerik[data-sayfa="satis"]) .ay-sec { visibility: hidden; }
 .bs-sir .ok { font-size: 13px; color: var(--soluk); }
 .bs-secim .ac { padding: 4px 12px; }
 .bs-secim .ac::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 2px 3px 9px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); opacity: .6; }
+.bs-secim .bs-ekle { min-height: 38px; padding: 4px 12px; border: 1px solid var(--cizgi); border-radius: 8px; background: #fff; }
 .bs-secim .bs-cari { padding: 4px 6px; font-size: 13.5px; color: #4a443b; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--cizgi); }
 .bs-secim .bs-notd { margin-left: auto; padding: 4px 8px; border-radius: 8px; font-size: 13.5px; color: #4a443b; }
 .bs-notd b { display: inline-block; width: 17px; height: 17px; margin-right: 6px; border-radius: 50%; background: var(--soluk); color: #fff; font: 700 11.5px/17px "Segoe UI", system-ui, sans-serif; text-align: center; }
@@ -4067,6 +4068,30 @@ body:has(#icerik[data-sayfa="satis"]) .ay-sec { visibility: hidden; }
 .bs-aypen .ay { display: grid; grid-template-columns: repeat(3, 82px); gap: 4px; }
 .bs-aypen .ay button { border: 1px solid var(--cizgi2); }
 .bs-aypen .ay button i { font-style: normal; color: var(--turuncu); }
+.bs-aypen .ay.uzun { grid-template-columns: 290px; }
+.bs-aypen .ay.uzun button { padding: 3px 12px; text-align: left; }
+.bs-aypen .ay.uzun button span { margin-left: 8px; font-size: 13px; }
+.bs-aypen.yalniz:popover-open { display: block; }
+.bs-aypen.yalniz .yil { padding: 0; border: 0; }
+.bs-aypen .acik { margin: 10px 0 0; max-width: 170px; }
+/* ay ekle / çıkar: yıllar satır, aylar sütun */
+.bs-mat { width: 640px; }
+.bs-mat > p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: #4a443b; }
+.bs-mat .mt { max-height: min(50vh, 430px); overflow: auto; border: 1px solid var(--cizgi2); border-radius: 8px; }
+.bs-mat table { width: 100%; border-collapse: separate; border-spacing: 2px; }
+.bs-mat thead :is(th, td) { position: sticky; top: 0; z-index: 1; background: #fffdf8; }
+.bs-mat :is(th, td) { padding: 0; }
+.bs-mat table button { width: 100%; min-width: 38px; min-height: 28px; padding: 0 4px; border-radius: 5px; font-size: 13px; }
+.bs-mat td button { border: 1px solid var(--cizgi); background: #fff; }
+.bs-mat td button[aria-pressed="true"]::before { content: "✓"; font-weight: 700; }
+.bs-mat .mt th button { background: #f1ecdf; }
+.bs-mat .mt th button[aria-pressed="true"] { background: #f1ecdf; color: var(--yazi); box-shadow: inset 0 -2px 0 var(--lacivert); }
+.bs-mat th button[aria-pressed="mixed"] { box-shadow: inset 0 -2px 0 var(--cizgi); }
+.bs-mat .alt { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.bs-mat .alt span { flex: 1; font-size: 13.5px; line-height: 1.4; }
+.bs-mat .alt button { padding: 4px 14px; border: 1px solid var(--cizgi); background: #fff; }
+.bs-mat .alt .goster:not(:disabled) { border-color: var(--turuncu); background: var(--turuncu); color: #fff; }
+.bs-mat .alt .goster:hover:not(:disabled) { background: #8f0417; }
 .bs-aypen .tam { width: 100%; margin-top: 8px; border: 1px solid var(--cizgi2); }
 .bs-sirpen { width: 390px; }
 .bs-sirpen > button { display: block; width: 100%; padding: 4px 10px; text-align: left; }
@@ -4105,10 +4130,12 @@ body:has(#icerik[data-sayfa="satis"]) .ay-sec { visibility: hidden; }
 .bs-kutular b small { font-size: .62em; font-weight: 800; }
 .bs-kutular em { display: block; min-height: 18px; font-style: normal; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .bs-kutular em i { font-style: normal; font-weight: 700; white-space: nowrap; }
+.bs-kutular em.kum { margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(128, 140, 128, .35); }
 .bs-kutular em abbr { text-decoration: none; cursor: help; }
 .bs-kutular .bs-dip { font-size: 10px; }
 .kart.bs-kart { width: fit-content; max-width: 100%; min-width: min(100%, 420px); padding: 12px 14px 14px; background: rgba(251, 249, 244, .94); }
 .bs-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 8px; }
+.bs-dn { margin: 1px 0 0; font-size: 13px; color: #4a443b; }
 .bs-bas h3 { font-family: var(--f-baslik); font-size: 15px; font-weight: 800; }
 .bs-pay { margin-left: auto; }
 .bs-olcu { display: inline-flex; border: 1px solid var(--cizgi); border-radius: 7px; overflow: hidden; background: #fff; }
