@@ -136,7 +136,7 @@
     const k3 = u.el(`<div class="kart"><h3>Revize faturaları <span class="soluk kucuk">${u.ayAd(ay)} muhasebe dönemi · 153 hesaplara etkisi</span><span class="araclar"><button class="btn kucuk">Revize sayfası →</button></span></h3>${GT.grid.tabloHtml(sutR, rv, { toplam: 'Toplam', bos: 'Bu muhasebe döneminde revize faturası yok' })}
       <p class="pn-not">Eksi tutar hesabı azaltır (alacak), artı tutar artırır (borç). Enerya'nın kestiği faturanın tamamı Konut 153'ten, Botaş'ın kestiği faturanın tamamı Serbest 153 hesabına girilir. Dönem faturaları ${u.fmt(D, 2)} + revize ${u.fmt(R, 2)} = icmal maliyet ${u.fmt(D + R, 2)} TL.</p></div>`);
     k3.querySelector('.grid-sar').classList.add('uzun');
-    k3.querySelector('button').onclick = () => { GT.app.durum.revize = Object.assign(GT.app.durum.revize || {}, { mDonem: ay }); GT.app.git('revize'); };
+    k3.querySelector('button').onclick = () => GT.app.git('revize', { mDonem: ay });
     kap.appendChild(k3);
 
     if (!dr.sirket) kap.appendChild(u.el(`<div class="kart"><h3>Mutabakat <span class="soluk kucuk">Kayıt ↔ Ödemeler · tüm şirketler</span></h3>${GT.kontrol.mutabakatHtml(kn)}</div>`));
