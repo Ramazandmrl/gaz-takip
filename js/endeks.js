@@ -207,10 +207,11 @@
     const oranlar = () => { GT.h.temizle(); return aylar.map((x) => GT.h.tufeUygulanan(x)); };
     const o = oranlar(); let sonuc, y = o;
     try { AD.forEach((k) => { if (a[k] !== undefined) a[k] = u.clone(a[k]); }); sonuc = fn(); y = oranlar(); } finally { AD.forEach((k, i) => { if (eski[i] === undefined) delete a[k]; else a[k] = eski[i]; }); GT.h.temizle(); }
-    return { degisen: aylar.map((x, i) => ({ ay: x, o: o[i], y: y[i], kilitli: !!(GT.app && GT.app.kilitli(x)) })).filter((x) => x.o !== x.y), sonuc };
+    return { degisen: aylar.map((x, i) => ({ ay: x, o: o[i], y: y[i], kilitli: !!(GT.app && GT.app.ayKilitli(x)) })).filter((x) => x.o !== x.y), sonuc };
   };
   /** Değişikliği uygular ve kaydeder (tek adımda geri alınır). Kapanmış (kilitli) bir ayın hesabı değişecekse önce yetki sorulur → yapıldıysa true */
   E.islet = async function (fn) {
+    if (!GT.app.anaKontrol()) return false;
     const k = E.dene(fn).degisen.filter((x) => x.kilitli);
     if (k.length && !(await GT.app.yetkiIste(`${k.map((x) => u.ayAd(x.ay)).join(', ')} kilitli; bu değişiklik ${k.length > 1 ? 'bu ayların' : 'bu ayın'} hesabında kullanılan TÜFE'yi değiştirir. Kaydedilsin mi`))) return false;
     fn(); GT.h.temizle();
