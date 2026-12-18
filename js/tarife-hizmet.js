@@ -71,15 +71,53 @@
     if (!x) return null;
     return kademe === undefined ? x : ok(x.v[kademe - 1]) ? x.v[kademe - 1] : null;
   };
+  T.skbEski = skbEski; // v51: tarife-skb.js (Tüm SKB) de kullanır
   T.skbSonAy = () => skbSirketler().reduce((m, s) => { const l = T.skbKayitlar(s), a = l.length ? l[l.length - 1].ay : ''; return a > m ? a : m; }, '');
   const aralikYazi = (a) => a.replace('-Üzeri', ' ve üzeri').replace('-', ' – ');
   T.aralikYazi = aralikYazi;
-  const grupAd = (s) => { const x = ((GT.S.ana && GT.S.ana.sirketler) || []).find((z) => (s.sirketler || []).includes(z.ad)); const g = x ? x.grup : s.kod >= 7000 ? 'Diğer' : 'Enerya'; return !g || g === 'Diğer' ? 'Büyük Marmara' : g; };
+  const grupAd = (T.skbGrup = (s) => { const x = ((GT.S.ana && GT.S.ana.sirketler) || []).find((z) => (s.sirketler || []).includes(z.ad)); const g = x ? x.grup : s.kod >= 7000 ? 'Diğer' : 'Enerya'; return !g || g === 'Diğer' ? 'Büyük Marmara' : g; });
   const sirketAlt = (s) => `${s.kod}${(s.sirketler || []).length > 1 ? ' · ' + s.sirketler.join(', ') : ''}`;
   const gunOnce = (t) => { const d = new Date(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10) - 1); return u.isoTarih(d); };
   /** Bugünkü altı kademenin (Ekim – Kasım 2017'den beri) bir şirket ve kademedeki serisi */
   const skbSeri = (s, kn, x) => birimle(seriYap(x, T.skbKayitlar(s).filter((r) => r.ai === 0).map((r) => [r.t, r.v[kn - 1]]), T.skbSonAy()));
   const SKB_ALT = 'KDV ve ÖTV hariç';
+  /** Sonraki dönem ayın 1'inde başlıyorsa önceki dönem bir önceki ayda biter, yoksa o ayda */
+  const bitisAy = (t) => (t.slice(8, 10) === '01' ? u.ayKaydir(t.slice(0, 7), -1) : t.slice(0, 7));
+
+  /** v51 (kullanıcı istedi: "tüm şirketleri rahat göreceğimiz şekilde alta ekle"): bugünkü altı kademeden önceki dönemler,
+      seçili görünümle, bütün seçili şirketler yan yana. Eski kademeli tarife: her kademe ayrı tablo, şirketin aralığı adının altında
+      (aralıklar şirkete göre farklıdır). Eski tek bedel (dolar cent'i × ayın kuru): bütün şirketler tek tabloda;
+      dosyalarda 0 cent olan şirketler o aylarda 0 */
+  function skbEskiTablolar(S, idS, g, c0) {
+    const kad = [], tek = [], sifir = [];
+    for (const s of S) {
+      const i = idS.indexOf(s.id), st = { renk: i % 8, cizgi: i > 7 ? '7 4' : '' }, l = T.skbKayitlar(s), bugunku = l.find((r) => r.ai === 0), eski = l.filter((r) => r.ai > 0);
+      if (eski.length) {
+        const sn = bugunku ? bitisAy(bugunku.t) : eski[eski.length - 1].ay, n = Math.max(...eski.map((r) => r.v.length));
+        for (let j = 0; j < n; j++) {
+          const kl = eski.filter((r) => ok(r.v[j]));
+          if (!kl.length) continue;
+          const ar = Array.from(new Set(kl.map((r) => aralikYazi(r.ar[j])))).join(' · ');
+          (kad[j] = kad[j] || []).push(birimle(seriYap(Object.assign({ id: s.id, ad: s.ad, alt: ar + ' Sm3', altYaz: true }, st), kl.map((r) => [r.t, r.v[j]]), sn)));
+        }
+      }
+      const e = skbEski(s), ilkK = eski[0] || bugunku;
+      if (e.length) tek.push(birimle(seriYap(Object.assign({ id: s.id, ad: s.ad, alt: s.eski.ad, altYaz: true }, st), e.map((x) => [x.ay + '-01', x.v]), e[e.length - 1].ay)));
+      else if (s.eski && s.eski.sifir && ilkK) { sifir.push(s.ad); tek.push(birimle(seriYap(Object.assign({ id: s.id, ad: s.ad, alt: `${s.eski.ad} · 0 cent`, altYaz: true }, st), [[s.eski.sifir + '-01', 0]], bitisAy(ilkK.t)))); }
+    }
+    const tablo1 = (ad, l, k, ust) => {
+      const sn = l.reduce((m, x) => { const a = x.ay.length ? x.ay[x.ay.length - 1].ay : ''; return a > m ? a : m; }, '');
+      const c = Object.assign({}, c0, { son: sn, ad: 'Şirket', anahtar: 'skbe' + k, acYil: sn.slice(0, 4) }), z = l.filter((x) => pencereAylari(x, c).length);
+      return z.length ? Object.assign(CIZ[g](z, c), { ad, gor: gorAdi(g), donem: donemYazi(z, c), ust: ust ? u.esc(ust) : '' }) : null;
+    };
+    // aralıklar şirkete göre farklı: başlıkta aralık → şirketler
+    const araliklar = (l) => { const m = new Map(); for (const x of l) m.set(x.alt, (m.get(x.alt) || []).concat(x.ad)); return Array.from(m, ([ar, s]) => `${ar}: ${s.join(', ')}`).join(' · '); };
+    const out = kad.map((l, j) => tablo1(`Eski kademeli tarife · ${j + 1}. kademe`, l, j + 1, araliklar(l))).filter(Boolean);
+    const t = tablo1('Eski tarife · tek bedel', tek, 't', `dolar cent'i × ayın dolar kuru${sifir.length ? ` · ${sifir.join(', ')}: dosyalarda 0 cent` : ''}`);
+    if (t) out.push(t);
+    const bas = { ayrac: 'Eski dönemler', alt: out.length ? 'bugünkü altı kademeden önce · 2005 – 2017 · bütün seçili şirketler' : 'Seçili dönemde eski tarife yok: 2005 – 2017 için Dönem › "Bütün yıllar"' };
+    return [bas].concat(out);
+  }
 
   /** Seçili ayda şirketler: satırlar şirket, sütunlar kademe. geri: kaç ay öncesine göre (1 ya da 12).
       Oranların çoğu aynıysa (TÜFE artışı) tablonun üstünde bir kez yazar; farklı olan, kendi rakamının altında yazar */
@@ -215,8 +253,10 @@
           const l = z.S.filter((s) => pencereAylari(s, c).length), o = Object.assign(ozet(z.S, c), { ad: z.ad, sinif: i ? 'yeni' : '' });
           return l.length ? [o, Object.assign(CIZ[g](l, c), { ad: z.ad, gor: gorAdi(g), donem: donemYazi(l, c) })] : [o];
         });
+        const ust1 = (tablolar[1] || {}).not || '';
+        tablolar = tablolar.concat(skbEskiTablolar(S, idS, g, c)); // v51: eski dönemler altta
         p.alt = `${BR.ad()} · ${SKB_ALT} · ${donemYazi(kume.flatMap((z) => z.S), c)}`; p.ozellik.push(['Dönem', donemAd()]);
-        not.innerHTML = `${u.esc((tablolar[1] || {}).not || '')} Bugünkü kademeler Ekim – Kasım 2017'de başladı${tek ? `; <button type="button" class="tg-ad" data-tgsir="${S[0].id}">2005'ten beri bütün bedelleri aç →</button>` : '; daha eskisi için ay tablosunda şirket adına tıklayın.'}`;
+        not.innerHTML = `${u.esc(ust1)} Bugünkü kademeler Ekim – Kasım 2017'de başladı; daha eskisi aşağıda, "Eski dönemler" başlığında${tek ? `. <button type="button" class="tg-ad" data-tgsir="${S[0].id}">${u.esc(S[0].ad)}: bütün dönemler ayrı pencerede →</button>` : '.'}`;
       }
       basYaz(ic, p);
       yerlestir(ic.querySelector('.tg-govde'), tablolar, () => p);
