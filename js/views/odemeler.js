@@ -462,7 +462,7 @@
     return KD.pencere({
       id: 'od-revize', baslik: 'Revize kayıtları', birimVar: false, vars: { g: 'ted', d: 'hepsi' },
       birim: () => u.birimRozet('tl', 'KDV dahil', true) + u.birimRozet('sm3', 'fark', true),
-      git: { yazi: 'Revize sayfası →', f: () => { GT.app.durum.revize = Object.assign(GT.app.durum.revize || {}, { mDonem: ay }); GT.app.git('revize'); } },
+      git: { yazi: 'Revize sayfası →', f: () => GT.app.git('revize', { mDonem: ay }) },
       ciz(D) {
         const tum = GT.h.revizeTum().filter((x) => x.rec.mDonem === ay);
         const say = { hepsi: tum.length, odenmedi: tum.filter((x) => !odendiMi(x)).length };
@@ -597,7 +597,7 @@
       const odenmedi = rv.filter((x) => u.trLower(x.rec.odeme) !== 'ödendi');
       const k3 = u.el(`<div class="kart"><h3>✏️ Revize kayıtları <span class="araclar"><button class="btn kucuk" data-revize-git>Revize sayfasına git</button></span></h3>
         <p>${u.ayAd(ay)} muhasebe dönemine ait <b>${rv.length}</b> revize kaydı var; <b>${odenmedi.length}</b> kaydın ödemesi işaretlenmedi (${u.fmt(u.sum(odenmedi, (x) => x.h.kdvli))} TL, KDV dahil).</p></div>`);
-      k3.querySelector('[data-revize-git]').onclick = () => { app.durum.revize = Object.assign(app.durum.revize || {}, { mDonem: ay, odeme: 'Ödenmedi' }); app.git('revize'); };
+      k3.querySelector('[data-revize-git]').onclick = () => app.git('revize', { mDonem: ay, odeme: 'Ödenmedi' });
       k3.querySelector('.araclar').appendChild(GT.paylas.buton(() => revizeModel(ay, rv)));
       [k1, k2].forEach((k) => k.addEventListener('change', (e) => {
         const c = e.target;
