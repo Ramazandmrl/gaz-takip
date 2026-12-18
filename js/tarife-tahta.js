@@ -125,7 +125,7 @@
     sesB.onclick = () => { ses.muted = !ses.muted; dugme(); };
     cubuk.oninput = () => ic.tahta.git(+cubuk.value);
     ic.querySelector('.th-yuzey').onclick = () => oynatB.click();
-    const pencere = u.modal({ baslik: film.baslik(d), icerik: ic, genis: true, butonlar: [{ yazi: '← Deftere dön', tip: '', deger: null }] }).then(() => { kapali = true; durdur(); });
+    const pencere = u.modal({ baslik: film.baslik(d), icerik: ic, genis: true, butonlar: [] }).then(() => { kapali = true; durdur(); });
     oynat();
     setTimeout(() => oynatB.focus({ preventScroll: true }), 60); // pencere ilk kutuya (kaydırma çubuğu) odaklanmasın
     // yazı tipi gecikirse (en çok 1,5 sn) elde olanla ölçülür
