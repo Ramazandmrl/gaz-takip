@@ -54,7 +54,7 @@
   /** Botaş Alışları'ndaki grup başlıklarıyla aynı kural: grubu boş ya da "Diğer" olan şirket Büyük Marmara'dır */
   X.sirketGrup = (kod) => { const s = ((GT.S.ana && GT.S.ana.sirketler) || []).find((x) => String(x.sk) === String(kod)); return s && s.grup && s.grup !== 'Diğer' ? s.grup : 'Büyük Marmara'; };
   X.gruplar = () => [...new Set(veri.kod.map(X.sirketGrup))];
-  X.sirketRenk = (kod) => { const s = ((GT.S.ana && GT.S.ana.sirketler) || []).find((x) => String(x.sk) === String(kod)); return s ? u.sirketRenk(s.ad) : '#6e6556'; };
+  X.sirketRenk = (kod) => { const s = ((GT.S.ana && GT.S.ana.sirketler) || []).find((x) => String(x.sk) === String(kod)); return s ? u.sirketRenk(s.ad) : '#7e5f46'; };
   const TT = { 'KNT-EVSEL': 'Konut', MALHIZMET1: '1. Kademe', MALHIZMET2: '2. Kademe', TASIMA: 'Taşıma' };
   X.tarifeAd = (t) => TT[t] || t || '(boş)';
   /** Kar merkezi: { y: ad, k: kod } */
