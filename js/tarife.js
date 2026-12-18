@@ -198,7 +198,7 @@
   /** Ekranda iki değer aynı mı (kWh değerleri on kat küçüktür) */
   const ayniD = (x, y) => Math.abs(x - y) < (BR.kwhMi() ? 1.9e-7 : 2e-6);
   const cip = (veriAd, deger, yazi, aktif, ipucu) => `<button type="button" class="kd-cip${aktif ? ' aktif' : ''}" data-${veriAd}="${u.esc(deger)}" aria-pressed="${!!aktif}"${ipucu ? ` title="${u.esc(ipucu)}"` : ''}>${u.esc(yazi)}</button>`;
-  const grupHtml = (ad, ic, sinif = '', altYazi = '') => `<div class="pn-grup ${sinif}" role="group" aria-label="${u.esc(ad)}"><span class="et">${u.esc(ad)}${altYazi ? `<small>${u.esc(altYazi)}</small>` : ''}</span>${ic}</div>`;
+  const grupHtml = (ad, ic, sinif = '', altYazi = '') => `<div class="pn-grup ${sinif}${/ /.test(ad) && ad.length > 12 ? ' uzun-et' : ''}" role="group" aria-label="${u.esc(ad)}"><span class="et">${u.esc(ad)}${altYazi ? `<small>${u.esc(altYazi)}</small>` : ''}</span>${ic}</div>`;
   const ayYil = (ay) => `${AY3[+ay.slice(5, 7) - 1]} ${ay.slice(0, 4)}`;
   const ALAN = { f1: { y: 'ÖTV hariç', ne: 'Fiyat' }, o1: { y: 'ÖTV', ne: 'ÖTV' }, top: { y: 'ÖTV dahil', ne: 'Fiyat' } };
   T.ALAN = ALAN;
@@ -802,7 +802,7 @@
     const e = fiyatEkrani({ ay, son: ay, idler: s ? [s.id] : T.seriler().filter((x) => x.grup === 'boru').map((x) => x.id), alan, gAnahtar: 'pg', kalici: false, degisti: yaz });
     kutu = e.ic; kutu.classList.add('fiyat-detay', 'tg-pencere');
     kutu.querySelector('.tg-dugme').appendChild(GT.paylas.buton(e.paylas, 'Pencereyi paylaş'));
-    return u.modal({ baslik: adi(sonu), birim: rozet(alan), icerik: kutu, genis: true, sigdir: true, butonlar: [{ yazi: 'Fiyatlar sayfasında aç →', deger: 'gecmis' }].concat(GT.app.salt ? [] : [{ yazi: 'Fiyatları düzenle →', deger: 'git' }], [{ yazi: 'Kapat', tip: 'ana', deger: null }]) })
+    return u.modal({ baslik: adi(sonu), birim: rozet(alan), icerik: kutu, genis: true, sigdir: true, butonlar: [{ yazi: 'Fiyatlar sayfasında aç →', deger: 'gecmis', sayfa: true }].concat(GT.app.salt ? [] : [{ yazi: 'Fiyatları düzenle →', deger: 'git', sayfa: true }]) })
       .then((v) => {
         if (!v) return;
         const x = v === 'gecmis' ? e.durum() : null;
