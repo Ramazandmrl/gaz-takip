@@ -109,23 +109,23 @@
   }
   /** Basılı pano: Denizli'nin 1. kademe bedeli, Kurul kararı, yöntem. → { svg, kut: çerçevelenecek üç bölüm, knt: "Konut" yazısının altı, sim: formüldeki yeni bedel simgesi, bedel, yeni: yeni bedelin yeri } */
   function pano(d, dik) {
-    const y = baski, K = ' font-weight="800"', G = ' fill="#635b53"', F1 = YENI.concat([[' =']]), F2 = ESKI.concat([[' × (1 + ΔTÜFE'], ['z-1', 1], [')']]), kad = `1. Kademe (Konut) · ${u.ayAd(d.onceki)}`;
+    const y = baski, K = ' font-weight="800"', G = ' fill="#4B5C76"', F1 = YENI.concat([[' =']]), F2 = ESKI.concat([[' × (1 + ΔTÜFE'], ['z-1', 1], [')']]), kad = `1. Kademe (Konut) · ${u.ayAd(d.onceki)}`;
     if (!dik) return {
-      svg: `<rect x="20" y="20" width="568" height="1020" rx="10" fill="#F7F5F2" stroke="#cfc7be" stroke-width="2.5"/>${y(48, 76, 38, 'Dayanak', K)}<path d="M48 92H560" stroke="#D9600C" stroke-width="5"/>
+      svg: `<rect x="20" y="20" width="568" height="1020" rx="10" fill="#EEF4FB" stroke="#BFCFE2" stroke-width="2.5"/>${y(48, 76, 38, 'Dayanak', K)}<path d="M48 92H560" stroke="#d7262e" stroke-width="5"/>
         ${y(48, 148, 32, `${d.s.ad}: mevcut SKB`, K)}${y(48, 190, 27, kad, G)}${y(48, 262, 62, f6(d.o[0]), K)}${y(388, 262, 28, 'TL/Sm3', G)}
-        <path d="M48 366H560" stroke="#cfc7be" stroke-width="2"/>${y(48, 416, 32, 'Kurul kararı', K)}${y(48, 460, 28, 'EPDK 14544 · 30.04.2026', ' font-weight="700"')}${y(48, 498, 25, '1 Mayıs 2026\'dan itibaren geçerli', G)}
-        <path d="M48 532H560" stroke="#cfc7be" stroke-width="2"/>${y(48, 582, 32, 'Yöntem', K)}${y(48, 620, 25, 'Madde 26 · Kurul Kararı 7139', G)}
-        <rect x="46" y="642" width="516" height="132" rx="6" fill="#ffffff" stroke="#1A1714" stroke-width="2.5"/>${y(64, 694, 35, F1, K)}${y(64, 748, 29, F2, K)}
+        <path d="M48 366H560" stroke="#BFCFE2" stroke-width="2"/>${y(48, 416, 32, 'Kurul kararı', K)}${y(48, 460, 28, 'EPDK 14544 · 30.04.2026', ' font-weight="700"')}${y(48, 498, 25, '1 Mayıs 2026\'dan itibaren geçerli', G)}
+        <path d="M48 532H560" stroke="#BFCFE2" stroke-width="2"/>${y(48, 582, 32, 'Yöntem', K)}${y(48, 620, 25, 'Madde 26 · Kurul Kararı 7139', G)}
+        <rect x="46" y="642" width="516" height="132" rx="6" fill="#FFFFFF" stroke="#14233A" stroke-width="2.5"/>${y(64, 694, 35, F1, K)}${y(64, 748, 29, F2, K)}
         ${y(48, 820, 25, [['z', 0], [': hesaplanan ay', 0]], G)}${y(48, 858, 25, 'm: kademe', G)}${y(48, 896, 25, 'z-1: bir önceki ay', G)}${y(48, 934, 25, [['ΔTÜFE'], ['z-1', 1], [': 2 önceki ayın TÜFE\'si']], G)}
         ${y(48, 988, 21, 'Tarife Hesaplama Usul ve Esasları', G)}${y(48, 1016, 21, 'Resmî Gazete 01.07.2017, sayı 30111', G)}`,
       kut: [[34, 110, 540, 178], [34, 378, 540, 138], [34, 544, 540, 412]], knt: [50, 296, 203], sim: [64, 694, 35, 122], bedel: [48, 262, 62], yeni: [48, 340, 50],
     };
     return {
-      svg: `<rect x="14" y="14" width="1052" height="342" rx="10" fill="#F7F5F2" stroke="#cfc7be" stroke-width="2.5"/>
+      svg: `<rect x="14" y="14" width="1052" height="342" rx="10" fill="#EEF4FB" stroke="#BFCFE2" stroke-width="2.5"/>
         ${y(40, 66, 37, `${d.s.ad}: mevcut SKB`, K)}${y(40, 106, 28, kad, G)}${y(40, 170, 56, f6(d.o[0]), K)}${y(344, 170, 28, 'TL/Sm3', G)}
-        <path d="M40 254H500" stroke="#cfc7be" stroke-width="2"/>${y(40, 296, 33, 'Kurul kararı', K)}${y(40, 334, 30, 'EPDK 14544 · 30.04.2026', ' font-weight="700"')}
-        <path d="M526 36V336" stroke="#cfc7be" stroke-width="2"/>${y(552, 66, 37, 'Yöntem', K)}${y(712, 66, 29, 'Madde 26', G)}
-        <rect x="548" y="84" width="502" height="138" rx="6" fill="#ffffff" stroke="#1A1714" stroke-width="2.5"/>${y(566, 140, 38, F1, K)}${y(566, 198, 28.5, F2, K)}
+        <path d="M40 254H500" stroke="#BFCFE2" stroke-width="2"/>${y(40, 296, 33, 'Kurul kararı', K)}${y(40, 334, 30, 'EPDK 14544 · 30.04.2026', ' font-weight="700"')}
+        <path d="M526 36V336" stroke="#BFCFE2" stroke-width="2"/>${y(552, 66, 37, 'Yöntem', K)}${y(712, 66, 29, 'Madde 26', G)}
+        <rect x="548" y="84" width="502" height="138" rx="6" fill="#FFFFFF" stroke="#14233A" stroke-width="2.5"/>${y(566, 140, 38, F1, K)}${y(566, 198, 28.5, F2, K)}
         ${y(552, 266, 29, 'z: ay · z-1: önceki ay · m: kademe', G)}${y(552, 310, 29, 'TÜFE: 2 önceki ayın oranı', G)}`,
       kut: [[26, 26, 488, 168], [26, 260, 488, 86], [538, 26, 518, 302]], knt: [42, 304, 118], sim: [566, 140, 38, 130], bedel: [40, 170, 56], yeni: [40, 236, 48],
     };
@@ -138,8 +138,8 @@
     /** TÜFE tablosu: hesaplanan ay, TÜFE ayı, oran, çarpan (örnek ayın çarpanını kalem yazar) */
     const tablo = (x, y, k, sat, n) => {
       const st = tufeSatirlari(d, n), B = sat * (dik ? 0.58 : 0.52), w = k[3], bas = sat * 0.8, yy = (i) => y + bas + sat * i, t = (xx, yz, m, ek = '', b = B) => baski(xx, yz, b, m, ek), S2 = ' text-anchor="end"', o = Math.max(0, st.findIndex((q) => q.v));
-      zemin(27, x, yy(o), w, sat, '#FFDDB8');
-      l.push({ m: 26, svg: `<rect x="${x}" y="${y}" width="${w}" height="${bas + sat * st.length}" fill="none" stroke="#1A1714" stroke-width="2.5"/><rect x="${x}" y="${y}" width="${w}" height="${bas}" fill="#1A1714"/><g fill="#F7F5F2" font-weight="700">${t(x + 18, y + bas * 0.68, 'Hesaplanan ay', '', B * 0.8)}${t(x + k[0], y + bas * 0.68, 'TÜFE ayı', '', B * 0.8)}${t(x + k[1], y + bas * 0.68, 'TÜFE', S2, B * 0.8)}${t(x + w - 18, y + bas * 0.68, 'Çarpan', S2, B * 0.8)}</g>${st.map((q, i) => `${i ? `<path d="M${x} ${yy(i)}H${x + w}" stroke="#cfc7be" stroke-width="2"/>` : ''}${t(x + 18, yy(i) + sat * 0.68, u.ayAd(q.ay), ' font-weight="700"')}${t(x + k[0], yy(i) + sat * 0.68, u.ayAd(q.k))}${t(x + k[1], yy(i) + sat * 0.68, yuzde(q.f), `${S2} font-weight="700"`)}`).join('')}` });
+      zemin(27, x, yy(o), w, sat, '#fdeeb4');
+      l.push({ m: 26, svg: `<rect x="${x}" y="${y}" width="${w}" height="${bas + sat * st.length}" fill="none" stroke="#14233A" stroke-width="2.5"/><rect x="${x}" y="${y}" width="${w}" height="${bas}" fill="#14233A"/><g fill="#f5f1e8" font-weight="700">${t(x + 18, y + bas * 0.68, 'Hesaplanan ay', '', B * 0.8)}${t(x + k[0], y + bas * 0.68, 'TÜFE ayı', '', B * 0.8)}${t(x + k[1], y + bas * 0.68, 'TÜFE', S2, B * 0.8)}${t(x + w - 18, y + bas * 0.68, 'Çarpan', S2, B * 0.8)}</g>${st.map((q, i) => `${i ? `<path d="M${x} ${yy(i)}H${x + w}" stroke="#BFCFE2" stroke-width="2"/>` : ''}${t(x + 18, yy(i) + sat * 0.68, u.ayAd(q.ay), ' font-weight="700"')}${t(x + k[0], yy(i) + sat * 0.68, u.ayAd(q.k))}${t(x + k[1], yy(i) + sat * 0.68, yuzde(q.f), `${S2} font-weight="700"`)}`).join('')}` });
       yol(27, E.kutu(x - 6, yy(o) - 3, w + 12, sat + 6), KL.kir, 5);
       yol(28, E.cizgi(x + k[0], yy(o) + sat * 0.86, x + k[0] + B * 5.4, yy(o) + sat * 0.86, 2), KL.mavi, 5);
       yol(29, E.halka(x + k[1] - B * 1.5, yy(o) + sat * 0.5, B * 1.8, sat * 0.42), KL.mavi, 4);
@@ -149,10 +149,10 @@
     /** Hangi ayın TÜFE'si: üç ay yan yana; hesaplanan aydan iki ay geri sayılır. x: kutuların solu, w: kutu eni, a: aralık */
     const zaman = (x, y, w, a, h, b, alti) => {
       const sol = [0, 1, 2].map((i) => x + (w + a) * i), or = sol.map((s) => s + w / 2), yay = (i, j) => { const x1 = or[i] - 16, x2 = or[j] + 16; return `M${x1} ${y - 6}Q${(x1 + x2) / 2} ${y - 74} ${x2} ${y - 8}M${x2 + 3} ${y - 30}L${x2} ${y - 8}L${x2 + 24} ${y - 12}`; };
-      zemin(18, sol[2], y, w, h, '#FFDDB8'); yol(18, E.kutu(sol[2], y, w, h), KL.kir, 5); yaz(18, or[2], y + h * 0.7, AD[2], b, KL.kir, 'middle');
+      zemin(18, sol[2], y, w, h, '#fdeeb4'); yol(18, E.kutu(sol[2], y, w, h), KL.kir, 5); yaz(18, or[2], y + h * 0.7, AD[2], b, KL.kir, 'middle');
       yol(18, yay(2, 1), KL.mavi, 5); yaz(18, (or[1] + or[2]) / 2, y - 48, '1 önceki ay', b * 0.74, KL.gri, 'middle'); yol(18, E.kutu(sol[1], y, w, h), KL.ink, 4); yaz(18, or[1], y + h * 0.7, AD[1], b, KL.ink, 'middle');
       yol(18, yay(1, 0), KL.mavi, 5); yaz(18, (or[0] + or[1]) / 2, y - 48, '2 önceki ay', b * 0.82, KL.mavi, 'middle');
-      zemin(19, sol[0], y, w, h, '#FFF0CF'); yol(19, E.kutu(sol[0], y, w, h), KL.mavi, 5); yaz(19, or[0], y + h * 0.7, AD[0], b, KL.mavi, 'middle');
+      zemin(19, sol[0], y, w, h, '#dcebf8'); yol(19, E.kutu(sol[0], y, w, h), KL.mavi, 5); yaz(19, or[0], y + h * 0.7, AD[0], b, KL.mavi, 'middle');
       yaz(19, or[0], alti, `TÜFE ${yuzde(d.f)}`, b * 0.86, KL.mavi, 'middle'); yaz(20, or[1], alti, 'açıklanır', b * 0.82, KL.ink, 'middle'); yaz(20, or[2], alti, 'uygulanır', b * 0.82, KL.kir, 'middle');
     };
     [3, 5, 6].forEach((m, i) => yol(m, E.kutu(...pn.kut[i]), KL.kir, 6, GEC));
@@ -160,7 +160,7 @@
     if (!dik) {
       const b = 72, y = 208, x1 = 648, x2 = x1 + W('SKB', b) + W('z', b * AS) + 26, x3 = x2 + W('es', b) + 26, x4 = x3 + W('SKB', b) + W('z1', b * AS) + 22, x5 = x4 + W('carpBir', b), x6 = x5 + W('tufe', b) + W('ust', b * AS) + W('par', b);
       const c1 = (x1 + x2 - 26) / 2, c3 = (x3 + x4 - 22) / 2, cb = x4 + W('carp', b) + W('bir', b) / 2, ct = (x5 + x6) / 2 + 22;
-      zemin(16, x1 - 20, y - 76, x6 - x1 + 40, 116, '#FFDDB8');
+      zemin(16, x1 - 20, y - 76, x6 - x1 + 40, 116, '#fdeeb4');
       yaz(0, 1254, 78, 'SKB her ay nasıl güncellenir?', 62, KL.ink, 'middle'); yol(1, E.dalga(900, 1608, 106), KL.kir, 6);
       yol(7, E.halka(sx + sw / 2, sy - 10, sw / 2 + 16, 30), KL.kir, 5, KISA); tasi(7, [sx, sy, sb], x1, y, YENI, b, KL.kir);
       yol(8, E.ok(c1, 274, c1, 246), KL.gri, 3); yaz(8, c1, 310, 'yeni bedel', 38, KL.kir, 'middle'); yaz(8, c1, 348, 'z: ay, m: kademe', 32, KL.gri, 'middle');
@@ -176,7 +176,7 @@
       yaz(21, 640, 596, `${d.s.ad} · ${u.ayAd(d.ay)} · 1. kademe`, 38, KL.gri);
       tasi(22, pn.bedel, 640, 658, f6(d.o[0]), 56, KL.mavi); yaz(23, 912, 658, `× (1 ${isr} ${fm})`, 56);
       yaz(24, 1318, 658, '=', 56); yaz(24, 1392, 658, `${f6(d.v[0])} TL/Sm3`, 52, KL.kir); yol(24, E.halka(1610, 640, 248, 42), KL.kir, 5);
-      yol(25, E.cizgi(640, 708, 1880, 708, 2), '#a0968c', 3); yaz(25, 640, 768, 'En kısa yolu', 54, KL.kir);
+      yol(25, E.cizgi(640, 708, 1880, 708, 2), '#A4B4C9', 3); yaz(25, 640, 768, 'En kısa yolu', 54, KL.kir);
       tablo(640, 792, [236, 568, 602, 742], 58, 3);
       yaz(32, 1424, 842, `${f6(d.o[0])} × ${crp}`, 47); yaz(32, 1424, 908, `= ${f6(d.v[0])}`, 56, KL.kir);
       yaz(33, 1424, 976, '✓ formülle aynı', 44, KL.yesil); yol(33, 'M1726 894C1812 900 1890 880 1890 790Q1888 730 1876 690M1863 706L1876 688L1890 702', KL.yesil, 5);
@@ -184,7 +184,7 @@
       return { w: 1920, h: 1060, l, pano: pn.svg };
     }
     const b = 74, y = 530, x1 = 60, x2 = x1 + W('SKB', b) + W('z', b * AS) + 50, x3 = x2 + W('es', b) + 50, x4 = 130, y2 = 694, x5 = x4 + W('carpBir', b), x6 = x5 + W('tufe', b) + W('ust', b * AS) + W('par', b), c1 = (x1 + x2 - 50) / 2, c3 = x3 + (W('SKB', b) + W('z1', b * AS)) / 2, cb = x4 + W('carp', b) + W('bir', b) / 2, ct = (x5 + x6) / 2;
-    zemin(16, 34, 458, 1012, 302, '#FFDDB8');
+    zemin(16, 34, 458, 1012, 302, '#fdeeb4');
     yaz(0, 540, 416, 'SKB her ay nasıl güncellenir?', 60, KL.ink, 'middle'); yol(1, E.dalga(200, 880, 438), KL.kir, 6);
     yol(7, E.halka(sx + sw / 2, sy - 12, sw / 2 + 18, 34), KL.kir, 6, KISA); tasi(7, [sx, sy, sb], x1, y, YENI, b, KL.kir);
     yaz(8, c1, 586, 'yeni bedel', 43, KL.kir, 'middle'); yaz(8, c1 + 24, 625, 'z: ay, m: kademe', 36, KL.gri, 'middle');
@@ -197,7 +197,7 @@
     zaman(44, 894, 296, 52, 58, 46, 994);
     yaz(21, 50, 1044, `${u.ayAd(d.ay)} · 1. kademe`, 40, KL.gri); tasi(22, pn.bedel, 50, 1102, f6(d.o[0]), 60, KL.mavi); yaz(23, 336, 1102, `× (1 ${isr} ${fm})`, 60);
     yaz(24, 50, 1170, '=', 60); yaz(24, 140, 1170, `${f6(d.v[0])} TL/Sm3`, 58, KL.kir); yol(24, E.halka(386, 1150, 282, 44), KL.kir, 5);
-    yol(25, E.cizgi(40, 1210, 1040, 1210, 2), '#a0968c', 3); yaz(25, 50, 1264, 'En kısa yolu', 52, KL.kir);
+    yol(25, E.cizgi(40, 1210, 1040, 1210, 2), '#A4B4C9', 3); yaz(25, 50, 1264, 'En kısa yolu', 52, KL.kir);
     tablo(40, 1284, [350, 730, 816, 1000], 60, 2);
     yaz(32, 50, 1506, `${f6(d.o[0])} × ${crp} =`, 54); yaz(32, 640, 1506, f6(d.v[0]), 58, KL.kir);
     yaz(33, 50, 1556, '✓ yukarıdaki formülle aynı', 44, KL.yesil);
