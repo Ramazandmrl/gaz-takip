@@ -525,6 +525,12 @@
   window.addEventListener('resize', u.debounce(sigar, 150));
 
   GT.sayfalar.satis = {
+    // açılış görünümü (js/gorunum.js): dönem bugünkü çeyrek / yıl … ise öyle saklanır (seneye o günün çeyreği gelir), değilse seçilen dönem
+    gorunum: {
+      durum: D,
+      al(d) { if (!X.var() || !d.ustAy) return null; const n = mod(d), b = n === 'ozel' ? null : bugunku(n); return b && (b.yil || '') === (d.yil || '') && (b.ay || '') === (d.ay || '') ? { n: String(n) } : { yil: d.yil, ay: d.ay, sure: d.sure, ozel: d.ozel }; },
+      ver(d, o) { if (o.n !== undefined) { d.ustAy = null; d.acilisN = +o.n; } else Object.assign(d, { yil: o.yil, ay: o.ay, sure: o.sure, ozel: o.ozel, ustAy: GT.app.ay }); },
+    },
     ciz(kap) {
       const app = GT.app, d = D();
       if (!X.var()) {
@@ -538,7 +544,7 @@
         return;
       }
       // açılışta üstteki çalışma ayı; o ayın raporu yoksa son raporlu ay
-      if (d.ustAy !== app.ay) { const n = d.ustAy ? mod(d) : 1; d.ustAy = app.ay; Object.assign(d, bugunku(n === 'ozel' ? 1 : n)); }
+      if (d.ustAy !== app.ay) { const n = d.ustAy ? mod(d) : d.acilisN === undefined ? 1 : d.acilisN; d.ustAy = app.ay; Object.assign(d, bugunku(n === 'ozel' ? 1 : n)); }
       if (!CIZ[d.sekme]) d.sekme = 'ozet';
       app.baslik(kap, 'Botaş Satışları', `${kaynak(d)}, şirket kodu bazında`, [{ yazi: '⬇ Excel', ipucu: 'Seçilen dönem ve şirketin bütün tabloları tek Excel dosyasında', tik: () => excel(d) }]);
       const ust = secimKart(d); kap.appendChild(ust);
