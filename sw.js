@@ -1,11 +1,11 @@
 /* Gaz Takip Programı - çevrimdışı çalışma için uygulama dosyalarını önbelleğe alır.
    Veriler önbelleğe alınmaz (IndexedDB + GitHub). Yeni sürüm yayınlarken SURUM değerini artırın. */
-const SURUM = 'gaz-takip-v58';
+const SURUM = 'gaz-takip-v59';
 const DOSYALAR = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/tema.js', './js/util.js', './js/ikon.js', './js/fark.js', './js/xlsx.js', './js/store.js', './js/github.js', './js/qr.js', './js/baglan.js', './js/kurulum.js','./js/hesap.js', './js/endeks-veri.js', './js/endeks.js', './js/endeks-cek.js', './js/grid.js', './js/app.js', './js/gorunum.js', './js/paylas.js', './js/kontrol.js', './js/hatirlat.js', './js/ozet.js', './js/trend.js', './js/tarife.js', './js/satis.js', './js/km.js', './js/limit-il.js', './js/tarife-hizmet.js', './js/tarife-skb.js', './js/tarife-il.js', './js/tarife-tahta.js', './js/tarife-defter.js', './js/tarife-konut.js', './js/odeme-aylik.js',
   './js/views/panel.js', './js/views/analiz.js', './js/views/odemeler.js', './js/views/botas.js', './js/views/cng.js', './js/views/revize.js',
-  './js/views/fiyatlar.js', './js/tufe-karsi.js', './js/tufe-excel.js', './js/views/tufe.js', './js/views/satis.js', './js/views/icmal.js', './js/views/rapor.js', './js/views/sunum.js', './js/views/takip.js', './js/views/tanim-km.js', './js/views/tanimlar.js', './js/views/ayarlar.js',
+  './js/views/fiyatlar.js', './js/tufe-karsi.js', './js/tufe-pencere.js', './js/tufe-excel.js', './js/views/tufe.js', './js/views/satis.js', './js/views/icmal.js', './js/views/rapor.js', './js/views/sunum.js', './js/views/takip.js', './js/views/tanim-km.js', './js/views/tanimlar.js', './js/views/ayarlar.js',
   './icons/icon.svg', './icons/damga.svg', './icons/icon-192.png', './icons/icon-512.png',
   './fonts/Montserrat-wght.ttf', './fonts/CourierPrime-Regular.ttf', './fonts/CourierPrime-Bold.ttf', './fonts/ElYazisi.ttf', './ses/skb-tufe.mp3', './ses/konut-fiyat.mp3',
 ];
