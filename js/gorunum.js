@@ -1,6 +1,6 @@
-/* Açılış görünümü (v54, kullanıcı istedi: "bayrak simgesi sağ yukarıda, sürümün altında, her yerde aynı; tıklayınca o sayfanın standart
-   açılış görüntüsü o olsun"). Bayrağa tıklanınca sayfanın o anki hâli (sekme, seçili şirket, dönem, açık / kapalı yıllar …) saklanır;
-   sayfa her açılışta bu hâliyle gelir. Saklamadan yapılan değişiklik geçicidir.
+/* Açılış görünümü (v54; v56'da simge Bayat boyu damgası oldu). Kullanıcı istedi: "sağ üstte Bayat simgesi, altında sürüm; basınca son
+   değişiklikleri saklasın, sayfa her açılışta o hâliyle gelsin. Rade masaüstü programındakinin aynısı." Her basışta sayfanın o anki hâli
+   (sekme, seçili şirket, dönem, açık / kapalı yıllar …) saklanır. Saklamadan yapılan değişiklik geçicidir. Damga paylaşılan çıktılara girmez.
    - Yer: localStorage 'gt.acilis' = { sayfa: { d: sayfa durumu, ls: { anahtar: değer }, o: sayfanın kendi bilgisi } }; cihaza özeldir.
    - "‹ Önceki sayfa" ile dönülen sayfa bırakıldığı gibi kalır. Bir bağlantı belirli bir yere götürüyorsa (app.git(sayfa, hedef, once))
      hedef, sabit görünümün üstüne yazılır.
@@ -59,7 +59,7 @@
   // sabitlendikten sonra adı değişen / silinen şirket ya da tedarikçi: süzgeç boş liste göstermesin, "Tümü" açılsın
   const gecerli = (a, v) => (!v ? true : a === 'sirket' ? GT.h.sirketler().some((s) => s.ad === v) : a === 'ted' ? (GT.S.ana.tedarikciler || []).some((t) => t.ad === v) : true);
   let uygulanan = '';
-  /** Sayfa açılırken: sabitlenmiş görünümü yerine koyar (sabitlenmemişse hiçbir şeye dokunmaz) */
+  /** Sayfa açılırken: kayıtlı görünümü yerine koyar (kayıt yoksa hiçbir şeye dokunmaz) */
   G.ac = function (sayfa) {
     const k = oku()[sayfa], s = S[sayfa]; if (!k || !s) return false;
     try {
@@ -77,45 +77,40 @@
     if (uygulanan !== sayfa) return false;
     const s = S[sayfa], d = s.durum ? G.durum(sayfa) : {};
     uygulanan = ''; for (const a of s.k || []) delete d[a];
-    G.birak(sayfa); u.toast(`${ad()} sayfasının sabit görünümü artık açılamıyor; sayfa ilk hâliyle açıldı.`);
+    G.birak(sayfa); u.toast(`${ad()} sayfasının kayıtlı görünümü artık açılamıyor; sayfa ilk hâliyle açıldı.`);
     return true;
   };
   G.sabitle = function (sayfa) { const v = G.al(sayfa); if (!v) return false; const t = oku(); t[sayfa] = v; yaz(t); G.goster(); return true; };
   G.birak = function (sayfa) { const t = oku(); delete t[sayfa]; yaz(t); G.goster(); };
 
-  // ---------------- bayrak: üst çubuğun sağ ucunda, sürüm yazısının altında ----------------
+  // ---------------- Bayat damgası: üst çubuğun sağ ucunda, sürüm numarası altında (Rade'deki düğmenin aynısı) ----------------
   const ad = () => (app.MENU.find((x) => x.ad === app.sayfa) || { yazi: 'Bu' }).yazi;
   const METIN = {
-    yok: (a) => [`Açılış görünümünü sabitle`, `Sayfayı istediğiniz hâle getirip bayrağa tıklayın: <b>${a}</b> her açılışta bu görünümle gelir.`, 'Çalışma ayı sabitlenmez, program güncel ayla açılır.'],
-    ayni: (a) => ['Bu görünüm sabit', `<b>${a}</b> her açılışta şu anki hâliyle gelir. Değiştirip bayrağa yeniden tıklarsanız yeni hâli sabitlenir.`, ''],
-    farkli: () => ['Sabit görünümden farklı', 'Bayrağa tıklarsanız açılış görünümü bu olur. Tıklamazsanız sayfa bir sonraki açılışta sabit hâline döner.', ''],
-    bos: (a) => ['Hep aynı açılır', `<b>${a}</b> sayfasında sabitlenecek bir seçim yok.`, ''],
+    yok: (a) => ['Bu görünümü kaydet', `Damgaya basın: <b>${a}</b> her açılışta ekrandaki bu hâliyle gelir.`, 'Çalışma ayı saklanmaz, program güncel ayla açılır.'],
+    ayni: (a) => ['Görünüm kayıtlı', `<b>${a}</b> her açılışta şu anki hâliyle gelir. Sayfayı değiştirip yeniden basarsanız yeni hâli kaydedilir.`, ''],
+    farkli: () => ['Kaydedilmemiş değişiklik var', 'Damgaya basarsanız sayfanın bu hâli kaydedilir. Basmazsanız bir sonraki açılışta kayıtlı hâli gelir.', ''],
+    bos: (a) => ['Hep aynı açılır', `<b>${a}</b> sayfasında kaydedilecek bir seçim yok.`, ''],
   };
-  const ETIKET = { yok: 'Açılış görünümünü sabitle', ayni: 'Açılış görünümü sabit', farkli: 'Yeni görünümü sabitle', bos: 'Bu sayfa hep aynı açılır' };
   let kap = null, son = '';
   function kur() {
     const yer = u.$('#ustSurum'); if (!yer || kap) return !!kap;
-    yer.innerHTML = `<span class="surum-rozet" title="Program sürümü: ${GT.SURUM}. sürüm">v${GT.SURUM}</span>
-      <div class="by-kl"><button type="button" class="by" id="bayrak" aria-describedby="byBalon"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="direk" d="M5.5 3v18.5"/><path class="bez" d="M5.5 4.2c4-2 6.6 2 13.5 0-1.6 3-1.6 5.4 0 8.4-6.9 2-9.5-2-13.5 0z"/></svg><i></i></button><div class="by-balon" id="byBalon" role="tooltip"></div></div>`;
+    yer.innerHTML = `<div class="by-kl"><button type="button" class="by" id="damga" aria-describedby="byBalon"><img src="icons/damga.svg" alt=""><span class="surum-rozet">${GT.SURUM}</span></button><div class="by-balon" id="byBalon" role="tooltip"></div></div>`;
     kap = yer.querySelector('.by-kl');
     const b = kap.querySelector('.by'), kapat = () => kap.classList.remove('acik');
     b.onclick = () => {
-      const h = G.hal(app.sayfa);
-      if (h === 'yok' || h === 'farkli') {
-        G.sabitle(app.sayfa);
-        u.toast(`⚑ ${ad()} artık her açılışta bu görünümle gelecek.`, 'ok');
-        if (app.telefon) kap.classList.add('acik'); // telefonda üzerine gelme yok: açıklama ve "kaldır" burada görünür
-      } else kap.classList.toggle('acik');
+      if (!G.sabitle(app.sayfa)) { kap.classList.toggle('acik'); return; }
+      u.toast(`${ad()} için görünüm kaydedildi. Sayfa her açılışta böyle gelir.`, 'ok');
+      if (app.telefon) kap.classList.add('acik'); // telefonda üzerine gelme yok: açıklama ve "Kaydı sil" burada görünür
     };
     kap.addEventListener('click', (e) => {
       const x = e.target.closest('[data-by]'); if (!x) return;
       kapat();
-      if (x.dataset.by === 'birak') { G.birak(app.sayfa); u.toast(`${ad()} için sabit görünüm kaldırıldı.`); } else { G.ac(app.sayfa); app.ciz(); window.scrollTo(0, 0); }
+      if (x.dataset.by === 'birak') { G.birak(app.sayfa); u.toast(`${ad()} için kayıtlı görünüm silindi; sayfa ilk hâliyle açılır.`); } else { G.ac(app.sayfa); app.ciz(); window.scrollTo(0, 0); }
       b.focus({ preventScroll: true });
     });
     document.addEventListener('pointerdown', (e) => { if (!kap.contains(e.target)) kapat(); }, true);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') kapat(); });
-    const gec = u.debounce(() => G.goster(), 160); // sayfa kendi içinde değişince (sekme, yıl kapatma …) bayrağın hâli de değişir
+    const gec = u.debounce(() => G.goster(), 160); // sayfa kendi içinde değişince (sekme, yıl seçme …) açıklama da değişir
     for (const t of ['click', 'change', 'keyup']) document.addEventListener(t, gec);
     return true;
   }
@@ -125,7 +120,7 @@
     const yok = GT.store.bosMu(); kap.hidden = yok; if (yok) return;
     const h = G.hal(app.sayfa), yeni = `${app.sayfa}|${h}`; if (yeni === son) return; son = yeni;
     const b = kap.querySelector('.by'), [bas, metin, not] = METIN[h](u.esc(ad()));
-    b.dataset.hal = h; b.setAttribute('aria-label', `${ad()}: ${ETIKET[h]}`); b.setAttribute('aria-pressed', h === 'ayni');
-    kap.querySelector('.by-balon').innerHTML = `<b class="by-bas">${bas}</b><p>${metin}</p>${not ? `<p class="by-not">${not}</p>` : ''}${h === 'ayni' || h === 'farkli' ? `<div class="by-dg">${h === 'farkli' ? '<button type="button" data-by="don">Sabit görünüme dön</button>' : ''}<button type="button" data-by="birak">Sabitlemeyi kaldır</button></div>` : ''}`;
+    b.dataset.hal = h; b.setAttribute('aria-label', h === 'bos' ? `${ad()} hep aynı açılır` : `${ad()}: bu görünümü kaydet`);
+    kap.querySelector('.by-balon').innerHTML = `<b class="by-bas">${bas}</b><p>${metin}</p>${not ? `<p class="by-not">${not}</p>` : ''}${h === 'ayni' || h === 'farkli' ? `<div class="by-dg">${h === 'farkli' ? '<button type="button" data-by="don">Kayıtlı görünüme dön</button>' : ''}<button type="button" data-by="birak">Kaydı sil</button></div>` : ''}`;
   };
 })();
