@@ -119,7 +119,7 @@
         const a = E.bekleyen()[0], b = bul(a, L), ek = u.ayKaydir(a, E.gecikme());
         if (!b) break;
         if (b.celiski) { r.celiski = Object.assign({ ay: a }, b.celiski); break; }
-        if (GT.app.kilitli(ek)) { r.kilitli = { ay: a, ek }; break; }
+        if (GT.app.ayKilitli(ek)) { r.kilitli = { ay: a, ek }; break; }
         if (Math.abs(b.oran) > 0.15) { r.olagandisi = { ay: a, oran: b.oran, m: b.m }; break; }
         E.yaz(a, b.m, b.ufe === null ? undefined : b.ufe);
         GT.h.temizle();
@@ -127,7 +127,7 @@
       }
       // önce yalnız oranla işlenmiş aya, sonradan yayımlanan endeks yazılır (oran değişmez)
       for (const k of GT.S.ana.tufe || []) {
-        if (k.ay <= V.son || !ok(k.degisim) || !L.tEnd || L.tEnd[k.ay] === undefined || GT.app.kilitli(u.ayKaydir(k.ay, E.gecikme()))) continue;
+        if (k.ay <= V.son || !ok(k.degisim) || !L.tEnd || L.tEnd[k.ay] === undefined || GT.app.ayKilitli(u.ayKaydir(k.ay, E.gecikme()))) continue;
         const e = u.yuvarla(L.tEnd[k.ay] * E.K, 2), o = E.onceki(k.ay);
         if (ok(k.endeks) && Math.abs(k.endeks - e) > 0.02 && o && Math.abs(e / o - 1 - k.degisim) <= 2e-4) { k.endeks = e; r.tamamlanan = true; }
       }
