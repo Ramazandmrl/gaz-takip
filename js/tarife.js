@@ -433,7 +433,7 @@
 
   /** Aylar yan yana: satırlar seçilenler, sütunlar aylar (en yeni solda); kapalı yıl tek sütunda son değeriyle durur */
   function yanYana(S, c) {
-    const k = c.anahtar + '-yan', acik = (D().acik || {})[k] || {}, acikMi = (y) => (y in acik ? acik[y] : y === c.ay.slice(0, 4)), yillar = yillari(S, c);
+    const k = c.anahtar + '-yan', acik = (D().acik || {})[k] || {}, acikMi = (y) => (y in acik ? acik[y] : y === (c.acYil || c.ay.slice(0, 4))), yillar = yillari(S, c);
     const gr = yillar.map((y) => {
       const l = []; for (let m = 12; m >= 1; m--) { const a = `${y}-${iki(m)}`; if (a <= c.son && a >= (c.ilk || '') && S.some((s) => s.m.has(a))) l.push(a); }
       return { y, ac: acikMi(y), l: acikMi(y) ? l : l.slice(0, 1) };
@@ -634,6 +634,8 @@
       kap.appendChild(ust);
     }
     for (const t of tablolar) {
+      // v51: ara başlık (ör. "Eski dönemler"), çerçevesiz
+      if (t.ayrac) { kap.appendChild(u.el(`<div class="tg-ayrac"><b>${u.esc(t.ayrac)}</b>${t.alt ? `<span>${u.esc(t.alt)}</span>` : ''}</div>`)); continue; }
       const x = u.el(`<section class="tg-blok${t.sinif ? ' ' + t.sinif : ''}"><div class="tg-blok-bas"><div class="tg-blok-ad">${t.ad ? `<b>${u.esc(t.ad)}</b>` : ''}<span>${u.esc([t.gor, t.donem].filter(Boolean).join(' · '))}</span>${t.ust ? `<em>${t.ust}</em>` : ''}${t.grafik || !(t.bolumler && t.bolumler.length) ? '' : BR.acikla(t.birimler)}</div><div class="tg-blok-arac">${t.agac && t.agac.yillar.length ? agacArac(t.agac) : ''}</div></div><div class="tg-gor">${t.html}</div></section>`);
       if (t.bolumler && t.bolumler.length) x.querySelector('.tg-blok-arac').appendChild(GT.paylas.buton(() => tabloModeli(pay(), [t])));
       kap.appendChild(x);
