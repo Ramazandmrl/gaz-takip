@@ -129,7 +129,7 @@
   function serit(kap) {
     if (!oner() || localStorage.getItem(GIZLE)) return;
     const s = u.el(`<div class="kurulum-serit"><span class="ik">📲</span><div><b>Programı ana ekrana ekleyin</b><span class="soluk">Uygulama gibi tek dokunuşla açılsın${ios ? ' (iPhone: Paylaş → Ana Ekrana Ekle)' : ''}.</span></div>
-      <button class="btn ana nasil">${istem && !ios ? 'Yükle' : 'Nasıl?'}</button><button class="ikon-btn gizle" title="Gizle" aria-label="Gizle">✕</button></div>`);
+      <button class="btn ana nasil">${istem && !ios ? 'Yükle' : 'Nasıl?'}</button><button class="ikon-btn gizle" title="Kapat" aria-label="Kapat">${u.simge('kapat')}</button></div>`);
     s.querySelector('.nasil').onclick = () => rehber();
     s.querySelector('.gizle').onclick = () => { localStorage.setItem(GIZLE, '1'); s.remove(); };
     kap.prepend(s);
