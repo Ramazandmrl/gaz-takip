@@ -153,15 +153,4 @@
     x.querySelector('button').onclick = () => GT.app.git('tufe');
     return x;
   };
-  /** TÜFE sayfasından gidilen yerde TÜFE'nin geçtiği alanı gösterir ve kısa süre çerçeveler */
-  E.goster = function (sayfa, secici) {
-    let n = 0;
-    const ara = () => {
-      const kap = document.querySelector('#icerik'), x = kap && kap.dataset.sayfa === sayfa ? kap.querySelector(secici) : null;
-      if (!x) { if (++n < 25) setTimeout(ara, 120); return; }
-      x.scrollIntoView({ block: 'center' });
-      x.classList.add('tufe-isaret'); setTimeout(() => x.classList.remove('tufe-isaret'), 2600);
-    };
-    setTimeout(ara, 60);
-  };
 })();
