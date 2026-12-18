@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const GT = window.GT, u = GT.u;
-  const KIRMIZI = '#B84A08', MAVI = '#332D28'; // v57: turuncu ve siyah (adlar Excel'deki eski renklerden)
+  const KIRMIZI = '#1763C2', MAVI = '#1B457F'; // v58: mavi ve koyu mavi (adlar Excel'deki eski renklerden)
   const ozet = (GT.ozet = {});
 
   // ---------------- ortak yardımcılar ----------------
@@ -237,7 +237,7 @@
     h += `<tr><td style="${td}${kir}">${u.esc(m.ilkSutun)}</td>${m.sutunlar.map((s) => `<td style="${td}${kir}text-align:center">${u.esc(s.b)}${s.alt ? '<br>' + u.esc(s.alt) : ''}</td>`).join('')}</tr>`;
     for (const r of m.satirlar) {
       const toplam = r.tur === 'grup' || r.tur === 'genel';
-      h += `<tr><td style="${td}${kir}">${u.esc(r.ad)}</td>${r.h.map((c) => `<td style="${td}${toplam ? kir : 'font-weight:bold;'}text-align:${c.t !== undefined ? 'left' : 'right'};${!toplam && typeof c.v === 'number' && c.v < 0 ? 'color:#BF4A05;' : ''}">${u.esc(hucreYazi(c, c.yuzde ? undefined : 2))}</td>`).join('')}</tr>`;
+      h += `<tr><td style="${td}${kir}">${u.esc(r.ad)}</td>${r.h.map((c) => `<td style="${td}${toplam ? kir : 'font-weight:bold;'}text-align:${c.t !== undefined ? 'left' : 'right'};${!toplam && typeof c.v === 'number' && c.v < 0 ? 'color:#c0262d;' : ''}">${u.esc(hucreYazi(c, c.yuzde ? undefined : 2))}</td>`).join('')}</tr>`;
     }
     const s = m.ust.sol, g = m.ust.sag;
     const koseler = [s, g].filter(Boolean).map((k) => `${u.esc(k.et)}: <b>${tutarYazi(k.deger, k.d === undefined ? 2 : k.d)}</b>`).join(' &nbsp;|&nbsp; ');
@@ -277,9 +277,9 @@
     const kutu = (k, x0, w, hiza) => {
       if (!k) return;
       x.textAlign = hiza; const tx = hiza === 'left' ? x0 + 12 : hiza === 'right' ? x0 + w - 12 : x0 + w / 2;
-      x.fillStyle = '#635b53'; x.font = `600 11px ${font}`; x.fillText(k.et.toUpperCase(), tx, 22);
+      x.fillStyle = '#5b6573'; x.font = `600 11px ${font}`; x.fillText(k.et.toUpperCase(), tx, 22);
       x.fillStyle = '#111'; x.font = `bold 18px ${font}`; x.fillText(tutarYazi(k.deger, k.d), tx, 46);
-      x.fillStyle = '#635b53'; x.font = `11px ${font}`;
+      x.fillStyle = '#5b6573'; x.font = `11px ${font}`;
       let y = 64; if (k.alt) { x.fillText(k.alt, tx, y); y += 16; }
       (k.satirlar || []).forEach(([a, b]) => { x.fillText(`${a}: ${tutarYazi(b)}`, tx, y); y += 15; });
     };
@@ -315,19 +315,19 @@
       const toplam = r.tur === 'grup' || r.tur === 'genel';
       x.fillStyle = toplam ? KIRMIZI : '#fff'; x.fillRect(0, y, W, satirY);
       x.fillStyle = KIRMIZI; x.fillRect(0, y, genis[0], satirY);
-      x.strokeStyle = toplam ? 'rgba(255,255,255,.35)' : '#e6e0d9'; x.beginPath(); x.moveTo(0, y + satirY - 0.5); x.lineTo(W, y + satirY - 0.5); x.stroke();
+      x.strokeStyle = toplam ? 'rgba(255,255,255,.35)' : '#e3e3e3'; x.beginPath(); x.moveTo(0, y + satirY - 0.5); x.lineTo(W, y + satirY - 0.5); x.stroke();
       x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `bold 13px ${font}`; x.fillText(r.ad, pad, y + 20);
       xx = genis[0];
       metinler[ri].forEach((t, i) => {
         const v = r.h[i].v;
-        x.fillStyle = toplam ? '#fff' : typeof v === 'number' && v < -0.004 ? '#BF4A05' : '#111';
+        x.fillStyle = toplam ? '#fff' : typeof v === 'number' && v < -0.004 ? '#c0262d' : '#111';
         x.textAlign = r.h[i].t !== undefined ? 'left' : 'right';
         x.fillText(t, r.h[i].t !== undefined ? xx + pad : xx + genis[i + 1] - pad, y + 20);
         xx += genis[i + 1];
       });
       y += satirY;
     });
-    x.fillStyle = '#857b71'; x.textAlign = 'right'; x.font = `10px ${font}`; x.fillText(`Gaz Takip Programı · ${u.tarih(new Date())} ${u.saat()}`, W - 8, H - 10);
+    x.fillStyle = '#8a94a3'; x.textAlign = 'right'; x.font = `10px ${font}`; x.fillText(`Gaz Takip Programı · ${u.tarih(new Date())} ${u.saat()}`, W - 8, H - 10);
     return c;
   }
   async function resimPaylas(m) {
