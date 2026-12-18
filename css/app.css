@@ -4810,3 +4810,42 @@ html.gece .uyari-ozet { border-color: rgba(255, 255, 255, .12); }
 @media (min-width: 821px) and (max-width: 1010px) { html:not(.tel) #icerik[data-sayfa="tufe"] { --te-cub: 82px; } html:not(.tel) .te-cubuk:not(.te-kcubuk) { flex-wrap: wrap; align-content: center; gap: 6px 8px; } }
 @media print { .kart, .ozet-kutu, .kutu { background: #FFFFFF !important; } }
 .yan-alt a.aktif .ad { color: #FFFFFF; }
+
+/* =====================================================================
+   v60: ana kilit ve Çıkış
+   ===================================================================== */
+.ust > .ust-btn.ana-kilit, .ust > .ust-btn.cik { flex: none; padding: 3px 11px 3px 5px; gap: 7px; min-height: 36px; }
+.ust .ana-kilit .metin, .ust .cik .metin { font-weight: 700; font-size: 13px; }
+.ust > .ust-btn.ana-kilit.acik { background: linear-gradient(180deg, #2470CC 0%, #1A5CB0 100%); border-color: rgba(206, 232, 255, .7); }
+.ust > .ust-btn:is(.ana-kilit, .cik):focus-visible { outline: 2px solid #D6EBFF; outline-offset: 2px; }
+.ust > .ana-kilit.gizli, html.tel .ust > .cik { display: none; }
+/* kilitli bir alana dokunulunca düğme kısa süre parlar */
+.ust > .ust-btn.ana-kilit.bak { border-color: #fff; box-shadow: 0 0 0 3px rgba(225, 29, 58, .85); }
+@media (prefers-reduced-motion: no-preference) {
+  .ust > .ust-btn.ana-kilit.bak .ik { animation: kl-salla .5s var(--gecis) 2; }
+  @keyframes kl-salla { 0%, 100% { transform: none; } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+}
+@media (max-width: 1240px) { .ust .senkron .ek { display: none; } .ust .geri-grup .metin { display: none; } }
+@media (max-width: 1000px) { .ust > .ust-btn:is(.ana-kilit, .cik) { padding: 3px 5px; } .ust > .ust-btn:is(.ana-kilit, .cik) .metin { display: none; } }
+/* kilitliyken giriş alanları: okunur ama soluk, imleç "olmaz" */
+[data-yaz][aria-disabled="true"]:is(button, input, select, textarea, a) { opacity: .55; cursor: not-allowed; box-shadow: none; }
+[data-yaz][aria-disabled="true"]:not(button, input, select, textarea, a) :is(button, input, select, textarea) { opacity: .6; cursor: not-allowed; }
+/* TÜFE başlığındaki küçük kilitler ana kilit kapalıyken okunur kalsın (balonu okunacak) */
+.te-kld[data-yaz][aria-disabled="true"] { opacity: .75; border-style: solid; }
+.kl-yarim { margin: 8px 0 2px; padding-left: 20px; display: grid; gap: 5px; }
+/* Çıkış perdesi */
+.cik-perde { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 24px; background: var(--koyu); color: #F3F8FE; }
+.cik-ic { display: grid; justify-items: center; gap: 10px; max-width: 440px; text-align: center; }
+.cik-ic .ik { color: #1E2233; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, .86) 100%); }
+.cik-ic .ik .ikn { width: 46px; height: 46px; }
+.cik-ic h2 { margin: 6px 0 0; font-size: 22px; color: #fff; text-wrap: balance; }
+.cik-ic p { margin: 0; font-size: 15px; line-height: 1.5; color: #DCE9F8; }
+.cik-dg { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+.cik-dg:empty { display: none; }
+@media print { .cik-perde { display: none; } }
+/* kilit düğmelerinin kendisi (düzen, Hızlı bilgi) kapalıyken de okunsun */
+:is([data-hb-kilit], .duzen-kilit, .kilit-dugme)[data-yaz][aria-disabled="true"] { opacity: .82; }
+.te-guncelle[data-yaz][aria-disabled="true"] { opacity: .78; }
+.cik-perde:focus { outline: none; }
+/* v60 telefon (veri girişi açılmış telefon): kilide yer açmak için logo gizlenir, ana sayfa düğmesi zaten yanında */
+@media (max-width: 480px) { html.tel:not(.tel-salt) .ust .logo { display: none; } }
