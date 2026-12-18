@@ -16,8 +16,8 @@
   function liste(kap, { veri, sutunlar, ekle, sil, bilgi, satirRenk }) {
     if (bilgi) kap.appendChild(u.el(`<div class="uyari-kutu mavi">${bilgi}</div>`));
     const ara = u.el('<div class="cizgi-ara"></div>');
-    if (ekle) { const b = u.el('<button class="btn ana">＋ Ekle</button>'); b.onclick = ekle; ara.appendChild(b); }
-    ara.appendChild(u.el('<span class="kucuk soluk">Değişiklikler otomatik kaydedilir. Excel\'den sütun yapıştırılabilir.</span>'));
+    if (ekle) { const b = GT.app.girisBagla(u.el('<button class="btn ana">＋ Ekle</button>')); b.onclick = ekle; ara.appendChild(b); }
+    ara.appendChild(u.el(`<span class="kucuk soluk">${GT.app.anaKilitli() ? 'Program kilitli. Değiştirmek için sağ üstteki kilidi açın.' : 'Değişiklikler otomatik kaydedilir. Excel\'den sütun yapıştırılabilir.'}</span>`));
     kap.appendChild(ara);
     const g = u.el('<div></div>');
     kap.appendChild(g);
@@ -41,6 +41,7 @@
 
   // ---------- şirket yeniden adlandırma (tüm aylarda) ----------
   async function sirketAdDegistir(s) {
+    if (!GT.app.anaKontrol()) return;
     const r = await form(`"${s.ad}" yeniden adlandır`, [{ b: 'Yeni ad', k: 'ad', v: s.ad, zorunlu: true }]);
     if (!r || r.ad === s.ad) return;
     if (A().sirketler.some((x) => x.ad === r.ad)) { u.bilgi('Bu adda bir şirket zaten var.'); return; }
@@ -73,6 +74,7 @@
   /** Kullanıcı tanımlarını değiştirmek için: yetkili varsa yetkili PIN'i gerekir */
   async function kullaniciYetki(neden) {
     const app = GT.app;
+    if (!app.anaKontrol()) return false;
     if (!app.kullanicilar().some((k) => k.rol === 'yetkili')) return true;
     return app.yetkiIste(neden);
   }
@@ -98,7 +100,7 @@
         <span class="bosluk"></span><button class="btn ${k ? '' : 'ana'}" data-i="oturum">${k ? 'Çıkış yap' : a.kullanicilar.length ? 'Giriş yap' : ''}</button></div>
       <ul class="giris-bilgi">
         <li><b>Kullanıcı</b> programı açar, cari ayda giriş yapar. Yaptığı her değişiklik adıyla kaydedilir (Ayarlar › Değişiklik geçmişi).</li>
-        <li><b>Yetkili</b> kilitli geçmiş ayları üstteki "🔒 Kilitli" düğmesiyle açabilir, kapanış başlık kilidini kaldırabilir, kullanıcı ekleyip PIN değiştirebilir.</li>
+        <li><b>Yetkili</b> kilitli geçmiş ayları sayfadaki ay kilidinden açabilir, kapanış başlık kilidini kaldırabilir, kullanıcı ekleyip PIN değiştirebilir.</li>
         <li>PIN yanlışlıkla yapılan değişikliklere karşı bir korumadır; verinin asıl güvenliği GitHub erişim anahtarıdır (anahtarı olmayan veriye ulaşamaz).</li>
         ${yetkiliVar ? '' : '<li class="uyari-metin">Henüz yetkili yok: geçmiş ay kilidi şu an basit bir onayla açılıyor. En az bir yetkili tanımlayın.</li>'}
       </ul></div>`));
@@ -109,7 +111,7 @@
     if (!a.kullanicilar.length) kap.querySelector('[data-i=oturum]').remove();
 
     const ara = u.el('<div class="cizgi-ara"><button class="btn ana">＋ Kullanıcı ekle</button><span class="kucuk soluk">Kullanıcı eklendiğinde program açılışta giriş ister. Her kişiye ayrı kullanıcı açın.</span></div>');
-    ara.querySelector('button').onclick = async () => {
+    app.girisBagla(ara.querySelector('button')).onclick = async () => {
       if (!(await kullaniciYetki('Yeni kullanıcı eklensin mi'))) return;
       const r = await form('Yeni kullanıcı', [{ b: 'Ad Soyad', k: 'ad', zorunlu: true }, { b: 'Rol', k: 'rol', sec: [{ v: 'kullanici', y: 'Kullanıcı' }, { v: 'yetkili', y: 'Yetkili' }], v: a.kullanicilar.length ? 'kullanici' : 'yetkili' }]);
       if (!r) return;
@@ -141,7 +143,7 @@
         } },
         { b: '', k: '_pin', tip: 'btn', yazi: '🔑 PIN', aciklama: 'PIN değiştir', yazar: false, tik: async (r) => {
           const ben = app.kullanici();
-          if (!(ben && ben.ad === r.ad) && !(await kullaniciYetki(`${r.ad} PIN'i değiştirilsin mi`))) return;
+          if (!app.anaKontrol() || (!(ben && ben.ad === r.ad) && !(await kullaniciYetki(`${r.ad} PIN'i değiştirilsin mi`)))) return;
           const pin = await pinSor(`${r.ad} için yeni PIN`);
           if (!pin) return;
           r.pin = app.pinOzet(r.ad, pin); GT.store.anaDegisti(); u.toast('PIN değiştirildi', 'ok');
@@ -342,7 +344,7 @@
           { k: 'cngKategorileri', b: 'LNG/CNG miktar satırları (kullanım amacı, verideki adıyla; adı değişenin geçmiş miktarları görünmez)', yer: A() },
           { k: 'revizeKategorileri', b: 'Botaş revize satırları (kullanım amacı, verideki adıyla)', yer: A() },
         ];
-        const k = u.el(`<div class="kart"><p class="soluk">Her satıra bir seçenek yazın.</p><div class="izgara2">${alanlar.map((a) => `<label style="display:flex;flex-direction:column;gap:4px"><b>${u.esc(a.b)}</b><textarea name="${a.k}" style="min-height:130px;font-family:inherit">${u.esc((a.yer[a.k] || []).join('\n'))}</textarea></label>`).join('')}</div></div>`);
+        const k = u.el(`<div class="kart"><p class="soluk">Her satıra bir seçenek yazın.</p><div class="izgara2">${alanlar.map((a) => `<label style="display:flex;flex-direction:column;gap:4px"><b>${u.esc(a.b)}</b><textarea name="${a.k}"${GT.app.girisOz()} style="min-height:130px;font-family:inherit">${u.esc((a.yer[a.k] || []).join('\n'))}</textarea></label>`).join('')}</div></div>`);
         k.addEventListener('change', (e) => {
           const a = alanlar.find((x) => x.k === e.target.name); if (!a) return;
           a.yer[a.k] = e.target.value.split('\n').map((x) => x.trim()).filter(Boolean);
@@ -356,7 +358,7 @@
       ciz(kap) {
         const a = A().ayarlar;
         const tk = a.taksitler || [];
-        const k = u.el(`<div class="kart"><div class="form">
+        const k = u.el(`<div class="kart"><div class="form"${GT.app.girisOz()}>
           <label>Özet başlığı (ana sayfa ve ödemeler)<input type="text" name="ozetBaslik" value="${u.esc(a.ozetBaslik || 'Enerya & Yalova Çorlu Gaz Ödemeleri')}"></label>
           <label>Ana şirket adı<input type="text" name="anaSirket" value="${u.esc(a.anaSirket || '')}"></label>
           <label>KDV oranı (%)<input type="text" name="kdv" inputmode="decimal" value="${u.fmt((a.kdv ?? 0.2) * 100, 2)}"></label>
@@ -367,7 +369,7 @@
           <label>Botaş Konut 153 hesabı<input type="text" name="botasKonut" value="${u.esc(a.hesaplar.botasKonut || '')}"></label>
           <label>Botaş Serbest 153 hesabı<input type="text" name="botasSerbest" value="${u.esc(a.hesaplar.botasSerbest || '')}"></label>
           <label>Karşı hesap (320/381)<input type="text" name="karsi" value="${u.esc(a.hesaplar.karsi || '')}"></label>
-        </div><div style="margin-top:14px;display:flex;gap:8px"><button class="btn ana kaydet">💾 Kaydet</button></div></div>`);
+        </div><div style="margin-top:14px;display:flex;gap:8px"><button class="btn ana kaydet"${GT.app.girisOz()}>💾 Kaydet</button></div></div>`);
         k.querySelector('.kaydet').onclick = () => {
           const v = (n) => k.querySelector(`[name=${n}]`).value;
           const sayi = (n, var_) => { const x = u.parseNum(v(n)); return typeof x === 'number' && !Number.isNaN(x) ? x : var_; };
