@@ -226,7 +226,7 @@
   //              deger: değerin adı ('Fiyat' | 'Bedel'), anahtar: açık yılların saklandığı ad,
   //              ortak: aynı oranı (TÜFE) her hücrede değil bir kez yaz, tol: oranların aynı sayılacağı fark }
   // =====================================================================
-  const RENK = ['#e8690b', '#1a1714', '#9a9087', '#8c3a06', '#ddac37', '#716a65', '#522400', '#aa5f08']; // v57: turuncu, siyah, gri ve kahve-turuncu tonlar; sekizi de renk körlüğünde ayırt edilecek biçimde ölçülerek seçildi
+  const RENK = ['#2574D2', '#C77A12', '#2F9E4B', '#8B5CD6', '#D1407A', '#1590B0', '#8A8F1E', '#A0592F']; // v58: ilk çizgi programın mavisi; açıkta ve koyuda okunur, sıra renk körlüğünde de ayırt edilecek biçimde ölçülerek seçildi
   const oranKisa = (f) => (f === null || Math.abs(f) < 5e-5 ? '' : (f > 0 ? '▲' : '▼') + u.fmtYuzde(Math.abs(f), 2));
   T.oranKisa = oranKisa;
   const oranTd = (f, sinif = '', ek = '') => `<td class="or ${oranSinif(f)} ${sinif}">${f === null ? '<span class="bos">–</span>' : Math.abs(f) < 5e-5 ? '<span class="bos">aynı</span>' : oranKisa(f)}${ek}</td>`;
