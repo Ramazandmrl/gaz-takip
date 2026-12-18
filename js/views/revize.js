@@ -232,7 +232,7 @@
     const r = await u.modal({
       baslik: 'Enerya – Botaş ödeme tablosu', icerik: ic, genis: true,
       acilinca: (c) => { hesapla(c); c.addEventListener('change', () => hesapla(c)); },
-      butonlar: [{ yazi: 'Kapat', deger: null }, { yazi: '⬇ Excel olarak indir', tip: 'ana', deger: true }],
+      butonlar: [{ yazi: '⬇ Excel olarak indir', tip: 'ana', deger: true }],
     });
     if (!r || !satirlar.length) return;
     const ds = (tur) => detay.filter((x) => x.h.ftTur === tur).map((x) => Object.assign({}, x.rec, x.h));
