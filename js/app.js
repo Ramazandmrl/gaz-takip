@@ -6,7 +6,7 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 60;
+  GT.SURUM = 61;
 
   const MENU = [
     { ad: 'panel', yazi: 'Ana Sayfa', ik: 'izgara', mobil: true },
@@ -68,7 +68,7 @@
     const liste = app.kullanicilar();
     if (!liste.length) return true;
     const onceki = localStorage.getItem('gt.sonKullanici') || '';
-    const ic = u.el(`<div><div class="giris-logo"><img src="icons/icon.svg" alt=""><div><b>Gaz Takip Programı</b><span class="soluk">Sisteme giriş</span></div></div>
+    const ic = u.el(`<div><div class="giris-logo"><img src="icons/icon-192.png" alt=""><div><b>Gaz Takip Programı</b><span class="soluk">Sisteme giriş</span></div></div>
       <div class="form"><label>Kullanıcı<select name="ad">${u.secenekler(liste.map((k) => ({ v: k.ad, y: k.ad + (k.rol === 'yetkili' ? ' (yetkili)' : '') })), onceki)}</select></label>
       <label>PIN<input type="password" name="pin" inputmode="numeric" autocomplete="current-password"></label></div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" name="hatirla" checked> Bu cihazda oturumum açık kalsın</label></div>`);
@@ -700,7 +700,7 @@
   function karsilama(kap) {
     u.$$('#yanMenu a, #altMenu a').forEach((a) => a.classList.remove('aktif'));
     kap.innerHTML = `<div class="karsilama">
-      <img src="icons/icon.svg" alt="">
+      <img src="icons/icon-192.png" alt="">
       <h1>Gaz Takip Programı'na hoş geldiniz</h1>
       <p class="soluk">Bu cihazda henüz veri yok. Nasıl başlamak istersiniz?</p>
       <div class="secimler">
