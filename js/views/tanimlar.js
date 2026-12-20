@@ -96,7 +96,7 @@
     const k = app.kullanici();
     const yetkiliVar = a.kullanicilar.some((x) => x.rol === 'yetkili' && x.aktif !== false);
     kap.appendChild(u.el(`<div class="giris-kart kart">
-      <div class="giris-logo"><img src="icons/icon.svg" alt=""><div><b>Sisteme giriş</b><span class="soluk">${k ? `Oturum açık: <b>${u.esc(k.ad)}</b> (${k.rol === 'yetkili' ? 'yetkili' : 'kullanıcı'}) · ${app.cihaz()}` : a.kullanicilar.length ? 'Oturum kapalı' : 'Henüz kullanıcı tanımlanmadı: program girişsiz açılıyor'}</span></div>
+      <div class="giris-logo"><img src="icons/icon-192.png" alt=""><div><b>Sisteme giriş</b><span class="soluk">${k ? `Oturum açık: <b>${u.esc(k.ad)}</b> (${k.rol === 'yetkili' ? 'yetkili' : 'kullanıcı'}) · ${app.cihaz()}` : a.kullanicilar.length ? 'Oturum kapalı' : 'Henüz kullanıcı tanımlanmadı: program girişsiz açılıyor'}</span></div>
         <span class="bosluk"></span><button class="btn ${k ? '' : 'ana'}" data-i="oturum">${k ? 'Çıkış yap' : a.kullanicilar.length ? 'Giriş yap' : ''}</button></div>
       <ul class="giris-bilgi">
         <li><b>Kullanıcı</b> programı açar, cari ayda giriş yapar. Yaptığı her değişiklik adıyla kaydedilir (Ayarlar › Değişiklik geçmişi).</li>
