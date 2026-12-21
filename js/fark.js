@@ -96,7 +96,7 @@
     kategoriler: 'Kullanım amacı', botasSatirlari: 'Botaş fatura satırı', listeler: 'Liste', ayarlar: 'Ayar', takipSutunlari: 'Kapanış konusu',
     takipNot: 'Kapanış notu', takipKonu: 'Kapanış konu ayarı', takipKisiler: 'Kapanış kişisi', takipAtama: 'Kapanış sorumlusu', sunumlar: 'Kayıtlı sunum',
     kullanicilar: 'Kullanıcı', revizeKategorileri: 'Revize satırı', cngKategorileri: 'LNG/CNG satırı', donem: 'Dönem Ft',
-    botasKilit: 'Botaş şirket kilidi',
+    botasKilit: 'Botaş şirket kilidi', botasBos: 'Botaş fiyatı boş', kontrolOnay: 'Veri kontrolü onayı',
   };
   const ALAN = {
     s1: '1. Sm3', s2: '2. Sm3', s: 'Sm3', matrah: 'Elle matrah', indirim: 'İndirim', tutar: 'Elle tutar', sm3: 'Elle Sm3', f1: 'Botaş fiyatı',
@@ -125,7 +125,7 @@
       else if (p === 'm') { /* kategori miktarları: kategori adı sonraki parçada */ }
       else if (p === 'endeks' && yol[0] === 'ufe') parcalar.push('Yİ-ÜFE endeksi');
       else if (i === 2 && yol[0] === 'endeksElle') parcalar.push(u.ayAd(p));
-      else if (i === 1 && yol[0] === 'botasFiyat') parcalar.push(u.amac(p).ad);
+      else if (i === 1 && (yol[0] === 'botasFiyat' || yol[0] === 'botasBos')) parcalar.push(u.amac(p).ad);
       else if (i === 1 && ['botas', 'takip'].includes(yol[0])) parcalar.push(p);
       else if (i && yol[i - 1] === 'm') parcalar.push(u.amac(p).ad);
       else if (i === 1 && ['hizmet', 'fiyatOzel'].includes(yol[0])) parcalar.push(lokAdi(p));
