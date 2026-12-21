@@ -4882,3 +4882,31 @@ html.tel .ak-balon { display: none; }
 @media (prefers-reduced-motion: no-preference) { .te-kld.bak { animation: kl-salla .5s var(--gecis) 2; } }
 .te-kld.bak { box-shadow: 0 0 0 3px rgba(225, 29, 58, .55); }
 @media (max-width: 700px) { .fy-ay { padding: 8px; } .fy-ay-ad { min-width: 120px; } .fy-ay-ad b { font-size: 17px; } }
+
+/* v63 Fiyatlar › Botaş birim fiyatları (kullanıcı istedi): tablonun üstünde tek sıkı sıra — küçük ‹ ay ›, hemen sağında renkli "Yeni ay aç",
+   kaydedilmemiş değişiklik + 💾 Kaydet, sağda sil / birim / Kopyala. Ay adının altında açıklama yok. Önceki aydan farklı fiyatı olan satır kırmızı. */
+.fy-grid .tablo-arac { justify-content: flex-start; flex-wrap: nowrap; gap: 8px; margin: 0 0 6px; }
+.fy-ay { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; }
+.fy-ay-gez { display: flex; align-items: center; gap: 4px; }
+.fy-ok { width: 28px; height: 28px; padding: 0 0 2px; font-size: 20px; line-height: 1; }
+.fy-ay-ad { min-width: 128px; display: block; text-align: center; font: 700 17px var(--f-baslik); color: var(--yazi); line-height: 1.2; }
+.fy-yeni { padding: 5px 12px; }
+.fy-bekle { display: none; align-items: center; gap: 8px; padding: 3px 4px 3px 12px; border-radius: 8px; background: var(--uyari-acik); border: 1px solid var(--uyari); }
+.fy-bekle.var { display: flex; }
+.fy-b-yazi { font-size: 13px; color: var(--yazi); }
+.fy-b-yazi b { font-weight: 700; }
+.fy-bekle .btn.kucuk { padding: 3px 10px; font-size: 12.5px; }
+.fy-sag { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.fy-sag .tg-ust-birim { margin: 0; gap: 8px; }
+.fy-sil { width: 30px; height: 30px; }
+.fy-grid table.grid td { padding-top: 4px; padding-bottom: 4px; }
+.fy-grid table.grid td.duzen { padding: 0; }
+.fy-grid table.grid td.duzen .gi { display: block; height: 25px; padding: 0 8px; line-height: 25px; font-size: 13px; min-width: 84px; }
+.fy-grid table.grid thead th { padding-top: 6px; padding-bottom: 6px; min-width: 0; white-space: nowrap; vertical-align: middle; }
+.fy-grid .tablo-arac .kopya-btn { align-self: center; }
+.fy-grid table.grid tr.fy-farkli > td:not(.isaretli) { background: var(--kirmizi-acik); }
+.fy-grid table.grid tr.fy-farkli > td { color: var(--kirmizi); font-weight: 600; }
+.fy-grid table.grid tr.fy-farkli > td:first-child { box-shadow: inset 3px 0 0 var(--kirmizi); }
+.fy-grid table.grid tr.fy-farkli > td.duzen .gi { color: var(--kirmizi); font-weight: 600; }
+#icerik[data-sayfa="fiyatlar"] .sekmeler { margin-bottom: 8px; }
+@media (max-width: 900px) { .fy-grid .tablo-arac { flex-wrap: wrap; } .fy-sag { margin-left: 0; } }
