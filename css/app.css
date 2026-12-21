@@ -4849,3 +4849,36 @@ html.gece .uyari-ozet { border-color: rgba(255, 255, 255, .12); }
 .cik-perde:focus { outline: none; }
 /* v60 telefon (veri girişi açılmış telefon): kilide yer açmak için logo gizlenir, ana sayfa düğmesi zaten yanında */
 @media (max-width: 480px) { html.tel:not(.tel-salt) .ust .logo { display: none; } }
+/* v62 Fiyatlar › Botaş birim fiyatları: tek ay şeridi (‹ ay ›), kaydet çubuğu, sayfa kilidi; üst çubukta program kilidi balonu */
+.fy-ay { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--cizgi); border-radius: 12px; background: var(--kart); }
+.fy-ay-gez { display: flex; align-items: center; gap: 8px; }
+.fy-ok { width: 36px; height: 36px; display: grid; place-items: center; padding: 0 0 3px; font: 600 24px/1 var(--f-baslik); border: 1px solid var(--cizgi2); border-radius: 50%; background: var(--kagit-acik); color: var(--yazi); cursor: pointer; transition: background-color .15s var(--gecis), border-color .15s var(--gecis); }
+.fy-ok:hover:not(:disabled) { border-color: var(--vurgu-c); }
+.fy-ok:disabled { opacity: .35; cursor: default; }
+.fy-ok:focus-visible, .fy-git:focus-visible { outline: 2px solid var(--vurgu-c); outline-offset: 2px; }
+.fy-ay-ad { min-width: 156px; display: grid; text-align: center; line-height: 1.25; }
+.fy-ay-ad b { font: 700 19px var(--f-baslik); color: var(--yazi); }
+.fy-ay-ad span { font-size: 12.5px; color: var(--soluk); }
+.fy-ay-is { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fy-ay-is .btn small { font-weight: 400; opacity: .85; }
+.fy-ay.kapali .fy-ay-is .btn { opacity: .62; }
+.fy-git { padding: 6px 4px; border: 0; background: none; color: var(--vurgu-yazi); font: 600 13px var(--f-baslik); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.fy-durum { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--lacivert-acik); color: var(--lacivert); font-size: 13px; }
+.fy-durum.bekliyor { position: sticky; top: calc(var(--ust) + var(--sa-ust) + var(--durum) + 6px); z-index: 6; background: var(--uyari-acik); color: var(--y-6d4300); box-shadow: 0 2px 10px rgba(0, 0, 0, .14); }
+.fy-d-yazi { display: grid; gap: 1px; }
+.fy-d-yazi b { font-size: 14px; }
+.fy-d-dg { display: flex; gap: 8px; }
+.btn.ince { padding: 4px 10px; font-size: 12.5px; background: transparent; }
+.fy-grid table.grid td.isaretli { background: var(--uyari-acik); }
+.fy-grid table.grid td.isaretli > .gi { background: transparent; }
+.cizgi-ara.fy-kapali > .btn { opacity: .62; }
+.fy-kilit { margin-left: 4px; }
+.ust > .ust-btn.ana-kilit { position: relative; }
+.ak-balon { position: absolute; top: calc(100% + 10px); right: 0; z-index: 40; width: 300px; padding: 10px 14px 12px; border-radius: 10px; background: #1E2A40; color: #E3E9F3; font: 400 13.5px/1.4 var(--f-baslik); text-align: left; white-space: normal; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .12s var(--gecis), visibility .12s; }
+.ak-balon b { display: block; margin-bottom: 2px; font-size: 14.5px; color: #fff; }
+.ak-balon::after { content: ""; position: absolute; right: 22px; bottom: 100%; border: 7px solid transparent; border-top: 0; border-bottom-color: #1E2A40; }
+.ust > .ana-kilit:hover > .ak-balon, .ust > .ana-kilit:focus-visible > .ak-balon { visibility: visible; opacity: 1; }
+html.tel .ak-balon { display: none; }
+@media (prefers-reduced-motion: no-preference) { .te-kld.bak { animation: kl-salla .5s var(--gecis) 2; } }
+.te-kld.bak { box-shadow: 0 0 0 3px rgba(225, 29, 58, .55); }
+@media (max-width: 700px) { .fy-ay { padding: 8px; } .fy-ay-ad { min-width: 120px; } .fy-ay-ad b { font-size: 17px; } }
