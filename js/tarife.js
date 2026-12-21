@@ -669,7 +669,7 @@
   // ---------------------------------------------------------------------
   //  Botaş fiyat geçmişi: seriler. Sıra: konut grubu, serbest tüketici, diğerleri (ana sayfadaki kademe sırasıyla aynı)
   // ---------------------------------------------------------------------
-  const SIRA = ['konut', 'konut2', 'sehit', 'kademe1', 'kademe2', 'elektrik', 'ekmek', 'ibadethane', 'konaklama', 'osb1', 'osb1k', 'osb2', 'kompozit'];
+  const SIRA = ['konut', 'kademe1', 'kademe2', 'konut2', 'sehit', 'elektrik', 'ekmek', 'ibadethane', 'konaklama', 'osb1', 'osb1k', 'osb2', 'kompozit'];
   const SLOT = { konut: 0, kademe1: 1, kademe2: 2, elektrik: 3, ekmek: 4, konut2: 5, sehit: 6, ibadethane: 7, konaklama: 1, osb1: 2, osb1k: 3, osb2: 4, kompozit: 5 };
   const ANA3 = ['konut', 'kademe1', 'kademe2'];
   const kokId = (s) => s.id.replace(/^cng-/, '');
@@ -718,16 +718,15 @@
 
   /** Fiyat geçmişi ekranı; Fiyatlar sayfası ve "Hızlı bilgi" penceresi kullanır.
       { ay, son, idler: seçili kademeler, alan, gAnahtar: görünümün saklandığı ad, kalici: seçim saklansın mı, degisti(x): başlık için } */
-  function fiyatEkrani({ ay, son, idler, alan = 'f1', gAnahtar, kalici, degisti }) {
+  function fiyatEkrani({ ay, son, idler, alan = 'f1', gAnahtar, ilkG, kalici, degisti }) {
     const ic = iskelet(), fark = new Map();
     // CNG kademeleri yalnız fiyatı boru hattından farklılaştıysa listelenir
     const tum = fiyatTanim().filter((s) => { const l = T.olaylar(s, 'f1'); if (!l.length || l[0].t > son + '-31') return false; if (s.grup !== 'cng') return true; const f = cngFarki(s, son); fark.set(s.id, f); return !!f; });
     const kapandi = (s) => s.grup === 'kapali' || !!(s.bit && s.bit.slice(0, 7) < son);
     const ACIK = tum.filter((s) => !kapandi(s)), KAPALI = tum.filter(kapandi), acikId = ACIK.map((s) => s.id);
     const olan = (l) => l.filter((id) => tum.some((s) => s.id === id));
-    // Fiyatlar sayfasında Konut hep seçilidir (v44, kullanıcı istedi); "Hızlı bilgi" penceresi yalnız tıklanan kademeyle açılır
-    const sabit = kalici && acikId.includes('konut') ? 'konut' : '';
-    const gecerli = (l) => { const x = olan(l), y = x.length ? x : olan(ANA3); return sabit && !y.includes(sabit) ? [sabit].concat(y) : y; };
+    // v67 (kullanıcı istedi): Konut artık sabit değil, o da tıklanınca seçilir / kalkar; hiçbiri kalmazsa Konut. "Hızlı bilgi" penceresi yalnız tıklanan kademeyle açılır
+    const gecerli = (l) => { const x = olan(l); return x.length ? x : olan(['konut']).length ? ['konut'] : olan(ANA3); };
     // kapanan kullanım amacı, seçilen dönemde fiyatı varsa seçilebilir; yoksa soluk durur ve tabloya girmez (seçimi unutulmaz)
     const donemde = (s) => !kapandi(s) || s.bit.slice(0, 7) >= donemIlk(son);
     let sec = gecerli(idler), tablolar = [], p = null;
@@ -735,13 +734,21 @@
     const gosterilen = () => { const l = tum.filter((s) => sec.includes(s.id)), x = l.filter(donemde); return x.length ? x : l; };
     const baslik = () => { const l = gosterilen(); const a = u.amacListe(l.map((s) => s.ad)); return hepsiMi() && l.length > 3 ? `Bütün kullanım amaçları${l.length > acikId.length ? ` ve ${l.length - acikId.length} kapanan` : ''}` : a.length <= 4 ? a.join(', ') : `${a.length} kullanım amacı`; };
     const ipucu = (s) => { const f = fark.get(s.id); if (!donemde(s)) return `Bu dönemde yok: ${ayYil(s.bit)} sonunda kapandı. Görmek için daha uzun bir dönem seçin`; return (f ? (f.ilk ? `CNG fiyatı ${ayYil(f.ilk)} – ${ayYil(f.son)} arasında boru hattından farklı${f.simdi ? '' : ', bugün aynı'} · ` : '') : kapandi(s) ? `Kapandı: son ay ${ayYil(s.bit)} · ` : '') + 'tıklayınca eklenir / çıkar, çift tıklayınca yalnız bu gösterilir'; };
-    const kumeler = (l) => amacCipleri(l, sec, { sabit, pasif: (s) => !donemde(s), ipucu });
-    /** Küçük bilgi kutusu: kapanan kullanım amaçları, yürürlükte oldukları aylar ve son fiyatları (v44, kullanıcı istedi) */
-    const kapananHtml = () => (!kalici || !KAPALI.length ? '' : `<div class="tg-kapanan"><b>Kapanan kullanım amaçları</b><ul>${KAPALI.map((s) => { const l = T.olaylar(s, alan), x = l[l.length - 1]; return `<li><b>${u.esc(kisaAd(s))}</b><span>${l.length ? `${ayYil(l[0].t)} – ${ayYil(s.bit)}` : ayYil(s.bit)}</span>${x ? `<i>son ${alan === 'o1' ? 'ÖTV' : 'fiyat'} ${u.fmt(BR.al(x.v), BR.bas(4))}</i>` : ''}</li>`; }).join('')}</ul></div>`);
+    // v67: kullanım amaçları alt alta iki sütun; kapananlar sağda açılır kapanır bölümde, yalnız seçilen dönemde fiyatı olanlar (kullanıcı istedi)
+    const amacDug = (s) => `<button type="button" class="kd-cip fy-amac${sec.includes(s.id) ? ' aktif' : ''}" data-tgkad="${u.esc(s.id)}" aria-pressed="${sec.includes(s.id)}" title="${u.esc(ipucu(s))}">${u.esc(kisaAd(s))}</button>`;
+    let kapAc = kalici && !!D().kapAc;
+    const kapBolum = () => {
+      const l = KAPALI.filter(donemde);
+      if (!l.length) return '';
+      const n = l.filter((s) => sec.includes(s.id)).length;
+      return `<details class="fy-kapbol"${kapAc ? ' open' : ''}><summary><span class="fy-et">Kapanan kullanım amaçları</span><b class="fy-say">${l.length}</b>${n ? `<small>${n} seçili</small>` : ''}</summary><ul>${l.map((s) => {
+        const o = T.olaylar(s, alan), x = o[o.length - 1];
+        return `<li>${amacDug(s)}<span>${o.length ? `${ayYil(o[0].t)} – ${ayYil(s.bit)}` : ayYil(s.bit)}${x ? ` · son ${alan === 'o1' ? 'ÖTV' : 'fiyat'} ${u.fmt(BR.al(x.v), BR.bas(4))}` : ''}</span></li>`;
+      }).join('')}</ul></details>`;
+    };
     const ciz = (odak) => {
-      const gl = gosterilen(), g = gorunumSec(D()[gAnahtar]), S = fiyatSerileri(gl.map((s) => s.id), alan, son).map(birimle), tel = GT.app.telefon;
-      const kademe = grupHtml('Kullanım amacı', isaretCip('tghep', '', '<span>Hepsi</span>', hepsiMi(), { sinif: 'hepsi', ipucu: hepsiMi() ? 'Tıklayınca yalnız Konut kalır' : 'Tıklayınca yürürlükteki bütün kullanım amaçları seçilir' }) + kumeler(ACIK)
-        + (KAPALI.length ? `<span class="tg-son"><span class="tg-ara" aria-hidden="true"></span><em>Kapanan</em>${kumeler(KAPALI)}</span>` : ''), '', 've kademesi') + kapananHtml();
+      const gl = gosterilen(), g = gorunumSec(D()[gAnahtar] || ilkG), S = fiyatSerileri(gl.map((s) => s.id), alan, son).map(birimle), tel = GT.app.telefon;
+      const kademe = `<div class="fy-amacbol"><div class="fy-amaclar" role="group" aria-label="Kullanım amacı"><span class="fy-et">Kullanım amacı</span>${isaretCip('tghep', '', '<span>Hepsi</span>', hepsiMi(), { sinif: 'hepsi', ipucu: hepsiMi() ? 'Tıklayınca yalnız Konut kalır' : 'Tıklayınca yürürlükteki bütün kullanım amaçları seçilir' })}<div class="fy-liste" style="--satir:${Math.ceil(ACIK.length / 2)}">${ACIK.map(amacDug).join('')}</div></div>${kapBolum()}</div>`;
       const ac = ic.querySelector('details.tg-kadsec'), acikti = ac && ac.open;
       const c = { ay: ay > son ? son : ay, son, ilk: donemIlk(son), bas: BR.bas(4), ad: 'Kullanım amacı', deger: ALAN[alan].ne, anahtar: 'fiyat' };
       const gor = S.filter((s) => pencereAylari(s, c).length), dn = S.length ? donemYazi(S, c) : '';
@@ -750,7 +757,7 @@
       ic.dataset.g = g;
       basYaz(ic, p);
       ic.querySelector('.pn-secenek').innerHTML = (tel ? `<details class="tg-kadsec"${acikti ? ' open' : ''}><summary><span class="et">Kullanım amacı</span><b>${u.esc(baslik())}</b></summary>${kademe}</details>` : kademe)
-        + `<div class="tg-iki">${grupHtml('Fiyat', ['f1', 'top', 'o1'].map((k) => cip('tgalan', k, ALAN[k].y, k === alan)).join(''))}${donemHtml()}</div>`;
+        + grupHtml('Fiyat', ['f1', 'top', 'o1'].map((k) => cip('tgalan', k, ALAN[k].y, k === alan)).join(''), 'fy-rahat') + donemHtml().replace('class="pn-grup ', 'class="pn-grup fy-rahat ');
       ic.querySelector('.tg-arac').innerHTML = gorHtml(g);
       const not = ic.querySelector('.trend-not');
       if (degisti) degisti({ baslik: baslik(), alan });
@@ -773,6 +780,7 @@
       else if (v.tgg !== undefined) { sakla({ [gAnahtar]: v.tgg }); ciz(`[data-tgg="${v.tgg}"]`); }
       else { const x = ortakTik(b); if (x) ciz(x); }
     });
+    ic.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('details.fy-kapbol')) { kapAc = e.target.open; if (kalici) sakla({ kapAc }); } }, true);
     ic.addEventListener('dblclick', (e) => { const b = e.target.closest('[data-tgkad]'); if (b) secYaz([b.dataset.tgkad], `[data-tgkad="${CSS.escape(b.dataset.tgkad)}"]`); });
     ic.addEventListener('change', (e) => { if (e.target.matches('[data-tggizle]')) { sakla({ gizle: !e.target.checked }); ciz('[data-tggizle]'); } });
     ciz();
@@ -783,13 +791,14 @@
   //  Fiyatlar › "Botaş fiyat geçmişi" sekmesi ve ana sayfadaki "Hızlı bilgi" fiyat penceresi
   // ---------------------------------------------------------------------
   const yokKutu = () => u.el('<div class="uyari-kutu">Fiyat geçmişi bu cihaza henüz gelmedi. Bilgisayardaki programı bir kez açın; GitHub senkronu açıksa veriler buraya kendiliğinden iner.</div>');
-  const sayfaKademeleri = () => { const d = D(); return Array.isArray(d.kadl) && d.kadl.length ? d.kadl : d.kad ? [d.kad] : ANA3; };
+  const sayfaKademeleri = () => { const d = D(); return Array.isArray(d.kadl) && d.kadl.length ? d.kadl : d.kad ? [d.kad] : ['konut']; };
   /** Sayfayı yazar; ekranın tamamını paylaşan modeli veren işlevi döndürür (veri yoksa null) */
   T.fiyatSayfasi = function (kap, ay) {
     if (!T.var()) { kap.appendChild(yokKutu()); return null; }
+    if (!D().v67) sakla({ kadl: ['konut'], g: 'yil', v67: 1 });
     const d = D(), kart = u.el('<div class="kart tg-kart"></div>');
     kap.appendChild(kart);
-    const e = fiyatEkrani({ ay, son: T.sonAy(), idler: sayfaKademeleri(), alan: ALAN[d.alan] ? d.alan : 'f1', gAnahtar: 'g', kalici: true });
+    const e = fiyatEkrani({ ay, son: T.sonAy(), idler: sayfaKademeleri(), alan: ALAN[d.alan] ? d.alan : 'f1', gAnahtar: 'g', ilkG: 'yil', kalici: true });
     kart.appendChild(e.ic);
     return e.paylas;
   };
@@ -806,7 +815,7 @@
       .then((v) => {
         if (!v) return;
         const x = v === 'gecmis' ? e.durum() : null;
-        GT.app.git('fiyatlar', { sekme: v === 'git' ? 'botas' : 'gecmis', kwh: false }, x ? () => sakla({ kadl: x.sec, alan: x.alan, g: gorunumSec(D().pg) }) : null);
+        GT.app.git('fiyatlar', { sekme: v === 'git' ? 'botas' : 'gecmis', kwh: false }, x ? () => sakla({ kadl: x.sec, alan: x.alan, g: gorunumSec(D().pg), v67: 1 }) : null);
       });
   };
 
