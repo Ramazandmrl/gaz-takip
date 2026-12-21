@@ -31,11 +31,20 @@
   //    Değişiklikler önce taslağa yazılır, "💾 Kaydet" ile o aya kaydedilir. v63: "Yeni ay aç" yeni ayı açar ve önceki ayın fiyatlarını aynen taslağa getirir
   //    (ayrı "Önceki ayı referans al" düğmesi kaldırıldı); cari ayda hiç kayıt yoksa sayfa kilidi açılınca da getirilir.
   //    Taslak ay başına ayrıdır ve bellekte durur; program kilitlenirken / Çıkış'ta js/kilit.js sorar (GT.fiyatTaslak).
+  //  - v64 (kullanıcı istedi): satır sil (taslakta { sil: true }; Kaydet'te kayıt silinir ve d.botasBos[kat] işaretlenir, önceki aydan
+  //    devralınmaz), fiyat sütunu başlığında ⇣ aşağı doldur, uyarılı "Ay fiyatını sil" (ayın bütün alanları boşalır). Boş ay ancak
+  //    "<önceki ay> fiyatlarını getir" ya da "Yeni ay aç" ile yeniden dolar. Yeni ay aç sıradaki ayı açar, TÜFE sormaz (js/app.js).
   const TASLAK = {}; // ay → { kullanım amacı: { f1, o1, f2, o2 } } (f2 / o2 null: 1. fiyat geçerli)
   const ALAN = ['f1', 'o1', 'f2', 'o2'];
   const bosMu = (v) => v === null || v === undefined;
   const esit = (a, b) => (bosMu(a) ? bosMu(b) : typeof b === 'number' && Math.abs(a - b) < 1e-12);
   const kayitli = (ay, kat) => { const d = GT.S.donem[ay]; return d && d.botasFiyat ? d.botasFiyat[kat] || null : null; };
+  const bosIsaretli = (ay, kat) => { const d = GT.S.donem[ay]; return !!(d && d.botasBos && d.botasBos[kat]); };
+  /** v64: ayın Botaş fiyatları silinmiş mi (boş işaretli ve hiç kaydı yok) */
+  function bosAy(ay) {
+    const d = GT.S.donem[ay];
+    return !!(d && d.botasBos && Object.keys(d.botasBos).length) && !GT.S.ana.kategoriler.some((k) => kayitli(ay, k.ad));
+  }
   /** Ayda geçerli fiyatın kaydı olduğu gibi (devralınıyorsa kaynak aydaki kayıt) → { f1, o1, f2, o2 } | null */
   function ham(ay, kat) {
     const f = GT.h.botasFiyat(ay, kat);
@@ -47,6 +56,7 @@
   function gorunen(ay, kat) {
     const t = TASLAK[ay] && TASLAK[ay][kat];
     if (!t) return GT.h.botasFiyat(ay, kat);
+    if (t.sil) return { f1: 0, o1: 0, f2: 0, o2: 0, yok: true, sil: true, taslak: true }; // v64: silinecek satır boş görünür
     const n = (v) => (typeof v === 'number' ? v : 0);
     return { f1: n(t.f1), o1: n(t.o1), f2: bosMu(t.f2) ? n(t.f1) : n(t.f2), o2: bosMu(t.o2) ? n(t.o1) : n(t.o2), taslak: true };
   }
@@ -54,16 +64,22 @@
   function bekleyen(ay) {
     const t = TASLAK[ay];
     if (!t) return [];
-    return Object.keys(t).filter((k) => { const r = kayitli(ay, k); return !r || ALAN.some((a) => !esit(t[k][a], r[a])); });
+    return Object.keys(t).filter((k) => {
+      const r = kayitli(ay, k);
+      if (t[k].sil) return !!r || !bosIsaretli(ay, k); // v64: silinecek satır (kaydı ya da devralınan fiyatı varsa)
+      return !r || ALAN.some((a) => !esit(t[k][a], r[a]));
+    });
   }
   const VAZ = {}; // v63: bu oturumda taslağı geri alınan / girişleri silinen aylar: önceki ayın fiyatları kendiliğinden yeniden getirilmez
-  /** v63: önceki ayın fiyatlarını aynen bu ayın taslağına getirir (bu ay kaydı ve taslağı olmayan kullanım amaçları; ayda hiç kayıt yoksa) */
-  function refDoldur(ay) {
+  /** v63: önceki ayın fiyatlarını aynen bu ayın taslağına getirir (bu ay kaydı ve taslağı olmayan kullanım amaçları; ayda hiç kayıt yoksa).
+      v64: fiyatı silinen ay kendiliğinden dolmaz; "fiyatlarını getir" ve "Yeni ay aç" zorla = true ile doldurur */
+  function refDoldur(ay, zorla) {
     const kats = GT.S.ana.kategoriler.map((x) => x.ad);
     if (kats.some((k) => kayitli(ay, k))) return 0;
+    if (!zorla && bosAy(ay)) return 0;
     const o = u.ayKaydir(ay, -1), t = (TASLAK[ay] = TASLAK[ay] || {});
     let n = 0;
-    for (const k of kats) if (!t[k]) { const r = ham(o, k); if (r) { t[k] = r; n++; } }
+    for (const k of kats) if (!t[k] || (zorla && t[k].sil)) { const r = ham(o, k); if (r) { t[k] = r; n++; } }
     if (!Object.keys(t).length) delete TASLAK[ay];
     return n;
   }
@@ -72,10 +88,18 @@
     if (!l.length) { delete TASLAK[ay]; return true; }
     if (!GT.app.kilitKontrol(ay)) return false;
     const dd = GT.store.donem(ay, true);
-    for (const k of l) dd.botasFiyat[k] = Object.assign({}, TASLAK[ay][k]);
+    let sil = 0;
+    for (const k of l) {
+      const x = TASLAK[ay][k];
+      // v64: silinen satırın kaydı kalkar ve boş işaretlenir (önceki aydan devralınmaz); fiyat yazılınca işaret kalkar
+      if (x.sil) { delete dd.botasFiyat[k]; (dd.botasBos = dd.botasBos || {})[k] = true; sil++; }
+      else { dd.botasFiyat[k] = Object.assign({}, x); if (dd.botasBos) delete dd.botasBos[k]; }
+    }
+    if (dd.botasBos && !Object.keys(dd.botasBos).length) delete dd.botasBos;
     delete TASLAK[ay];
     GT.store.donemDegisti(ay);
-    u.toast(`${u.ayAd(ay)} Botaş birim fiyatları kaydedildi (${l.length} kullanım amacı)`, 'ok');
+    const yazilan = l.length - sil;
+    u.toast(`${u.ayAd(ay)} Botaş birim fiyatları kaydedildi (${[yazilan ? `${yazilan} kullanım amacı` : '', sil ? `${sil} satır silindi` : ''].filter(Boolean).join(', ')})`, 'ok');
     return true;
   }
   /** js/kilit.js'teki kaydedilmemiş iş biçimi: { ad, kaydet(), geriAl() } */
@@ -86,6 +110,7 @@
   });
   GT.fiyatTaslak = {
     bekleyen,
+    bosAy, // v64: js/app.js yeniAy ve js/kontrol.js: son ayın fiyatları silindiyse yeni ay açılmaz
     liste: () => Object.keys(TASLAK).filter((ay) => bekleyen(ay).length).map(oge),
     /** Program kilitlenince (js/kilit.js altKilitler): sayfa kilidi kapanır, kalan taslak atılır */
     kilitle() { for (const ay of Object.keys(TASLAK)) delete TASLAK[ay]; for (const ay of Object.keys(VAZ)) delete VAZ[ay]; const d = GT.app.durum.fiyatlar; if (d) d.kilit = false; },
@@ -139,33 +164,40 @@
   // ---------- Botaş birim fiyatları ----------
   // v63 (kullanıcı istedi): tablonun üstünde tek sıra: ‹ ay › · Yeni ay aç · (kaydedilmemiş değişiklik + 💾 Kaydet) · birim · Kopyala.
   // Ay adının altında açıklama, "Önceki ayı referans al" düğmesi ve "Botaş fiyat geçmişi" bağlantısı yok (geçmiş kendi sekmesinde).
-  // Yeni ay aç yeni ayı açar ve önceki ayın fiyatlarını taslağa getirir. Önceki aydan farklı fiyatı olan satır kırmızıdır.
+  // Önceki aydan farklı fiyatı olan satır kırmızıdır.
+  // v64 (kullanıcı istedi): sayfa ve ay açıkken her satırın sonunda 🗑 (o satırın fiyatını siler), fiyat sütunu başlığında ⇣ (seçili
+  // satırın değerini alttaki satırlara yazar), sağda uyarılı "Ay fiyatını sil" ve ay boşken "<önceki ay> fiyatlarını getir".
+  // Yeni ay aç yalnız sıradaki ayı açar ve önceki ayın fiyatlarını getirir; son ayın fiyatları silindiyse önce o ayı doldurur.
   function botasFiyat(kap, ay, dr, bs) {
     const app = GT.app, h = GT.h, a = GT.S.ana;
     const onceki = u.ayKaydir(ay, -1);
-    const acik = sayfaAcik(dr), ayKapali = app.kilitli(ay);
+    const acik = sayfaAcik(dr), ayKapali = app.kilitli(ay), duzen = acik && !ayKapali;
     const aylar = GT.store.aylar(), i = aylar.indexOf(ay), son = app.sonAy();
     const geri = i > 0 ? aylar[i - 1] : null, ileri = i >= 0 && i < aylar.length - 1 ? aylar[i + 1] : null;
     const kats = a.kategoriler.map((k) => k.ad);
-    // cari ay açıkken girilmemiş fiyatlar önceki aydan taslağa gelir (Vazgeç ya da sil denince bu oturumda yeniden gelmez)
-    if (acik && !ayKapali && ay === son && !VAZ[ay]) refDoldur(ay);
+    // cari ay açıkken girilmemiş fiyatlar önceki aydan taslağa gelir (Vazgeç ya da sil denince bu oturumda yeniden gelmez; fiyatı silinen ay hiç gelmez)
+    if (duzen && ay === son && !VAZ[ay]) refDoldur(ay);
+    const yeniIpucu = !son ? 'Yeni ay açar' : bosAy(son) ? `${u.ayAd(son)} Botaş fiyatları boş: önce ${u.ayAd(u.ayKaydir(son, -1))} fiyatları bu aya getirilir`
+      : `Sıradaki ay ${u.ayAd(u.ayKaydir(son, 1))} açılır; ${u.ayAd(son)} Botaş fiyatları yeni aya gelir, kontrol edip 💾 Kaydet'e basarsınız`;
     const ust = u.el(`<div class="fy-ay">
       <div class="fy-ay-gez">
         <button type="button" class="fy-ok" data-is="geri" ${geri ? `aria-label="Önceki ay: ${u.ayAd(geri)}" title="${u.ayAd(geri)}"` : 'disabled aria-label="Önceki ay yok"'}>‹</button>
         <b class="fy-ay-ad">${u.ayAd(ay)}</b>
         <button type="button" class="fy-ok" data-is="ileri" ${ileri ? `aria-label="Sonraki ay: ${u.ayAd(ileri)}" title="${u.ayAd(ileri)}"` : 'disabled aria-label="Son açılan ay"'}>›</button>
       </div>${app.salt ? '' : `
-      <button type="button" class="btn ana fy-yeni" data-is="yeni" title="${u.ayAd(u.ayKaydir(son, 1))} ayını açar; ${u.ayAd(son)} fiyatları yeni aya gelir, kontrol edip 💾 Kaydet'e basarsınız">${GT.ikon('takvim')} Yeni ay aç</button>`}
+      <button type="button" class="btn ana fy-yeni" data-is="yeni" title="${u.esc(yeniIpucu)}">${GT.ikon('takvim')} Yeni ay aç</button>`}
       <div class="fy-bekle" role="status" aria-live="polite"></div>
-      <div class="fy-sag">${acik && !ayKapali ? `<button type="button" class="ikon-btn fy-sil" data-is="sil" title="${u.ayAd(ay)} için girilen fiyatları siler; önceki ayın fiyatları devralınır" aria-label="Bu ayın girişlerini sil">🗑</button>` : ''}</div>
+      <div class="fy-sag">${duzen ? `<button type="button" class="btn kucuk fy-getir" data-is="getir" hidden title="${u.ayAd(onceki)} Botaş fiyatları aynen bu aya gelir; kontrol edip 💾 Kaydet'e basarsınız">${GT.ikon('kopya')} ${u.ayAd(onceki)} fiyatlarını getir</button>
+        <button type="button" class="btn kucuk fy-sil" data-is="sil" hidden title="${u.ayAd(ay)} Botaş birim fiyatlarının tamamını siler (önce uyarır)">🗑 Ay fiyatını sil</button>` : ''}</div>
     </div>`);
-    const bekle = ust.querySelector('.fy-bekle'), sil = ust.querySelector('.fy-sil');
+    const bekle = ust.querySelector('.fy-bekle'), sil = ust.querySelector('.fy-sil'), getir = ust.querySelector('.fy-getir');
     if (bs) ust.querySelector('.fy-sag').appendChild(bs);
     function durumCiz() {
       const n = bekleyen(ay).length;
       bekle.classList.toggle('var', !!n);
       bekle.innerHTML = n ? `<span class="fy-b-yazi"><b>${n} kullanım amacı kaydedilmedi</b> · kontrol edip kaydedin</span><button type="button" class="btn kucuk" data-is="vazgec">Vazgeç</button><button type="button" class="btn ana kucuk" data-is="kaydet">💾 Kaydet</button>` : '';
-      if (sil) sil.hidden = !!n || !kats.some((k) => kayitli(ay, k));
+      if (sil) sil.hidden = !!n || kats.every((k) => gorunen(ay, k).yok);
+      if (getir) getir.hidden = !!n || !bosAy(ay) || !kats.some((k) => ham(onceki, k));
     }
     durumCiz();
     async function ayaGit(hedef) {
@@ -175,76 +207,143 @@
     const isler = {
       geri: () => geri && ayaGit(geri),
       ileri: () => ileri && ayaGit(ileri),
+      // v64: yalnız sıradaki ay açılır (ay seçilmez, TÜFE sorulmaz: js/app.js yeniAy); son ayın fiyatları silindiyse önce o ay doldurulur
       yeni: async () => {
         if (!izin(dr)) return;
         if (bekleyen(ay).length && !(await taslakSor([oge(ay)], 'Kaydet ve devam et'))) return;
-        const once = app.sonAy();
-        await app.yeniAy();
-        const yeni = app.sonAy();
-        if (yeni === once) return; // vazgeçildi
-        delete VAZ[yeni];
-        refDoldur(yeni);
-        if (app.sayfa === 'fiyatlar') app.ciz();
-        const n = bekleyen(yeni).length;
-        if (n) u.toast(`${u.ayAd(once)} Botaş fiyatları ${u.ayAd(yeni)} için getirildi. Değişeni düzeltip 💾 Kaydet'e basın.`, 'ok');
+        const s0 = app.sonAy();
+        if (s0 && bosAy(s0)) {
+          if (!app.kilitKontrol(s0)) return;
+          const n = refDoldur(s0, true); delete VAZ[s0];
+          if (ay !== s0) app.ayDegistir(s0); else app.ciz();
+          u.toast(`${u.ayAd(s0)} Botaş fiyatları boştu; ${u.ayAd(u.ayKaydir(s0, -1))} fiyatları getirildi${n ? ` (${n} kullanım amacı)` : ''}. Değişeni düzeltip 💾 Kaydet'e basın; sıradaki ay ondan sonra açılır.`, 'ok');
+          return;
+        }
+        await app.yeniAy({ hazirla: (yeni) => { delete VAZ[yeni]; return refDoldur(yeni, true) ? `${u.ayAd(u.ayKaydir(yeni, -1))} Botaş fiyatları getirildi; değişeni düzeltip 💾 Kaydet'e basın` : ''; } });
       },
       kaydet: () => { if (izin(dr) && taslakKaydet(ay)) app.ciz(); },
       vazgec: async () => {
         if (!(await u.onay(`${u.ayAd(ay)} Botaş fiyatlarındaki ${bekleyen(ay).length} değişiklik kaydedilmeden geri alınsın mı?`, { evet: 'Geri al', tehlike: true }))) return;
         delete TASLAK[ay]; VAZ[ay] = true; app.ciz();
       },
+      // v64: fiyatı silinmiş (boş) aya önceki ayın fiyatlarını getirir
+      getir: () => {
+        if (!izin(dr) || !app.kilitKontrol(ay)) return;
+        const n = refDoldur(ay, true); delete VAZ[ay]; app.ciz();
+        u.toast(n ? `${u.ayAd(onceki)} Botaş fiyatları ${u.ayAd(ay)} için getirildi (${n} kullanım amacı). Değişeni düzeltip 💾 Kaydet'e basın.` : `${u.ayAd(onceki)} ayında Botaş fiyatı yok`, n ? 'ok' : 'uyari');
+      },
+      // v64: ayın bütün fiyatlarını uyarıyla siler; alanlar boş kalır (önceki aydan devralınmaz: js/hesap.js botasFiyat)
       sil: async () => {
         if (!izin(dr) || !app.kilitKontrol(ay)) return;
-        if (!(await u.onay(`${u.ayAd(ay)} için girilen Botaş fiyatları kaldırılsın mı? Önceki ayın fiyatları kullanılacak.`, { evet: 'Kaldır', tehlike: true }))) return;
-        const d = GT.store.donem(ay, true); d.botasFiyat = {}; delete TASLAK[ay]; VAZ[ay] = true; GT.store.donemDegisti(ay); app.ciz();
+        const n = kats.filter((k) => !gorunen(ay, k).yok).length;
+        const ok = await u.modal({
+          geri: false, baslik: 'Ay fiyatını sil',
+          icerik: `<div class="fy-sil-uyari"><p><b>${u.ayAd(ay)} Botaş birim fiyatlarının tamamı silinecek</b> (${n} kullanım amacı).</p><ul>
+            <li>Bütün fiyat alanları boşalır; ${u.ayAd(onceki)} fiyatları da gelmez.</li>
+            <li>Fiyat girilene kadar bu ayın Botaş alışları fiyatsız hesaplanır ve Veri Kontrolü kırmızı yanar.</li>
+            <li>Yeniden doldurmak için "${u.ayAd(onceki)} fiyatlarını getir" ya da "Yeni ay aç" düğmesine basın.</li></ul></div>`,
+          butonlar: [{ yazi: 'Vazgeç', deger: false }, { yazi: 'Ay fiyatını sil', tip: 'tehlike', deger: true }],
+        });
+        if (!ok) return;
+        const d = GT.store.donem(ay, true);
+        d.botasFiyat = {}; d.botasBos = {};
+        for (const k of kats) d.botasBos[k] = true;
+        delete TASLAK[ay]; VAZ[ay] = true;
+        GT.store.donemDegisti(ay); app.ciz();
+        u.toast(`${u.ayAd(ay)} Botaş birim fiyatları silindi; alanlar boş`, 'ok');
+      },
+      // v64: sütun başlığındaki ⇣: seçili satırın (yoksa ilk satırın) değeri alttaki satırlara yazılır
+      asagi: (b) => {
+        if (!izin(dr) || !app.kilitKontrol(ay)) return;
+        const k = b.dataset.alan, s = sutunlar.find((x) => x.k === k);
+        const bas = sonOdak && sonOdak.k === k ? sonOdak.r : 0, kaynak = a.kategoriler[bas];
+        const v = hamDeger(kaynak.ad, k), alt = a.kategoriler.slice(bas + 1);
+        if (v === undefined) { u.toast(`${u.amac(kaynak.ad).ad} satırında ${s.b} boş; önce bu hücreye değer yazın`, 'uyari'); return; }
+        if (!alt.length) { u.toast(`${u.amac(kaynak.ad).ad} son satır; altında satır yok`, 'uyari'); return; }
+        for (const r of alt) yazDeger(r.ad, k, v);
+        sonOdak = null; app.ciz();
+        u.toast(`${s.b}: ${u.amac(kaynak.ad).ad} satırındaki ${u.fmt(GT.birim.al(v), 6)} alttaki ${alt.length} satıra yazıldı. Kontrol edip 💾 Kaydet'e basın.`, 'ok');
       },
     };
-    kap.addEventListener('click', (e) => { const b = e.target.closest('[data-is]'); if (b && !b.disabled && isler[b.dataset.is]) isler[b.dataset.is](); });
+    kap.addEventListener('click', (e) => { const b = e.target.closest('[data-is]'); if (b && !b.disabled && isler[b.dataset.is]) isler[b.dataset.is](b); });
     const g = u.el('<div class="fy-grid"></div>');
     kap.appendChild(g);
     // v33 (kullanıcı istedi): bu fiyatın Botaş faturasındaki satır adı (v43'te başlığı "Fatura satırı")
     const kat2 = (kat) => Array.from(new Set((a.botasSatirlari || []).filter((t) => t.kat === kat).map((t) => t.satir))).join(' · ');
     const degisti = (kat) => bekleyen(ay).includes(kat);
+    const silinecek = (kat) => !!(TASLAK[ay] && TASLAK[ay][kat] && TASLAK[ay][kat].sil);
     /** yalnız kayıtlı değerden farklı olan hücre işaretlenir (ayda hiç kayıt yoksa taslaktaki bütün fiyatlar yenidir) */
     const hucreDegisti = (kat, k) => { const t = TASLAK[ay] && TASLAK[ay][kat], r = kayitli(ay, kat); return !!t && (!r || !esit(t[k], r[k])); };
     /** v63: fiyatı (taslak dahil) önceki aydakinden farklı mı. Önceki ayda fiyat yoksa karşılaştırılmaz */
     const farkli = (kat) => { const o = h.botasFiyat(onceki, kat), f = gorunen(ay, kat); return !o.yok && !f.yok && ALAN.some((x) => Math.abs(f[x] - o[x]) > 1e-9); };
     const fiyatSut = (b, k) => ({ b, k, tip: 'num', d: 6, sinif: (r) => (kayitli(ay, r.ad) || (TASLAK[ay] && TASLAK[ay][r.ad]) ? '' : 'oto'), yazAyni: (r) => !kayitli(ay, r.ad), isaret: (r) => hucreDegisti(r.ad, k),
       ipucu: (r) => { if (!farkli(r.ad)) return ''; const o = h.botasFiyat(onceki, r.ad)[k]; return `${u.ayAd(onceki)}: ${u.fmt(GT.birim.al(o), 6)}`; } });
-    const farkliYenile = () => g.querySelectorAll('table.grid tbody tr').forEach((tr, j) => { const r = a.kategoriler[j]; if (r) tr.classList.toggle('fy-farkli', farkli(r.ad)); });
+    const satirSinifi = (r) => (silinecek(r.ad) ? 'fy-silinecek' : farkli(r.ad) ? 'fy-farkli' : '');
+    const farkliYenile = () => g.querySelectorAll('table.grid tbody tr').forEach((tr, j) => {
+      const r = a.kategoriler[j];
+      if (r) { tr.classList.toggle('fy-silinecek', silinecek(r.ad)); tr.classList.toggle('fy-farkli', !silinecek(r.ad) && farkli(r.ad)); }
+    });
+    /** v64: taslağa tek değer yazar (tabloya yazınca ve ⇣ ile); silinecek satıra yazılınca silme kalkar */
+    function yazDeger(kat, k, v) {
+      const t = (TASLAK[ay] = TASLAK[ay] || {});
+      if (!t[kat] || t[kat].sil) t[kat] = (!t[kat] && ham(ay, kat)) || { f1: 0, o1: 0, f2: null, o2: null };
+      const x = t[kat], ikinci = { f1: 'f2', o1: 'o2' }[k];
+      // 2. fiyat 1. fiyata eşitse (ay içinde fiyat değişmediyse) 1. fiyatla birlikte değişir
+      if (ikinci && typeof x[ikinci] === 'number' && esit(x[ikinci], x[k])) x[ikinci] = v === null ? 0 : v;
+      x[k] = v === null ? (k === 'f2' || k === 'o2' ? null : 0) : v;
+    }
+    /** v64: satırın taslaktaki ya da kayıtlı / devralınan değeri (boş 2. fiyat ve silinecek satır: undefined) */
+    const hamDeger = (kat, k) => { const t = TASLAK[ay] && TASLAK[ay][kat]; if (t && t.sil) return undefined; const x = t || ham(ay, kat); return x && typeof x[k] === 'number' ? x[k] : undefined; };
+    let sonOdak = null; // v64: ⇣ için son tıklanan fiyat hücresi { r, k }
+    /** v64: satırın fiyatını siler (taslak; 💾 Kaydet ile kaydedilir, Vazgeç geri alır) */
+    function satirSil(r) {
+      if (!izin(dr) || !app.kilitKontrol(ay)) return;
+      if (gorunen(ay, r.ad).yok) { u.toast(`${u.amac(r.ad).ad} satırında silinecek fiyat yok`, 'uyari'); return; }
+      (TASLAK[ay] = TASLAK[ay] || {})[r.ad] = { sil: true };
+      app.ciz();
+      u.toast(`${u.amac(r.ad).ad} fiyatı silinecek: 💾 Kaydet'e basınca kaydedilir, Vazgeç geri alır.`, 'ok');
+    }
+    const sutunlar = [
+      { b: 'Kullanım amacı', k: 'ad', tip: 'roText', w: 200, fmt: (v) => u.amac(v).ad },
+      { b: 'Fatura satırı', k: 'kat2', tip: 'roText', w: 220, aciklama: 'Botaş faturasındaki satır adı (Botaş Alışları › Fatura satırı)' },
+      { b: 'Tip', k: 'tip', tip: 'roText' },
+      // v31: devralınan (italik) fiyata aynı değer yazılırsa da bu aya kaydedilir
+      fiyatSut('Botaş fiyatı', 'f1'), fiyatSut('ÖTV', 'o1'), fiyatSut('2. fiyat', 'f2'), fiyatSut('2. ÖTV', 'o2'),
+      { b: 'Fiyat + ÖTV', k: 'top', tip: 'ro', d: 6 },
+      { b: 'Kaynak', k: 'kaynak', tip: 'roText', isaret: (r) => degisti(r.ad) },
+    ];
+    if (duzen) sutunlar.push({ b: '', k: 'sil', tip: 'btn', w: 34, yazi: '🗑', aciklama: 'Bu satırın fiyatını sil (💾 Kaydet ile kaydedilir, Vazgeç geri alır)', tik: (r) => satirSil(r) });
     GT.grid.ciz(g, kwhTablo({
       satirlar: a.kategoriler,
-      kilitli: !acik || ayKapali,
+      kilitli: !duzen,
       arac: ust,
-      satirSinif: (r) => (farkli(r.ad) ? 'fy-farkli' : ''),
-      sutunlar: [
-        { b: 'Kullanım amacı', k: 'ad', tip: 'roText', w: 200, fmt: (v) => u.amac(v).ad },
-        { b: 'Fatura satırı', k: 'kat2', tip: 'roText', w: 220, aciklama: 'Botaş faturasındaki satır adı (Botaş Alışları › Fatura satırı)' },
-        { b: 'Tip', k: 'tip', tip: 'roText' },
-        // v31: devralınan (italik) fiyata aynı değer yazılırsa da bu aya kaydedilir
-        fiyatSut('Botaş fiyatı', 'f1'), fiyatSut('ÖTV', 'o1'), fiyatSut('2. fiyat', 'f2'), fiyatSut('2. ÖTV', 'o2'),
-        { b: 'Fiyat + ÖTV', k: 'top', tip: 'ro', d: 6 },
-        { b: 'Kaynak', k: 'kaynak', tip: 'roText', isaret: (r) => degisti(r.ad) },
-      ],
+      satirSinif: satirSinifi,
+      sutunlar,
       al(r, s) {
         if (s.k === 'ad' || s.k === 'tip') return r[s.k];
         if (s.k === 'kat2') return kat2(r.ad);
         const f = gorunen(ay, r.ad);
         if (ALAN.includes(s.k)) return f.yok ? null : f[s.k];
         if (s.k === 'top') return f.yok ? null : f.f1 + f.o1;
-        if (s.k === 'kaynak') return degisti(r.ad) ? 'Kaydedilmedi' : kayitli(ay, r.ad) ? 'Bu ay' : f.yok ? 'Girilmedi' : u.ayAd(f.kaynak) + "'dan";
+        if (s.k === 'kaynak') return degisti(r.ad) ? (silinecek(r.ad) ? 'Silinecek' : 'Kaydedilmedi') : kayitli(ay, r.ad) ? 'Bu ay' : f.yok ? (f.bos ? 'Boş (silindi)' : 'Girilmedi') : u.ayAd(f.kaynak) + "'dan";
         return null;
       },
-      yaz(r, s, v) {
-        const t = (TASLAK[ay] = TASLAK[ay] || {});
-        if (!t[r.ad]) t[r.ad] = ham(ay, r.ad) || { f1: 0, o1: 0, f2: null, o2: null };
-        const x = t[r.ad], ikinci = { f1: 'f2', o1: 'o2' }[s.k];
-        // 2. fiyat 1. fiyata eşitse (ay içinde fiyat değişmediyse) 1. fiyatla birlikte değişir
-        if (ikinci && typeof x[ikinci] === 'number' && esit(x[ikinci], x[s.k])) x[ikinci] = v === null ? 0 : v;
-        x[s.k] = v === null ? (s.k === 'f2' || s.k === 'o2' ? null : 0) : v;
-      },
+      yaz(r, s, v) { yazDeger(r.ad, s.k, v); },
       degisti: () => { durumCiz(); farkliYenile(); },
     }, dr.kwh));
+    // v64: fiyat sütunu başlığında ⇣ (aşağı doldur); kaynak satır son tıklanan hücreden
+    if (duzen && !dr.kwh) {
+      const ths = g.querySelectorAll('table.grid thead th');
+      sutunlar.forEach((s, ci) => {
+        if (!ALAN.includes(s.k) || !ths[ci]) return;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'fy-asagi'; b.dataset.is = 'asagi'; b.dataset.alan = s.k; b.textContent = '⇣';
+        b.title = `${s.b}: seçili satırın değerini (seçili yoksa ilk satırınkini) alttaki bütün satırlara yazar`;
+        b.setAttribute('aria-label', `${s.b} sütununu aşağı doldur`);
+        ths[ci].appendChild(b);
+      });
+      g.addEventListener('focusin', (e) => { const inp = e.target.closest && e.target.closest('.gi'); const s = inp && sutunlar[+inp.dataset.c]; if (s && ALAN.includes(s.k)) sonOdak = { r: +inp.dataset.r, k: s.k }; });
+    }
     const satir = (r) => { const f = h.botasFiyat(ay, r.ad), o = h.botasFiyat(onceki, r.ad), n = (v, x) => GT.tarife.ic.paySayi(GT.birim.al(v), 6, x); return f.yok ? null : { tip: '', h: [{ y: u.amac(r.ad).ad, kalin: true }, n(f.f1, Object.assign({ kalin: true }, GT.paylas.degisim(f.f1, o.yok ? null : o.f1, 2))), n(f.o1), n(f.f1 + f.o1, { kalin: true }), typeof f.f2 === 'number' && f.f2 ? n(f.f2) : '–'] }; };
     return () => ({ ust: GT.ozet.baslik(), baslik: 'Botaş birim fiyatları', vurgu: u.ayAd(ay), alt: `${GT.birim.ad()} · KDV hariç`, oranAltta: true, dosya: 'botas-birim-fiyat-' + ay, birimler: null,
       bolumler: [{ kolonlar: ['Kullanım amacı', 'Botaş fiyatı', 'ÖTV', 'Fiyat + ÖTV', '2. fiyat'].map((x) => ({ ad: x })), satirlar: a.kategoriler.map(satir).filter(Boolean) }], not: `▲▼ ${u.ayAd(onceki)} fiyatına göre. 2. fiyat: ay içinde fiyat değiştiyse.` });
