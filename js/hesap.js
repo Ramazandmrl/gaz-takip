@@ -14,6 +14,7 @@
   let onbellek = new Map();
   const h = (GT.h = {});
   h.temizle = () => { onbellek = new Map(); };
+  h.bellek = (k, fn) => bellek(k, fn); // v64: js/kontrol.js sonuçları da veri değişince yeniden hesaplanır
   function bellek(anahtar, fn) {
     if (onbellek.has(anahtar)) return onbellek.get(anahtar);
     const v = fn(); onbellek.set(anahtar, v); return v;
@@ -45,7 +46,7 @@
   h.tufeKaynakAy = (ay) => u.ayKaydir(ay, -(ayarlar().tufeGecikme === undefined ? 2 : ayarlar().tufeGecikme));
 
   // ---------------- fiyatlar ----------------
-  /** Botaş birim fiyatı: ay için girilmemişse önceki aydan devralınır */
+  /** Botaş birim fiyatı: ay için girilmemişse önceki aydan devralınır. v64: fiyatı silinip boş bırakılan (d.botasBos) devralınmaz: yok + bos */
   h.botasFiyat = (ay, kat) => bellek('bf|' + ay + '|' + kat, () => {
     let a = ay;
     const ilk = h.ilkAy();
@@ -53,6 +54,7 @@
       const d = S().donem[a];
       const f = d && d.botasFiyat && d.botasFiyat[kat];
       if (f) return { f1: n(f.f1), o1: n(f.o1), f2: f.f2 === null || f.f2 === undefined ? n(f.f1) : n(f.f2), o2: f.o2 === null || f.o2 === undefined ? n(f.o1) : n(f.o2), kaynak: a, devralindi: a !== ay };
+      if (d && d.botasBos && d.botasBos[kat]) return { f1: 0, o1: 0, f2: 0, o2: 0, kaynak: null, devralindi: false, yok: true, bos: true, bosAy: a };
       a = u.ayKaydir(a, -1);
     }
     return { f1: 0, o1: 0, f2: 0, o2: 0, kaynak: null, devralindi: false, yok: true };
