@@ -23,7 +23,8 @@
     l.push({ id: 'tufe', grup: 'tufe', ad: `TÜFE endeksi · ${u.ayAd(ka)}`, alt: 'LNG / CNG hizmet bedelleri bu oranla güncellenir', tamam: h.tufeUygulanan(ay) !== null, sayfa: 'tufe', satir: u.ayAd(ka), tufeAy: ka });
     // fiyatı bilinen (girilmiş ya da önceki aylardan devralınan) bütün kademeler; hiç fiyatı olmayan kullanılmıyordur
     for (const k of S.ana.kategoriler || []) {
-      if (h.botasFiyat(ay, k.ad).yok) continue;
+      const bf = h.botasFiyat(ay, k.ad);
+      if (bf.yok && !bf.bos) continue; // v64: fiyatı silinen (boş) kullanım amacı da girilmeli
       l.push({ id: 'bf|' + k.ad, grup: 'botas', ad: u.amac(k.ad).ad, alt: k.tip || '', tamam: !!(d && d.botasFiyat && d.botasFiyat[k.ad]), sayfa: 'fiyatlar', satir: u.amac(k.ad).ad, filtre: { sekme: 'botas', kwh: false } });
     }
     // başlangıç değeri olmayan aktif lokasyonlar (TÜFE ile hesaplanamaz, elle girilmeli)
