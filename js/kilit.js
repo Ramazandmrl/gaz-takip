@@ -152,6 +152,14 @@
     } catch (e) { console.error(e); don(); u.toast('Çıkış yapılamadı: ' + e.message, 'hata'); }
   };
 
+  // v64 (kullanıcı istedi): program kilidi açıkken pencere kapatılırsa (ya da sayfa yenilenirse) tarayıcı önce sorar. Sorunun yazısını
+  // tarayıcı belirler ("Bu siteden ayrılınsın mı?"), program değiştiremez. Kilitli programda, telefonda ve Çıkış düğmesiyle kapanırken sorulmaz.
+  window.addEventListener('beforeunload', (e) => {
+    if (app.kapaniyor || app.salt || app.anaKilitli()) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
+
   document.addEventListener('DOMContentLoaded', () => {
     u.$('#anaKilit').onclick = () => { if (app.anaKilitli()) app.anaKilitAc(); else app.anaKilitle(); };
     u.$('#cik').onclick = () => app.programCik();
