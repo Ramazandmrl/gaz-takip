@@ -4974,3 +4974,36 @@ html.tel .ak-balon { display: none; }
 .kn-b.onay .kn-ik { color: var(--yesil); }
 .kn-b.onay .kn-m { color: var(--soluk); }
 @media (max-width: 700px) { .kn-e { flex-wrap: wrap; } .kn-e-is { flex-direction: row; width: 100%; padding-left: 28px; } }
+
+/* v65 (kullanıcı istedi): Botaş fiyat geçmişi baştan, derli toplu — üstte kullanım amaçları yan yana, altta geçerlilik tarihleri tablosu */
+.fg-ust { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
+.fg-ad { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.fg-ad b { font-family: var(--f-baslik); font-size: 15px; font-weight: 800; color: var(--yazi); }
+.fg-ad span { font-size: 12px; color: var(--soluk); }
+.fg-sag { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fg-alan button { padding: 4px 11px; font-size: 12.5px; }
+.fg-amac { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 12px; padding: 8px 10px; border: 1px solid rgba(var(--kr), .22); border-radius: 8px; background: var(--kagit-acik); }
+.fg-et { margin-right: 6px; font-family: var(--f-baslik); font-size: 12px; font-weight: 800; color: var(--yazi); }
+.fg .fg-cip { padding: 3px 9px; font-size: 12.5px; }
+.fg .fg-cip.dahil { background: var(--kart); }
+.fg-kapali { display: contents; }
+.kd-cip.fg-kul { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 3px 9px; border-style: dashed; background: transparent; color: var(--y-556680); font-size: 12.5px; }
+.kd-cip.fg-kul b { padding: 0 6px; border-radius: 9px; background: rgba(var(--kr), .14); font-size: 11px; color: var(--yazi); }
+.kd-cip.fg-kul .fg-ok { font-size: 10px; }
+.kd-cip.fg-kul.acik, .kd-cip.fg-kul:hover { border-style: solid; color: var(--yazi); }
+.fg .kd-cip.fg-kcip { flex-direction: column; align-items: flex-start; gap: 0; padding: 2px 9px; border-style: dashed; line-height: 1.25; }
+.fg .kd-cip.fg-kcip small { display: block; margin-left: 0; font-size: 10px; font-weight: 400; opacity: .8; }
+.fg .kd-cip.fg-kcip.aktif { border-style: solid; }
+.fg-tablo td { min-width: 78px; }
+.fg-tablo thead th:not(:first-child) { max-width: 104px; white-space: normal; }
+.fg-tablo thead th b { display: block; font-size: 12px; font-weight: 800; }
+.fg-tablo thead th.fg-kap b { color: var(--y-556680); }
+.fg-tablo thead th small.fg-gec { margin-top: 2px; font-style: italic; }
+.fg-tablo tbody th.fg-t { font-weight: 600; white-space: nowrap; }
+.fg-tablo tbody th.fg-t small { display: block; font-size: 10px; font-weight: 400; color: var(--soluk); }
+.fg-tablo tbody tr.fg-son th.fg-t small { color: var(--yesil-z); font-weight: 700; }
+.fg-tablo tbody tr.fg-yb > * { border-top: 2px solid var(--yazi-c); }
+.fg .trend-not { margin-top: 8px; }
+html.tel .fg-amac { padding: 6px; }
+html.tel .fg-et { flex-basis: 100%; }
+html.tel .fg-tablo td { min-width: 64px; }
