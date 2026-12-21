@@ -1,6 +1,6 @@
 /* Gaz Takip Programı - çevrimdışı çalışma için uygulama dosyalarını önbelleğe alır.
    Veriler önbelleğe alınmaz (IndexedDB + GitHub). Yeni sürüm yayınlarken SURUM değerini artırın. */
-const SURUM = 'gaz-takip-v63';
+const SURUM = 'gaz-takip-v64';
 const DOSYALAR = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/tema.js', './js/util.js', './js/ikon.js', './js/fark.js', './js/xlsx.js', './js/store.js', './js/github.js', './js/qr.js', './js/baglan.js', './js/kurulum.js','./js/hesap.js', './js/endeks-veri.js', './js/endeks.js', './js/endeks-cek.js', './js/grid.js', './js/app.js', './js/kilit.js', './js/gorunum.js', './js/paylas.js', './js/kontrol.js', './js/hatirlat.js', './js/ozet.js', './js/trend.js', './js/tarife.js', './js/satis.js', './js/km.js', './js/limit-il.js', './js/tarife-hizmet.js', './js/tarife-skb.js', './js/tarife-il.js', './js/tarife-tahta.js', './js/tarife-defter.js', './js/tarife-konut.js', './js/odeme-aylik.js',
