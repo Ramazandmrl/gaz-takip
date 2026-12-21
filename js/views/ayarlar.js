@@ -226,6 +226,7 @@
         <span><b>Telefonda düzenlemeye izin ver</b><br><span class="soluk kucuk">Kapalıyken (önerilen) telefonda yalnız rakamlar görünür; giriş kutuları, ödendi işaretleri ve kilit düğmeleri gizlenir, tutarlar milyon TL yazılır.</span></span></label></div>`);
       tk.querySelector('input').onchange = (e) => {
         if (e.target.checked) localStorage.setItem('gt.telDuzen', '1'); else localStorage.removeItem('gt.telDuzen');
+        GT.app.kapaniyor = true; // v64: kilit açıkken çıkan "ayrılınsın mı" sorusu bu yenilemede sorulmaz
         location.reload();
       };
       k.insertBefore(tk, k.querySelector('div[style]'));
