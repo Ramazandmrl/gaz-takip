@@ -50,19 +50,25 @@
     b.querySelector('.metin').textContent = kl ? 'Kilitli' : 'Açık';
     b.classList.toggle('acik', !kl);
     b.setAttribute('aria-pressed', String(kl));
-    b.setAttribute('aria-label', kl ? 'Program kilitli: açmak için tıklayın' : 'Program açık: kilitlemek için tıklayın');
-    b.title = kl ? 'Program kilitli: hiçbir sayfada veri girilemez. Açmak için tıklayın' : 'Program açık: veri girilebilir. Bütün giriş alanlarını kilitlemek için tıklayın';
+    b.setAttribute('aria-label', kl ? 'Program kilitli. Program kilidini açar' : 'Program açık. Program kilidini kapatır');
+    // v62 (kullanıcı istedi): üzerine gelince ne yaptığını yazan balon. Önce bu açılır, sonra sayfaların kendi kilitleri
+    b.removeAttribute('title');
+    let bl = b.querySelector('.ak-balon');
+    if (!bl) { bl = u.el('<span class="ak-balon" role="tooltip" id="akBalon"></span>'); b.append(bl); b.setAttribute('aria-describedby', 'akBalon'); }
+    bl.innerHTML = kl ? '<b>Program kilidini açar</b>Önce bu kilit açılır; sonra sayfaların kendi kilitleri (Fiyatlar, TÜFE, geçmiş aylar) açılabilir.'
+      : '<b>Program kilidini kapatır</b>Bütün sayfalarda veri girişi kapanır; açık kalan sayfa ve ay kilitleri de kilitlenir.';
   };
 
   // ---------------- kilitle / aç ----------------
   const odakBirak = () => { const o = document.activeElement; if (o && o !== document.body && o.blur) o.blur(); }; // yazılmakta olan kutu önce kaydedilir
   /** Kaydedilmemiş işler: [{ ad, kaydet() → true/false, geriAl() → true/false }] (Botaş adımları, TÜFE'de yarım kalan satırlar) */
-  const yarimIsler = () => [GT.botasTaslak, GT.tufeTaslak].flatMap((x) => (x && x.liste ? x.liste() : []));
+  const yarimIsler = () => [GT.botasTaslak, GT.tufeTaslak, GT.fiyatTaslak].flatMap((x) => (x && x.liste ? x.liste() : []));
   /** Ana kilidin altındaki kilitler: açılan geçmiş aylar, TÜFE sayfası ve ayları, ana sayfa ve Ödemeler düzeni.
       Botaş'ta şirketlerin ve Kapanış'ta kutucuk yapısının kilidi veriyle saklanan ayrı işaretlerdir; onlara dokunulmaz */
   app.altKilitler = function () {
     for (const ay of [...app.acik]) { app.acik.delete(ay); GT.store.kayitNotu(GT.store.donemYolu(ay), '🔒 Tekrar kilitlendi'); }
     if (GT.tufeTaslak) GT.tufeTaslak.kilitle();
+    if (GT.fiyatTaslak) GT.fiyatTaslak.kilitle(); // v62: Fiyatlar sayfa kilidi
     if (GT.kutuDuzen && GT.kutuDuzen.hepsiniKilitle) GT.kutuDuzen.hepsiniKilitle();
   };
   /** Bütün girişi kapatır → kilitlendiyse true, vazgeçildiyse false. cikis: program ya da oturum kapanıyor */
@@ -88,7 +94,7 @@
   };
   app.anaKilitAc = function () {
     app.anaKilitYaz(false); app.ciz();
-    u.toast('Program açık: veri girebilirsiniz. Geçmiş aylar ve TÜFE rakamları kendi kilitleriyle açılır.', 'ok');
+    u.toast('Program açık: veri girebilirsiniz. Fiyatlar, TÜFE ve geçmiş aylar kendi kilitleriyle açılır.', 'ok');
   };
 
   // ---------------- Çıkış ----------------
