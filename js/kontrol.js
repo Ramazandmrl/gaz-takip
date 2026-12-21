@@ -49,7 +49,7 @@
     if (!(d && d.botasFiyat && Object.keys(d.botasFiyat).length)) {
       const k0 = (S.ana.kategoriler || [])[0];
       const kaynak = k0 ? h.botasFiyat(ay, k0.ad).kaynak : null;
-      ekle('uyari', 'fiyat', `Bu ay için Botaş birim fiyatı girilmedi; ${kaynak ? u.ayAd(kaynak) + ' fiyatları' : 'önceki fiyatlar'} kullanılıyor.`, 'fiyatlar', 'Fiyat değişmediyse Fiyatlar sayfasında "Önceki ayı referans al" ile getirip 💾 Kaydet\'e basın.');
+      ekle('uyari', 'fiyat', `Bu ay için Botaş birim fiyatı girilmedi; ${kaynak ? u.ayAd(kaynak) + ' fiyatları' : 'önceki fiyatlar'} kullanılıyor.`, 'fiyatlar', 'Fiyatlar sayfasında önceki ayın fiyatları gelir; değişeni düzeltip 💾 Kaydet\'e basın.');
     }
     const elleHizmet = d && d.hizmet ? Object.keys(d.hizmet).filter((id) => typeof d.hizmet[id] === 'number') : [];
     if (elleHizmet.length && pmVar) {
