@@ -3,8 +3,8 @@
    olduğunu göstersin, tamamlanınca azalsın").
    - İzlenen ay: açılmış en son ay ("Yeni ay aç" ile açılan). Kalemler: hizmet bedelleri için TÜFE endeksi (n-2),
      önceki ayda fiyatı girilmiş her Botaş kademesi (fiyat + ÖTV) ve başlangıç değeri olmayan aktif lokasyonların
-     hizmet bedeli. Girilmeyen kademe önceki aydan devralınır; bu aya girilince (ya da Fiyatlar'daki "Devralınan
-     fiyatları bu aya sabitle" ile) tamamlanmış sayılır.
+     hizmet bedeli. Girilmeyen kademe önceki aydan devralınır; bu aya girilince (ya da Fiyatlar'daki "Önceki
+     ayı referans al" + 💾 Kaydet ile) tamamlanmış sayılır.
    - Sağ altta sabit durur, sayfadan sayfaya gelir; küçültülünce tek satırlık hap olur. Veri değiştikçe sayı azalır.
    - Bir kaleme tıklayınca o aya ve ilgili sayfaya geçilir, satır gösterilip ilk kutusuna odaklanılır.
    - Bu cihazdaki durum gt.hatirlat'ta: { ay, kucuk, kapali, elle }. Ay zaten tamamsa hiç görünmez. */
@@ -88,7 +88,7 @@
         <div class="ht-sayac" role="status" aria-live="polite"><div class="ht-sayi${azaldi ? ' azaldi' : ''}"><b>${n}</b><span>eksik veri</span></div>
           <div class="ht-ilerleme"><div class="ht-cubuk" role="progressbar" aria-valuemin="0" aria-valuemax="${top}" aria-valuenow="${top - n}" aria-label="Tamamlanan"><i style="width:${yz}%"></i></div><small><b>%${yz}</b> tamamlandı · ${top - n} / ${top}</small></div></div>
         ${n ? `<div class="ht-govde"><ul class="ht-liste">${bolum('tufe', 'TÜFE (hizmet bedelleri)', 'TÜFE sayfasına git')}${bolum('botas', 'Botaş birim fiyatları', 'Fiyatlar sayfasına git')}${bolum('hizmet', 'Hizmet bedeli olmayan lokasyonlar', 'Hizmet birim fiyatlarına git')}</ul>
-        <p class="ht-ipucu">Kaleme tıklayın: o sayfaya gidip satırı gösterir. Botaş fiyatı değişmediyse Fiyatlar'da <b>"Devralınan fiyatları bu aya sabitle"</b> hepsini bir kerede tamamlar.</p></div>`
+        <p class="ht-ipucu">Kaleme tıklayın: o sayfaya gidip satırı gösterir. Botaş fiyatı değişmediyse Fiyatlar'da <b>"Önceki ayı referans al"</b> ve <b>💾 Kaydet</b> hepsini bir kerede tamamlar.</p></div>`
         : `<p class="ht-tamam-yazi">Bütün birim fiyatlar girildi.</p>`}`;
     }
     document.body.classList.add('hatirlat-var');
@@ -127,7 +127,7 @@
   function git(it, H) {
     const app = GT.app;
     // v45: satırın kilidi açık gelir; boş kayıt eklenmez
-    const hedef = it.tufeAy && app.anaKilitli() ? { sekme: 'liste', kapali: {} } : it.tufeAy ? { sekme: 'liste', kapali: {}, kilit: true, acik: Object.assign({}, (app.durum.tufe || {}).acik, { ['tufe|' + it.tufeAy]: true }) } : it.filtre || {};
+    const hedef = it.tufeAy && app.anaKilitli() ? { sekme: 'liste', kapali: {} } : it.tufeAy ? { sekme: 'liste', kapali: {}, kilit: true, acik: Object.assign({}, (app.durum.tufe || {}).acik, { ['tufe|' + it.tufeAy]: true }) } : Object.assign({}, it.filtre || {}, it.sayfa === 'fiyatlar' && !app.anaKilitli() ? { kilit: true } : {}); // v62: program açıksa sayfa kilidi açık gelir
     if (app.ay !== H.ay || app.yil) { app.ay = H.ay; app.yil = null; localStorage.setItem('gt.ay', H.ay); app.ayDoldur(); }
     app.git(it.sayfa, hedef);
     app.anaKontrol(); // v60: program kilitliyse satır gösterilir, kilidin yeri söylenir
