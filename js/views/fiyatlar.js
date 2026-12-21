@@ -455,7 +455,7 @@
       }
       if (dr.sekme === 'bedel' || dr.sekme === 'il' || dr.sekme === 'skbtum') alan.appendChild(GT.endeks.serit(ay)); // v46: bu bedellerde kullanılan TÜFE
       const girisPaylas = (f) => () => GT.birim.ile(dr.kwh ? 'kwh' : 'sm3', f); // paylaşılan tablo ekrandaki birimdedir
-      const paylas = dr.sekme === 'botas' ? girisPaylas(botasFiyat(alan, ay, dr, alan.bs)) : dr.sekme === 'gecmis' ? GT.tarife.fiyatSayfasi(alan, ay) : dr.sekme === 'bedel' ? GT.tarife.hizmetSayfasi(alan, ay) : dr.sekme === 'il' ? GT.tarife.ilSayfasi(alan, ay) : dr.sekme === 'skbtum' ? GT.tarife.skbTumSayfasi(alan, ay) : girisPaylas(hizmet(alan, ay, dr));
+      const paylas = dr.sekme === 'botas' ? girisPaylas(botasFiyat(alan, ay, dr, alan.bs)) : dr.sekme === 'gecmis' ? GT.tarife.gecmisSayfasi(alan, ay) : dr.sekme === 'bedel' ? GT.tarife.hizmetSayfasi(alan, ay) : dr.sekme === 'il' ? GT.tarife.ilSayfasi(alan, ay) : dr.sekme === 'skbtum' ? GT.tarife.skbTumSayfasi(alan, ay) : girisPaylas(hizmet(alan, ay, dr));
       // v42 (kullanıcı istedi): sağ üstte, ekranda görünenin tamamını paylaşan düğme
       if (paylas) bas.querySelector('.araclar').appendChild(GT.paylas.buton(paylas, 'Sayfayı paylaş'));
       // v62 (kullanıcı istedi): giriş sekmelerinde sayfa kilidi en sağda; önce program kilidi açılır
