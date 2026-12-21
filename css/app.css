@@ -4910,3 +4910,67 @@ html.tel .ak-balon { display: none; }
 .fy-grid table.grid tr.fy-farkli > td.duzen .gi { color: var(--kirmizi); font-weight: 600; }
 #icerik[data-sayfa="fiyatlar"] .sekmeler { margin-bottom: 8px; }
 @media (max-width: 900px) { .fy-grid .tablo-arac { flex-wrap: wrap; } .fy-sag { margin-left: 0; } }
+
+/* =====================================================================
+   v64: Botaş fiyat satır sil, ⇣ aşağı doldur, Ay fiyatını sil / önceki ayı getir; Veri Kontrolü yeşil / yanıp sönen kırmızı; yeni ay
+   ===================================================================== */
+.fy-sag .btn.fy-sil { width: auto; height: auto; color: var(--kirmizi); }
+.fy-sag .btn.fy-sil:hover, .fy-sag .btn.fy-sil:focus-visible { background: var(--kirmizi-acik); border-color: var(--kirmizi-c); }
+.fy-sag .btn.fy-getir { font-weight: 600; }
+.fy-grid td:has(> .ikon-btn) { padding: 0 3px; text-align: center; }
+.fy-grid td > .ikon-btn { width: 24px; height: 23px; color: var(--soluk); vertical-align: middle; }
+.fy-grid td > .ikon-btn:hover, .fy-grid td > .ikon-btn:focus-visible { color: var(--kirmizi); background: var(--kirmizi-acik); }
+.fy-grid td > .ikon-btn g-ik { filter: grayscale(1); opacity: .5; transition: filter .15s, opacity .15s; }
+.fy-grid td > .ikon-btn:hover g-ik, .fy-grid td > .ikon-btn:focus-visible g-ik { filter: none; opacity: 1; }
+.fy-ay [hidden] { display: none !important; } /* .btn display: inline-flex gizlemeyi ezmesin */
+.fy-grid tr.fy-silinecek > td:first-child { box-shadow: inset 3px 0 0 var(--uyari); }
+.fy-grid tr.fy-silinecek > td:not(.isaretli) { color: var(--soluk); }
+.fy-grid th .fy-asagi { margin-left: 6px; width: 20px; height: 20px; padding: 0; border: 1px solid var(--cizgi2); border-radius: 5px; background: var(--kagit-acik); color: var(--soluk); font: 700 13px/1 "Segoe UI", system-ui, sans-serif; cursor: pointer; vertical-align: middle; }
+.fy-grid th .fy-asagi:hover, .fy-grid th .fy-asagi:focus-visible { color: #fff; background: var(--kirmizi-z); border-color: var(--kirmizi-c); }
+.fy-sil-uyari ul { margin: 8px 0 0 18px; padding: 0; }
+.fy-sil-uyari li { margin: 4px 0; }
+/* yeni ay penceresi */
+.ya-ay { margin: 0 0 2px; font-size: 15px; }
+.ya-ay b { font-family: var(--f-baslik); font-size: 20px; }
+.ya-ic > p.soluk { margin-top: 0; }
+.ya-takip { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+/* Veri Kontrolü düğmesi: eksik yoksa yeşil, varsa kırmızı ve yanıp söner */
+.btn.kn-btn.tamam { background: var(--yesil-z); background-image: none; border-color: var(--yesil-c); color: #fff; }
+.btn.kn-btn.eksik { background: var(--kirmizi-z); background-image: none; border-color: var(--kirmizi-c); color: #fff; font-weight: 700; animation: kn-yanip 1.1s ease-in-out infinite; }
+.btn.kn-btn .kn-nokta { background: #fff; }
+@keyframes kn-yanip { 0%, 100% { background-color: var(--kirmizi-z); box-shadow: 0 0 0 0 rgba(225, 29, 58, .6); } 50% { background-color: #FF4757; box-shadow: 0 0 0 6px rgba(225, 29, 58, 0); } }
+.menu-kn { margin-left: auto; padding: 1px 7px 2px; border-radius: 9px; background: var(--yesil-z); color: #fff; font: 700 10.5px/1.35 "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
+.menu-kn[hidden] { display: none; }
+.menu-kn.eksik { background: #E11D3A; animation: kn-yanip-m 1.1s ease-in-out infinite; }
+.yan a.aktif .menu-kn { margin-right: 4px; }
+@keyframes kn-yanip-m { 50% { background: #FF8A96; } }
+@media (prefers-reduced-motion: reduce) { .btn.kn-btn.eksik, .menu-kn.eksik, .kn-durum.eksik .kn-d-ik { animation-duration: 2.6s; } }
+/* Veri Kontrolü penceresi */
+.kn-durum { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 10px; margin-bottom: 16px; color: #fff; }
+.kn-durum.eksik { background: var(--kirmizi-z); }
+.kn-durum.tamam { background: var(--yesil-z); }
+.kn-d-ik { flex: none; width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, .2); display: grid; place-items: center; font: 800 22px/1 var(--f-baslik); }
+.kn-durum.eksik .kn-d-ik { animation: kn-ik-yanip 1.1s ease-in-out infinite; }
+@keyframes kn-ik-yanip { 50% { background: rgba(255, 255, 255, .6); } }
+.kn-d-yazi b { display: block; font: 800 18px/1.2 var(--f-baslik); }
+.kn-d-yazi span { display: block; font-size: 13px; margin-top: 2px; opacity: .95; }
+.kn-eksik { margin-bottom: 18px; }
+.kn-eksik h4, .kn-gruplar > h4 { font: 800 12.5px/1.3 var(--f-baslik); margin: 0 0 8px; padding-bottom: 4px; border-bottom: 1.5px solid var(--yazi-c); }
+.kn-eksik h4 small { font: 700 12px/1 "Segoe UI", system-ui, sans-serif; color: var(--kirmizi); margin-left: 4px; }
+.kn-eksik ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.kn-e { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border: 1px solid var(--kirmizi-c); border-left-width: 4px; border-radius: 8px; background: var(--kirmizi-acik); font-size: 13.5px; line-height: 1.4; }
+.kn-e.uyari { border-color: var(--uyari); background: var(--uyari-acik); }
+.kn-e-ik { flex: none; width: 18px; text-align: center; font-weight: 800; color: var(--kirmizi); }
+.kn-e.uyari .kn-e-ik { color: var(--uyari); font-size: 11px; line-height: 1.75; }
+.kn-e-grup { display: block; font: 700 11px/1.3 "Segoe UI", system-ui, sans-serif; color: var(--soluk); margin-bottom: 1px; }
+.kn-e .kn-m { font-weight: 600; color: var(--yazi); }
+.kn-e .kn-m small { font-weight: 400; }
+.kn-e-is { flex: none; display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.kn-gruplar .kn-grup { margin-bottom: 10px; }
+.kn-g-bas { display: flex; align-items: center; gap: 10px; padding: 6px 0 4px; border-bottom: 1px solid var(--cizgi2); }
+.kn-g-bas > b { font: 700 13.5px/1.3 var(--f-baslik); }
+.kn-g-dur { font: 700 11.5px/1.3 "Segoe UI", system-ui, sans-serif; padding: 1px 8px 2px; border-radius: 9px; color: #fff; background: var(--yesil-z); }
+.kn-g-dur.eksik { background: var(--kirmizi-z); }
+.kn-b.onay .kn-ik { color: var(--yesil); }
+.kn-b.onay .kn-m { color: var(--soluk); }
+@media (max-width: 700px) { .kn-e { flex-wrap: wrap; } .kn-e-is { flex-direction: row; width: 100%; padding-left: 28px; } }
