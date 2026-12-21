@@ -528,9 +528,9 @@
       Açıklama üzerine gelince çıkar. v60: "Program" adı üst çubuktaki ana kilide geçti; o kapalıyken ikisi de açılmaz */
   function kilitler(ay, sayfaKilit) {
     const app = GT.app, o = O(), A = u.esc(u.ayAd(ay)), gecmis = ay < app.sonAy(), ana = app.anaKilitli(), pAcik = !app.kilitli(ay), sAcik = !!o.kilit && !ana, oz = app.girisOz();
-    const once = 'Önce sağ üstteki ana kilidi açın; sonra ';
+    const once = 'Önce sağ üstteki program kilidini açın; sonra ';
     const dg = (tur, ad, acik, bas, yazi, ek = '') => `<span class="te-kl"><button type="button" class="te-kld ${tur}${acik ? ' acik' : ''}" data-kl="${tur}" aria-pressed="${!acik}" aria-label="${ad} kilidi: ${acik ? 'açık' : 'kilitli'}" aria-describedby="te-kl-${tur}"${ek}>${ASMA(acik)}<span>${ad}</span></button><span class="te-balon" role="tooltip" id="te-kl-${tur}"><b>${bas}</b>${yazi}</span></span>`;
-    const k = u.el(`<span class="te-kilitler">${dg('sayfa', 'Sayfa', sAcik, sAcik ? 'Bu sayfa açık' : 'Bu sayfa kilitli', sAcik ? 'Değiştirmek istediğiniz ayın yanındaki kilidi açın. İşiniz bitince buraya tıklayıp yeniden kilitleyin.' : `TÜFE ve Yİ-ÜFE rakamları yanlışlıkla değişmesin diye kapalıdır. ${ana ? once + 'buraya tıklayınca' : 'Tıklayınca'} her ayın yanında küçük bir kilit çıkar; hangisini açarsanız yalnız o ay değişir.`, oz)}${
+    const k = u.el(`<span class="te-kilitler">${dg('sayfa', 'Sayfa', sAcik, sAcik ? 'Bu sayfa açık' : 'Sadece bu sayfanın kilidini açar', sAcik ? 'Değiştirmek istediğiniz ayın yanındaki kilidi açın. İşiniz bitince buraya tıklayıp yeniden kilitleyin.' : `TÜFE ve Yİ-ÜFE rakamları yanlışlıkla değişmesin diye kapalıdır. ${ana ? once + 'buraya tıklayınca' : 'Tıklayınca'} her ayın yanında küçük bir kilit çıkar; hangisini açarsanız yalnız o ay değişir.`, oz)}${
       !gecmis ? ''
         : pAcik ? dg('ay', u.ayKisa(ay), true, `${A} açık`, 'Bütün sayfalarda bu ayın rakamları değiştirilebilir; kimin ne zaman değiştirdiği kaydedilir. İşiniz bitince tıklayıp yeniden kilitleyin.')
           : dg('ay', u.ayKisa(ay), false, `${A} kilitli`, `Bütün sayfalarda bu ayın fiyat ve alış rakamları kapalıdır. ${ana ? once + 'buraya tıklayınca' : 'Tıklayınca'} yalnız ${A} düzenlemeye açılır.`, oz)}</span>`);
