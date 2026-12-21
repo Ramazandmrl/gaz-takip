@@ -1,5 +1,5 @@
 /* Fiyatlar sayfası (TÜFE ayrı sayfadadır: views/tufe.js):
-   - Botaş birim fiyatları, lokasyon hizmet bedelleri, (v40) Botaş fiyat geçmişi (tarife.js), (v42) hizmet bedelleri:
+   - Botaş birim fiyatları (v62: tek ay, ‹ › ile gezinme, Yeni ay aç, Önceki ayı referans al, 💾 Kaydet; sayfa kilidi), lokasyon hizmet bedelleri, (v40) Botaş fiyat geçmişi (tarife.js), (v42) hizmet bedelleri:
      LNG/CNG hizmet ve sistem kullanım bedeli (tarife-hizmet.js), (v43, v44) dağıtım şirketi bazlı tüm fiyatlar ve konut kademe sınırı (tarife-il.js) */
 (function () {
   'use strict';
@@ -24,70 +24,215 @@
     });
   }
 
+  // ---------- v61 (kullanıcı istedi): sayfa kilidi ve Botaş fiyat taslağı ----------
+  //  - Sayfa kilidi sağ üstteki program kilidinin altındadır: önce program kilidi, sonra sayfa kilidi açılır. Her açılışta kilitli gelir
+  //    (durum.kilit sabitlenmez: js/gorunum.js). Botaş ve LNG/CNG giriş sekmelerinin ikisini de kapatır.
+  //  - Botaş birim fiyatları: ekranda tek ay vardır (‹ › ile programın açık aylarında gezilir; ayrıntı "Botaş fiyat geçmişi"nde).
+  //    Değişiklikler önce taslağa yazılır, "💾 Kaydet" ile o aya kaydedilir. "Önceki ayı referans al" önceki ayın fiyatlarını aynen taslağa getirir.
+  //    Taslak ay başına ayrıdır ve bellekte durur; program kilitlenirken / Çıkış'ta js/kilit.js sorar (GT.fiyatTaslak).
+  const TASLAK = {}; // ay → { kullanım amacı: { f1, o1, f2, o2 } } (f2 / o2 null: 1. fiyat geçerli)
+  const ALAN = ['f1', 'o1', 'f2', 'o2'];
+  const bosMu = (v) => v === null || v === undefined;
+  const esit = (a, b) => (bosMu(a) ? bosMu(b) : typeof b === 'number' && Math.abs(a - b) < 1e-12);
+  const kayitli = (ay, kat) => { const d = GT.S.donem[ay]; return d && d.botasFiyat ? d.botasFiyat[kat] || null : null; };
+  /** Ayda geçerli fiyatın kaydı olduğu gibi (devralınıyorsa kaynak aydaki kayıt) → { f1, o1, f2, o2 } | null */
+  function ham(ay, kat) {
+    const f = GT.h.botasFiyat(ay, kat);
+    if (f.yok) return null;
+    const r = kayitli(f.kaynak, kat);
+    return { f1: r.f1, o1: r.o1, f2: bosMu(r.f2) ? null : r.f2, o2: bosMu(r.o2) ? null : r.o2 };
+  }
+  /** Ekranda görünen fiyat: taslak varsa o (hesap.js'teki gibi boş 2. fiyat 1. fiyattır), yoksa kayıtlı / devralınan */
+  function gorunen(ay, kat) {
+    const t = TASLAK[ay] && TASLAK[ay][kat];
+    if (!t) return GT.h.botasFiyat(ay, kat);
+    const n = (v) => (typeof v === 'number' ? v : 0);
+    return { f1: n(t.f1), o1: n(t.o1), f2: bosMu(t.f2) ? n(t.f1) : n(t.f2), o2: bosMu(t.o2) ? n(t.o1) : n(t.o2), taslak: true };
+  }
+  /** Kaydedilmeyi bekleyen kullanım amaçları: ayda kaydı yoksa (devralınıyorsa) ya da kayıtlı değerden farklıysa */
+  function bekleyen(ay) {
+    const t = TASLAK[ay];
+    if (!t) return [];
+    return Object.keys(t).filter((k) => { const r = kayitli(ay, k); return !r || ALAN.some((a) => !esit(t[k][a], r[a])); });
+  }
+  function taslakKaydet(ay) {
+    const l = bekleyen(ay);
+    if (!l.length) { delete TASLAK[ay]; return true; }
+    if (!GT.app.kilitKontrol(ay)) return false;
+    const dd = GT.store.donem(ay, true);
+    for (const k of l) dd.botasFiyat[k] = Object.assign({}, TASLAK[ay][k]);
+    delete TASLAK[ay];
+    GT.store.donemDegisti(ay);
+    u.toast(`${u.ayAd(ay)} Botaş birim fiyatları kaydedildi (${l.length} kullanım amacı)`, 'ok');
+    return true;
+  }
+  /** js/kilit.js'teki kaydedilmemiş iş biçimi: { ad, kaydet(), geriAl() } */
+  const oge = (ay) => ({
+    ad: `Fiyatlar · ${u.ayAd(ay)} Botaş birim fiyatları (${bekleyen(ay).length} kullanım amacı)`,
+    kaydet: async () => taslakKaydet(ay),
+    geriAl: async () => { delete TASLAK[ay]; return true; },
+  });
+  GT.fiyatTaslak = {
+    bekleyen,
+    liste: () => Object.keys(TASLAK).filter((ay) => bekleyen(ay).length).map(oge),
+    /** Program kilitlenince (js/kilit.js altKilitler): sayfa kilidi kapanır, kalan taslak atılır */
+    kilitle() { for (const ay of Object.keys(TASLAK)) delete TASLAK[ay]; const d = GT.app.durum.fiyatlar; if (d) d.kilit = false; },
+  };
+
+  const sayfaAcik = (dr) => !!dr.kilit && !GT.app.anaKilitli() && !GT.app.salt;
+  /** Giriş düğmeleri için: önce program kilidi, sonra sayfa kilidi açık olmalı. Kapalıysa yerini söyler */
+  function izin(dr) {
+    if (!GT.app.anaKontrol('Değiştirmek için önce')) return false;
+    if (sayfaAcik(dr)) return true;
+    const b = document.querySelector('#icerik .fy-kilit .te-kld');
+    if (b) { b.classList.remove('bak'); void b.offsetWidth; b.classList.add('bak'); setTimeout(() => b.classList.remove('bak'), 1800); }
+    u.toast('Bu sayfa kilitli. Değiştirmek için sağ üstteki "Sayfa" kilidini açın.', 'uyari');
+    return false;
+  }
+  /** Kaydedilmemiş taslak için karar → true: devam edilebilir */
+  async function taslakSor(l, evet) {
+    if (!l.length) return true;
+    const c = await u.modal({
+      geri: false, baslik: 'Kaydedilmemiş değişiklik',
+      icerik: `<p>Şu değişiklikler henüz kaydedilmedi:</p><ul class="kl-yarim">${l.map((x) => `<li>${u.esc(x.ad)}</li>`).join('')}</ul>`,
+      butonlar: [{ yazi: 'Geri dön', deger: null }, { yazi: 'Kaydetme', deger: 'at' }, { yazi: evet, tip: 'ana', deger: 'kaydet' }],
+    });
+    if (!c) return false;
+    for (const x of l) if (!(await (c === 'kaydet' ? x.kaydet() : x.geriAl()))) return false;
+    return true;
+  }
+  async function sayfaKilit(dr) {
+    const app = GT.app;
+    if (!app.anaKontrol('Bu sayfanın kilidini açmak için önce')) return;
+    if (!dr.kilit) { dr.kilit = true; app.ciz(); u.toast('Fiyatlar sayfası açık: fiyatları değiştirebilirsiniz. Botaş fiyatları 💾 Kaydet ile kaydedilir.', 'ok'); return; }
+    const o = document.activeElement; if (o && o.blur) o.blur(); // yazılmakta olan kutu önce taslağa geçer
+    if (!(await taslakSor(GT.fiyatTaslak.liste(), 'Kaydet ve kilitle'))) return;
+    dr.kilit = false; app.ciz(); u.toast('Fiyatlar sayfası kilitlendi', 'ok');
+  }
+  /** Sayfa başlığının sağındaki kilit; ne işe yaradığı üzerine gelince yazar (TÜFE sayfasındakiyle aynı biçim) */
+  function sayfaKilitDugme(dr) {
+    const app = GT.app, ana = app.anaKilitli(), acik = sayfaAcik(dr);
+    const bas = acik ? 'Bu sayfayı kilitler' : 'Sadece bu sayfanın kilidini açar';
+    const yazi = acik ? 'Fiyatlar sayfası açık. İşiniz bitince tıklayın: yalnız bu sayfa yeniden kilitlenir.'
+      : ana ? 'Önce sağ üstteki program kilidini açın; sonra buraya tıklayınca yalnız Fiyatlar sayfasında giriş açılır.'
+        : 'Botaş ve LNG/CNG birim fiyatları yanlışlıkla değişmesin diye kapalıdır. Tıklayınca yalnız bu sayfada giriş açılır; diğer sayfalar etkilenmez.';
+    const k = u.el(`<span class="te-kilitler fy-kilit"><span class="te-kl"><button type="button" class="te-kld sayfa${acik ? ' acik' : ''}"${app.girisOz()} aria-pressed="${!acik}" aria-label="Sayfa kilidi: ${acik ? 'açık. Bu sayfayı kilitler' : 'kilitli. Sadece bu sayfanın kilidini açar'}" aria-describedby="fy-kl-balon">${GT.ikon(acik ? 'kilit-acik' : 'kilit', 'te-asma')}<span>Sayfa</span></button><span class="te-balon" role="tooltip" id="fy-kl-balon"><b>${bas}</b>${yazi}</span></span></span>`);
+    k.querySelector('button').onclick = () => sayfaKilit(dr);
+    k.addEventListener('keydown', (e) => { if (e.key === 'Escape') k.classList.add('sus'); });
+    for (const ev of ['mouseleave', 'focusout']) k.addEventListener(ev, () => k.classList.remove('sus'));
+    return k;
+  }
+
   // ---------- Botaş birim fiyatları ----------
   function botasFiyat(kap, ay, dr) {
-    const h = GT.h, a = GT.S.ana;
-    const d = GT.store.donem(ay);
+    const app = GT.app, h = GT.h, a = GT.S.ana;
     const onceki = u.ayKaydir(ay, -1);
-    const ara = u.el('<div class="cizgi-ara"></div>');
-    const sabitle = GT.app.girisBagla(u.el('<button class="btn">Devralınan fiyatları bu aya sabitle</button>'));
-    sabitle.onclick = () => {
-      if (!GT.app.kilitKontrol(ay)) return;
-      const dd = GT.store.donem(ay, true);
-      for (const k of a.kategoriler) if (!dd.botasFiyat[k.ad]) { const f = h.botasFiyat(ay, k.ad); if (!f.yok) dd.botasFiyat[k.ad] = { f1: f.f1, o1: f.o1, f2: f.f2, o2: f.o2 }; }
-      GT.store.donemDegisti(ay); GT.app.ciz();
+    const acik = sayfaAcik(dr), ayKapali = app.kilitli(ay);
+    const aylar = GT.store.aylar(), i = aylar.indexOf(ay), son = app.sonAy();
+    const geri = i > 0 ? aylar[i - 1] : null, ileri = i >= 0 && i < aylar.length - 1 ? aylar[i + 1] : null;
+    const kats = a.kategoriler.map((k) => k.ad);
+    const buAyGirilen = () => kats.filter((k) => kayitli(ay, k)).length;
+    const ust = u.el(`<div class="fy-ay${acik ? '' : ' kapali'}">
+      <div class="fy-ay-gez">
+        <button type="button" class="fy-ok" data-is="geri" ${geri ? `aria-label="Önceki ay: ${u.ayAd(geri)}" title="${u.ayAd(geri)}"` : 'disabled aria-label="Önceki ay yok"'}>‹</button>
+        <div class="fy-ay-ad"><b>${u.ayAd(ay)}</b><span>${ay === son ? 'Cari ay' : ay < son ? `Geçmiş ay · cari ay ${u.ayAd(son)}` : 'Açılmamış ay'}</span></div>
+        <button type="button" class="fy-ok" data-is="ileri" ${ileri ? `aria-label="Sonraki ay: ${u.ayAd(ileri)}" title="${u.ayAd(ileri)}"` : 'disabled aria-label="Son açılan ay; yeni ay için Yeni ay aç"'}>›</button>
+      </div>
+      <div class="fy-ay-is">${app.salt ? '' : `
+        <button type="button" class="btn" data-is="yeni" title="Programda yeni ay açar (${u.ayAd(u.ayKaydir(son, 1))}); fiyatlar sonra girilir">${GT.ikon('takvim')} Yeni ay aç</button>
+        <button type="button" class="btn${buAyGirilen() ? '' : ' ana'}" data-is="ref" title="${u.ayAd(onceki)} fiyatlarını aynen bu aya getirir; kontrol edip 💾 Kaydet'e basarsınız">${GT.ikon('kopya')} Önceki ayı referans al <small>(${u.ayKisa(onceki)})</small></button>`}
+        <button type="button" class="fy-git" data-is="gecmis">Botaş fiyat geçmişi →</button>
+      </div>
+    </div>`);
+    kap.appendChild(ust);
+    const durumKap = u.el('<div class="fy-durum" role="status" aria-live="polite"></div>');
+    kap.appendChild(durumKap);
+    function durumCiz() {
+      const n = bekleyen(ay).length, girilen = buAyGirilen(), eksik = kats.filter((k) => !kayitli(ay, k) && !h.botasFiyat(ay, k).yok);
+      const kaynak = eksik.length ? h.botasFiyat(ay, eksik[0]).kaynak : null;
+      durumKap.className = 'fy-durum' + (n ? ' bekliyor' : '');
+      durumKap.innerHTML = n
+        ? `<span class="fy-d-yazi"><b>${n} kullanım amacında değişiklik var</b><span>Henüz kaydedilmedi; ${u.ayAd(ay)} fiyatları siz kaydedince değişir.</span></span><span class="fy-d-dg"><button type="button" class="btn" data-is="vazgec">Vazgeç</button><button type="button" class="btn ana" data-is="kaydet">💾 Kaydet</button></span>`
+        : `<span class="fy-d-yazi"><span>${!acik && !app.salt ? (app.anaKilitli() ? 'Değiştirmek için önce sağ üstteki program kilidini, sonra bu sayfanın "Sayfa" kilidini açın. ' : 'Değiştirmek için sağ üstteki "Sayfa" kilidini açın. ') : ''}${eksik.length ? `Bu ay ${girilen} / ${kats.length} kullanım amacının fiyatı girildi; girilmeyenler ${kaynak ? u.ayAd(kaynak) : 'önceki ay'} fiyatıyla devralınıyor (italik).` : `${u.ayAd(ay)} için bütün Botaş fiyatları girildi.`} 2. fiyat ay içinde fiyat değişirse kullanılır.</span></span>${acik && girilen ? '<span class="fy-d-dg"><button type="button" class="btn ince" data-is="sil" title="Bu ayın girilen fiyatlarını kaldırır; önceki ayın fiyatları devralınır">Bu ayın girişlerini sil</button></span>' : ''}`;
+    }
+    durumCiz();
+    async function ayaGit(hedef) {
+      const n = bekleyen(ay).length;
+      if (n && !(await taslakSor([oge(ay)], 'Kaydet ve geç'))) return;
+      app.ayDegistir(hedef);
+    }
+    const isler = {
+      geri: () => geri && ayaGit(geri),
+      ileri: () => ileri && ayaGit(ileri),
+      gecmis: () => { dr.sekme = 'gecmis'; app.ciz(); },
+      yeni: async () => {
+        if (!izin(dr)) return;
+        if (bekleyen(ay).length && !(await taslakSor([oge(ay)], 'Kaydet ve devam et'))) return;
+        app.yeniAy();
+      },
+      ref: () => {
+        if (!izin(dr) || !app.kilitKontrol(ay)) return;
+        const l = kats.filter((k) => ham(onceki, k));
+        if (!l.length) { u.toast(`${u.ayAd(onceki)} için Botaş fiyatı yok`, 'uyari'); return; }
+        const t = (TASLAK[ay] = TASLAK[ay] || {});
+        for (const k of l) t[k] = ham(onceki, k);
+        app.ciz();
+        u.toast(`${u.ayAd(onceki)} fiyatları ${u.ayAd(ay)} için getirildi. Kontrol edin, değişeni düzeltin, sonra 💾 Kaydet'e basın.`, 'ok');
+      },
+      kaydet: () => { if (izin(dr) && taslakKaydet(ay)) app.ciz(); },
+      vazgec: async () => {
+        if (!(await u.onay(`${u.ayAd(ay)} Botaş fiyatlarındaki ${bekleyen(ay).length} değişiklik kaydedilmeden geri alınsın mı?`, { evet: 'Geri al', tehlike: true }))) return;
+        delete TASLAK[ay]; app.ciz();
+      },
+      sil: async () => {
+        if (!izin(dr) || !app.kilitKontrol(ay)) return;
+        if (!(await u.onay(`${u.ayAd(ay)} için girilen Botaş fiyatları kaldırılsın mı? Önceki ayın fiyatları kullanılacak.`, { evet: 'Kaldır', tehlike: true }))) return;
+        const d = GT.store.donem(ay, true); d.botasFiyat = {}; delete TASLAK[ay]; GT.store.donemDegisti(ay); app.ciz();
+      },
     };
-    const temizle = GT.app.girisBagla(u.el('<button class="btn">Bu ayın fiyatlarını kaldır (önceki aydan devral)</button>'));
-    temizle.onclick = async () => {
-      if (!d || !Object.keys(d.botasFiyat).length || !GT.app.kilitKontrol(ay)) return;
-      if (!(await u.onay(`${u.ayAd(ay)} için girilen Botaş fiyatları kaldırılsın mı? Önceki ayın fiyatları kullanılacak.`, { evet: 'Kaldır', tehlike: true }))) return;
-      d.botasFiyat = {}; GT.store.donemDegisti(ay); GT.app.ciz();
-    };
-    ara.append(sabitle, temizle, u.el('<span class="kucuk soluk">Girilmeyen fiyatlar önceki aydan devralınır (italik). 2. fiyat ay içinde fiyat değişirse kullanılır.</span>'));
-    kap.appendChild(ara);
-    const g = u.el('<div></div>');
+    kap.addEventListener('click', (e) => { const b = e.target.closest('[data-is]'); if (b && !b.disabled && isler[b.dataset.is]) isler[b.dataset.is](); });
+    const g = u.el('<div class="fy-grid"></div>');
     kap.appendChild(g);
-    const kayit = (kat) => d && d.botasFiyat[kat];
     // v33 (kullanıcı istedi): bu fiyatın Botaş faturasındaki satır adı (v43'te başlığı "Fatura satırı")
     const kat2 = (kat) => Array.from(new Set((a.botasSatirlari || []).filter((t) => t.kat === kat).map((t) => t.satir))).join(' · ');
+    const degisti = (kat) => bekleyen(ay).includes(kat);
+    /** yalnız kayıtlı değerden farklı olan hücre işaretlenir (ayda hiç kayıt yoksa taslaktaki bütün fiyatlar yenidir) */
+    const hucreDegisti = (kat, k) => { const t = TASLAK[ay] && TASLAK[ay][kat], r = kayitli(ay, kat); return !!t && (!r || !esit(t[k], r[k])); };
+    const fiyatSut = (b, k) => ({ b, k, tip: 'num', d: 6, sinif: (r) => (kayitli(ay, r.ad) || (TASLAK[ay] && TASLAK[ay][r.ad]) ? '' : 'oto'), yazAyni: (r) => !kayitli(ay, r.ad), isaret: (r) => hucreDegisti(r.ad, k) });
     GT.grid.ciz(g, kwhTablo({
       satirlar: a.kategoriler,
+      kilitli: !acik || ayKapali,
       sutunlar: [
         { b: 'Kullanım amacı', k: 'ad', tip: 'roText', w: 200, fmt: (v) => u.amac(v).ad },
         { b: 'Fatura satırı', k: 'kat2', tip: 'roText', w: 220, aciklama: 'Botaş faturasındaki satır adı (Botaş Alışları › Fatura satırı)' },
         { b: 'Tip', k: 'tip', tip: 'roText' },
-        // v31: devralınan (italik) fiyata aynı değer yazılırsa da bu aya kaydedilir (hatırlatmadaki eksik sayısı azalır)
-        { b: 'Botaş fiyatı', k: 'f1', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto'), yazAyni: (r) => !kayit(r.ad) },
-        { b: 'ÖTV', k: 'o1', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto'), yazAyni: (r) => !kayit(r.ad) },
-        { b: '2. fiyat', k: 'f2', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto'), yazAyni: (r) => !kayit(r.ad) },
-        { b: '2. ÖTV', k: 'o2', tip: 'num', d: 6, sinif: (r) => (kayit(r.ad) ? '' : 'oto'), yazAyni: (r) => !kayit(r.ad) },
+        // v31: devralınan (italik) fiyata aynı değer yazılırsa da bu aya kaydedilir
+        fiyatSut('Botaş fiyatı', 'f1'), fiyatSut('ÖTV', 'o1'), fiyatSut('2. fiyat', 'f2'), fiyatSut('2. ÖTV', 'o2'),
         { b: 'Fiyat + ÖTV', k: 'top', tip: 'ro', d: 6 },
-        { b: `Önceki ay (${u.ayKisa(onceki)})`, k: 'onc', tip: 'ro', d: 6 },
-        { b: 'Değişim', k: 'deg', tip: 'roText' },
-        { b: 'Kaynak', k: 'kaynak', tip: 'roText' },
+        { b: 'Kaynak', k: 'kaynak', tip: 'roText', isaret: (r) => degisti(r.ad) },
       ],
       al(r, s) {
         if (s.k === 'ad' || s.k === 'tip') return r[s.k];
         if (s.k === 'kat2') return kat2(r.ad);
-        const f = h.botasFiyat(ay, r.ad);
-        if (['f1', 'o1', 'f2', 'o2'].includes(s.k)) return f.yok ? null : f[s.k];
-        if (s.k === 'top') return f.f1 + f.o1;
-        const o = h.botasFiyat(onceki, r.ad);
-        if (s.k === 'onc') return o.yok ? null : o.f1;
-        if (s.k === 'deg') return o.yok || !o.f1 ? '' : u.fmtYuzde(f.f1 / o.f1 - 1);
-        if (s.k === 'kaynak') return kayit(r.ad) ? 'Bu ay' : f.yok ? 'Girilmedi' : u.ayAd(f.kaynak) + "'dan";
+        const f = gorunen(ay, r.ad);
+        if (ALAN.includes(s.k)) return f.yok ? null : f[s.k];
+        if (s.k === 'top') return f.yok ? null : f.f1 + f.o1;
+        if (s.k === 'kaynak') return degisti(r.ad) ? 'Değişti · kaydedilmedi' : kayitli(ay, r.ad) ? 'Bu ay' : f.yok ? 'Girilmedi' : u.ayAd(f.kaynak) + "'dan";
         return null;
       },
       yaz(r, s, v) {
-        const dd = GT.store.donem(ay, true);
-        if (!dd.botasFiyat[r.ad]) { const f = h.botasFiyat(ay, r.ad); dd.botasFiyat[r.ad] = f.yok ? { f1: 0, o1: 0, f2: null, o2: null } : { f1: f.f1, o1: f.o1, f2: f.f2, o2: f.o2 }; }
-        dd.botasFiyat[r.ad][s.k] = v === null ? (s.k === 'f2' || s.k === 'o2' ? null : 0) : v;
+        const t = (TASLAK[ay] = TASLAK[ay] || {});
+        if (!t[r.ad]) t[r.ad] = ham(ay, r.ad) || { f1: 0, o1: 0, f2: null, o2: null };
+        const x = t[r.ad], ikinci = { f1: 'f2', o1: 'o2' }[s.k];
+        // 2. fiyat 1. fiyata eşitse (ay içinde fiyat değişmediyse) 1. fiyatla birlikte değişir
+        if (ikinci && typeof x[ikinci] === 'number' && esit(x[ikinci], x[s.k])) x[ikinci] = v === null ? 0 : v;
+        x[s.k] = v === null ? (s.k === 'f2' || s.k === 'o2' ? null : 0) : v;
       },
-      degisti: () => GT.store.donemDegisti(ay),
+      degisti: () => durumCiz(),
     }, dr.kwh));
-    const satir = (r) => { const f = h.botasFiyat(ay, r.ad), o = h.botasFiyat(onceki, r.ad), n = (v, x) => GT.tarife.ic.paySayi(GT.birim.al(v), 6, x); return f.yok ? null : { tip: '', h: [{ y: u.amac(r.ad).ad, kalin: true }, n(f.f1, Object.assign({ kalin: true }, GT.paylas.degisim(f.f1, o.yok ? null : o.f1, 2))), n(f.o1), n(f.f1 + f.o1, { kalin: true }), typeof f.f2 === 'number' && f.f2 ? n(f.f2) : '–', o.yok ? '–' : n(o.f1)] }; };
+    const satir = (r) => { const f = h.botasFiyat(ay, r.ad), o = h.botasFiyat(onceki, r.ad), n = (v, x) => GT.tarife.ic.paySayi(GT.birim.al(v), 6, x); return f.yok ? null : { tip: '', h: [{ y: u.amac(r.ad).ad, kalin: true }, n(f.f1, Object.assign({ kalin: true }, GT.paylas.degisim(f.f1, o.yok ? null : o.f1, 2))), n(f.o1), n(f.f1 + f.o1, { kalin: true }), typeof f.f2 === 'number' && f.f2 ? n(f.f2) : '–'] }; };
     return () => ({ ust: GT.ozet.baslik(), baslik: 'Botaş birim fiyatları', vurgu: u.ayAd(ay), alt: `${GT.birim.ad()} · KDV hariç`, oranAltta: true, dosya: 'botas-birim-fiyat-' + ay, birimler: null,
-      bolumler: [{ kolonlar: ['Kullanım amacı', 'Botaş fiyatı', 'ÖTV', 'Fiyat + ÖTV', '2. fiyat', u.ayKisa(onceki)].map((x) => ({ ad: x })), satirlar: a.kategoriler.map(satir).filter(Boolean) }], not: '▲▼ önceki aya göre. 2. fiyat: ay içinde fiyat değiştiyse.' });
+      bolumler: [{ kolonlar: ['Kullanım amacı', 'Botaş fiyatı', 'ÖTV', 'Fiyat + ÖTV', '2. fiyat'].map((x) => ({ ad: x })), satirlar: a.kategoriler.map(satir).filter(Boolean) }], not: `▲▼ ${u.ayAd(onceki)} fiyatına göre. 2. fiyat: ay içinde fiyat değiştiyse.` });
   }
 
   // ---------- Hizmet bedelleri ----------
@@ -103,20 +248,22 @@
       <label>Şirket <select name="sirket">${u.secenekler(Array.from(new Set(a.lokasyonlar.map((l) => l.sirket).filter(Boolean))), dr.sirket, 'Tümü')}</select></label>
       <label>Tedarikçi <select name="ted">${u.secenekler(Array.from(new Set(a.lokasyonlar.map((l) => l.ted).filter(Boolean))).sort(u.karsilastir), dr.ted, 'Tümü')}</select></label></div>`);
     ara.addEventListener('change', (e) => { if (e.target.name) { dr[e.target.name] = e.target.value; GT.app.ciz(); } });
-    const tufeIle = GT.app.girisBagla(u.el('<button class="btn">Elle değerleri kaldır → TÜFE ile hesapla</button>'));
+    const tufeIle = u.el('<button class="btn">Elle değerleri kaldır → TÜFE ile hesapla</button>');
     tufeIle.onclick = async () => {
+      if (!izin(dr)) return;
       if (!elle) { u.toast('Bu ay elle girilmiş hizmet bedeli yok'); return; }
       if (!GT.app.kilitKontrol(ay)) return;
       if (!(await u.onay(`${u.ayAd(ay)} için ${elle} lokasyondaki elle hizmet bedeli kaldırılacak ve TÜFE ile hesaplanacak. Devam?`, { evet: 'Kaldır', tehlike: true }))) return;
       d.hizmet = {}; GT.store.donemDegisti(ay); GT.app.ciz();
     };
-    const sabitle = GT.app.girisBagla(u.el('<button class="btn">Hesaplananları elle değer olarak sabitle</button>'));
+    const sabitle = u.el('<button class="btn">Hesaplananları elle değer olarak sabitle</button>');
     sabitle.onclick = () => {
-      if (!GT.app.kilitKontrol(ay)) return;
+      if (!izin(dr) || !GT.app.kilitKontrol(ay)) return;
       const dd = GT.store.donem(ay, true);
       for (const l of a.lokasyonlar) if (l.aktif !== false && typeof dd.hizmet[l.id] !== 'number') dd.hizmet[l.id] = h.hizmet(ay, l.id).h;
       GT.store.donemDegisti(ay); GT.app.ciz();
     };
+    if (!sayfaAcik(dr)) ara.classList.add('fy-kapali');
     ara.append(tufeIle, sabitle);
     kap.appendChild(ara);
     const satirlar = a.lokasyonlar.filter((l) => (l.aktif !== false || (d && typeof d.hizmet[l.id] === 'number')) && (!dr.sirket || l.sirket === dr.sirket) && (!dr.ted || l.ted === dr.ted));
@@ -124,6 +271,7 @@
     kap.appendChild(g);
     GT.grid.ciz(g, kwhTablo({
       satirlar, bos: 'Lokasyon yok',
+      kilitli: !sayfaAcik(dr) || GT.app.kilitli(ay), // v62: sayfa kilidi
       sutunlar: [
         { b: 'Lokasyon', k: 'lokasyon', tip: 'roText', w: 150 },
         { b: 'Şirket', k: 'sirket', tip: 'roText' },
@@ -174,7 +322,7 @@
     ciz(kap, ay) {
       const app = GT.app, dr = durum();
       const bas = app.baslik(kap, 'Fiyatlar', `${u.ayAd(ay)} · Botaş fiyatları, LNG/CNG hizmet ve sistem kullanım bedelleri · TÜFE ayrı sayfada`, [GT.kontrol.dugme(ay), ['hizmet', 'bedel', 'skb', 'il', 'skbtum'].includes(dr.sekme) ? null : { yazi: '📉 TÜFE →', tik: () => app.git('tufe') }]); // v46: o sekmelerde TÜFE şeridinin kendi düğmesi var
-      const sek = u.el('<div class="sekmeler"><button data-s="botas">Botaş birim fiyatları giriş</button><button data-s="hizmet">LNG/CNG Hizmet fiyatı giriş</button><button data-s="gecmis">Botaş fiyat geçmişi</button><button data-s="bedel">SKB / Hizmet bedelleri</button><button data-s="il">Dağıtım Şirketi Bazlı tüm fiyatlar</button><button data-s="skbtum" title="Bütün şirketlerin 2005’ten bugüne sistem kullanım bedelleri, uzun liste; Excel’e hazır">Tüm SKB · Excel</button></div>');
+      const sek = u.el('<div class="sekmeler"><button data-s="botas">Botaş birim fiyatları giriş</button><button data-s="gecmis">Botaş fiyat geçmişi</button><button data-s="hizmet">LNG/CNG Hizmet fiyatı giriş</button><button data-s="bedel">SKB / Hizmet bedelleri</button><button data-s="il">Dağıtım Şirketi Bazlı tüm fiyatlar</button><button data-s="skbtum" title="Bütün şirketlerin 2005’ten bugüne sistem kullanım bedelleri, uzun liste; Excel’e hazır">Tüm SKB · Excel</button></div>');
       if (dr.sekme === 'skb') dr.sekme = 'bedel'; // v41'deki adı
       if (!sek.querySelector(`[data-s="${dr.sekme}"]`)) dr.sekme = 'botas';
       sek.querySelector(`[data-s="${dr.sekme}"]`).classList.add('aktif');
@@ -195,6 +343,8 @@
       const paylas = dr.sekme === 'botas' ? girisPaylas(botasFiyat(alan, ay, dr)) : dr.sekme === 'gecmis' ? GT.tarife.fiyatSayfasi(alan, ay) : dr.sekme === 'bedel' ? GT.tarife.hizmetSayfasi(alan, ay) : dr.sekme === 'il' ? GT.tarife.ilSayfasi(alan, ay) : dr.sekme === 'skbtum' ? GT.tarife.skbTumSayfasi(alan, ay) : girisPaylas(hizmet(alan, ay, dr));
       // v42 (kullanıcı istedi): sağ üstte, ekranda görünenin tamamını paylaşan düğme
       if (paylas) bas.querySelector('.araclar').appendChild(GT.paylas.buton(paylas, 'Sayfayı paylaş'));
+      // v62 (kullanıcı istedi): giriş sekmelerinde sayfa kilidi en sağda; önce program kilidi açılır
+      if (giris && !app.salt) bas.querySelector('.araclar').appendChild(sayfaKilitDugme(dr));
     },
   };
 })();
