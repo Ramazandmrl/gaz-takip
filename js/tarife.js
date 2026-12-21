@@ -806,6 +806,7 @@
       .then((v) => {
         if (!v) return;
         const x = v === 'gecmis' ? e.durum() : null;
+        if (x) T.gecmisIlk = x.sec; // v65: yeni geçmiş sekmesi bu seçimle açılır
         GT.app.git('fiyatlar', { sekme: v === 'git' ? 'botas' : 'gecmis', kwh: false }, x ? () => sakla({ kadl: x.sec, alan: x.alan, g: gorunumSec(D().pg) }) : null);
       });
   };
