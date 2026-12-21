@@ -4974,3 +4974,46 @@ html.tel .ak-balon { display: none; }
 .kn-b.onay .kn-ik { color: var(--yesil); }
 .kn-b.onay .kn-m { color: var(--soluk); }
 @media (max-width: 700px) { .kn-e { flex-wrap: wrap; } .kn-e-is { flex-direction: row; width: 100%; padding-left: 28px; } }
+
+/* ===== v67 (2026-12-21) Botaş fiyat geçmişi: kullanım amaçları alt alta iki sütun, sağda açılır kapanır "Kapanan kullanım amaçları",
+   bölümler arasında ince düz çizgi, Fiyat ve Dönem en altta büyük düğmelerle (kullanıcı istedi) ===== */
+.tg .pn-secenek > * + * { border-top: 1px solid rgba(var(--kr), .16); }
+.fy-amacbol { display: flex; align-items: stretch; padding: 8px 10px; }
+.fy-amaclar { display: grid; grid-template-columns: 102px auto; grid-template-rows: auto 1fr; gap: 6px 10px; flex: 0 1 auto; }
+.fy-et { font-family: var(--f-baslik); font-weight: 800; font-size: 11.5px; line-height: 1.2; text-transform: uppercase; letter-spacing: .03em; color: var(--yazi); }
+.fy-amaclar > .fy-et { grid-column: 1; grid-row: 1; padding-top: 6px; }
+.fy-amaclar > .tg-isr.hepsi { grid-column: 1; grid-row: 2; align-self: start; justify-self: start; }
+.fy-liste { grid-column: 2; grid-row: 1 / 3; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--satir, 5), auto); grid-template-columns: repeat(2, minmax(0, 236px)); gap: 5px 8px; }
+.tg .pn-secenek .kd-cip.fy-amac { display: flex; align-items: center; width: 100%; min-height: 30px; padding: 4px 11px; font-size: 13px; line-height: 1.25; text-align: left; }
+.fy-kapbol { flex: 1 1 280px; min-width: 0; margin-left: 16px; padding-left: 16px; border-left: 1px solid rgba(var(--kr), .16); }
+.fy-kapbol > summary { display: flex; align-items: center; gap: 8px; padding: 6px 0; cursor: pointer; list-style: none; }
+.fy-kapbol > summary::-webkit-details-marker { display: none; }
+.fy-kapbol > summary::after { content: "▾"; margin-left: 2px; color: var(--y-5e6e87); }
+.fy-kapbol[open] > summary::after { content: "▴"; }
+.fy-kapbol > summary:hover .fy-et { color: var(--vurgu-yazi); }
+.fy-kapbol > summary:focus-visible { outline: 2px solid var(--vurgu-c); outline-offset: 2px; border-radius: 4px; }
+.fy-say { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: rgba(var(--kr), .12); font-size: 12px; font-weight: 700; color: var(--y-41536e); font-variant-numeric: tabular-nums; }
+.fy-kapbol > summary small { font-size: 12px; font-weight: 600; color: var(--vurgu-yazi); }
+.fy-kapbol ul { display: grid; gap: 7px; margin: 4px 0 2px; padding: 0; list-style: none; }
+.fy-kapbol li { display: grid; gap: 2px; }
+.fy-kapbol li > span { padding-left: 2px; font-size: 12px; color: var(--y-41536e); font-variant-numeric: tabular-nums; }
+.tg .pn-secenek .fy-kapbol .kd-cip.fy-amac { width: auto; justify-self: start; }
+.fy-kapbol .kd-cip.fy-amac:not(.aktif) { border-style: dashed; background: transparent; }
+.fy-kapbol .kd-cip.fy-amac:not(.aktif):hover { border-style: solid; }
+.tg .pn-secenek > .pn-grup.fy-rahat { gap: 6px; padding-top: 7px; padding-bottom: 7px; }
+html:not(.tel) .tg .pn-secenek .pn-grup.fy-rahat > .et { top: 50%; transform: translateY(-50%); }
+.tg .pn-secenek .pn-grup.fy-rahat .kd-cip { min-width: 92px; min-height: 32px; padding: 5px 14px; font-size: 13.5px; text-align: center; }
+html.tel .fy-amacbol { display: block; padding: 8px; }
+html.tel .fy-amaclar { grid-template-columns: auto 1fr; }
+html.tel .fy-amaclar > .fy-et { grid-column: 1; grid-row: 1; }
+html.tel .fy-amaclar > .tg-isr.hepsi { grid-column: 2; grid-row: 1; }
+html.tel .fy-liste { grid-column: 1 / 3; grid-row: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.tel .tg .pn-secenek .kd-cip.fy-amac { font-size: 13px; padding: 6px 8px; }
+html.tel .fy-kapbol { margin: 10px 0 0; padding: 8px 0 0; border-left: 0; border-top: 1px solid rgba(var(--kr), .16); }
+html.tel .tg .pn-secenek .pn-grup.fy-rahat .kd-cip { min-width: 0; padding: 7px 11px; }
+html.tel .tg-kadsec > .fy-amacbol { border-top: 1px solid rgba(var(--kr), .16); }
+html.tel .tg-kadsec .fy-amaclar > .fy-et { display: none; }
+html.tel .tg-kadsec .fy-amaclar > .tg-isr.hepsi { grid-column: 1 / 3; }
+.fy-amaclar { align-self: start; align-content: start; }
+.fy-liste { align-content: start; }
+.fy-kapbol ul { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px 14px; }
