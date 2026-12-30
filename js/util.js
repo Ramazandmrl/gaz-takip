@@ -102,19 +102,19 @@
       }
       return '';
     },
-    /** Kullanım amacı ve kademe (v43, kullanıcı istedi): Konut, Serbest tüketici, Elektrik üretimi… "Kullanım amacı"dır; yalnız 1, 2, 3… "Kademe"dir.
+    /** Kullanım amacı ve kademe (v43, kullanıcı istedi): Konut, Serbest Tüketici, Elektrik Üretimi… "Kullanım amacı"dır; yalnız 1, 2, 3… "Kademe"dir.
         Verideki kategori adları ("kademe1", "Konut 2"…) değişmez, ekranda hep bu adlar yazar.
-        → { amac: 'Serbest tüketici', no: 1, cng, alt: '1. Kademe · CNG', ad: 'Serbest tüketici 1. Kademe CNG' } */
+        → { amac: 'Serbest Tüketici', no: 1, cng, alt: '1. Kademe · CNG', ad: 'Serbest Tüketici 1. Kademe CNG' } */
     amac(kat) {
       let t = String(kat === null || kat === undefined ? '' : kat).trim(), no = 0, m;
       const cng = /^CNG\s+|\s+CNG$/i.test(t);
       t = t.replace(/^CNG\s+|\s+CNG$/i, '').replace(/\s*\(Cami.*\)/i, '').replace(/\s+Amaçlı(?=\s|$)/i, '');
       if ((m = t.match(/^konut\s*(\d*)$/i))) { t = 'Konut'; no = +m[1] || 1; }
-      else if (/^konut\s+şehit\s+ailesi$/i.test(t)) t = 'Şehit ailesi';
-      else if ((m = t.match(/^kademe\s*(\d+)$/i))) { t = 'Serbest tüketici'; no = +m[1]; }
+      else if (/^konut\s+şehit\s+ailesi$/i.test(t)) t = 'Şehit Ailesi';
+      else if ((m = t.match(/^kademe\s*(\d+)$/i))) { t = 'Serbest Tüketici'; no = +m[1]; }
       else if ((m = t.match(/^kademe\s*(\d+)\s+(.+)$/i))) { t = m[2]; no = +m[1]; }
-      else if ((m = t.match(/^(.+?)\s+kademe\s*(\d+)(?:\s+(.+))?$/i))) { t = m[1] + (m[3] ? ` (${m[3].toLocaleLowerCase('tr-TR')})` : ''); no = +m[2]; }
-      else t = t.replace(/^(Elektrik|Ekmek) Üreti/, '$1 üreti');
+      else if ((m = t.match(/^(.+?)\s+kademe\s*(\d+)(?:\s+(.+))?$/i))) { t = m[1] + (m[3] ? ` (${m[3]})` : ''); no = +m[2]; }
+      t = u.baslikYaz(t);
       const kad = no ? no + '. Kademe' : '';
       return { amac: t, no, cng, alt: [kad, cng ? 'CNG' : ''].filter(Boolean).join(' · '), ad: [t, kad, cng ? 'CNG' : ''].filter(Boolean).join(' ') };
     },
@@ -126,7 +126,7 @@
       const x = u.amac(kat), s = u.amac(satir);
       return s.ad === x.ad || (!x.cng && u.trLower(satir).includes(u.trLower(x.amac))) ? '' : satir;
     },
-    /** Birkaç kategori tek yazıda: ['Konut', 'Konut 2', 'Ekmek Üreticileri'] → ['Konut 1. ve 2. Kademe', 'Ekmek üreticileri'] */
+    /** Birkaç kategori tek yazıda: ['Konut', 'Konut 2', 'Ekmek Üreticileri'] → ['Konut 1. ve 2. Kademe', 'Ekmek Üreticileri'] */
     amacListe(katlar) {
       const gr = [];
       for (const k of katlar) { const x = u.amac(k); let g = gr.find((z) => z.amac === x.amac && z.cng === x.cng); if (!g) gr.push((g = { amac: x.amac, cng: x.cng, no: [] })); if (x.no) g.no.push(x.no); }
@@ -377,13 +377,39 @@
       if (t) s.classList.add('bk', 'bk-' + t);
     });
   };
+  // ---------- v78 (kullanıcı istedi): "ilk kelime büyük başlamış, ikinci kelime küçük harf olmasın" ----------
+  // Başlık, düğme, sekme ve sütun adlarında her kelime büyük harfle başlar. TDK kuralı: ve, ile, veya, ya, da, de, ki ve soru eki küçük kalır;
+  // birimler (mn, bin, kr, kWh …) olduğu gibi yazılır. Cümleler (uzun ya da noktayla biten yazılar) ve verinin kendisi değişmez, yalnız görünüşü.
+  const KUCUK = new Set('ve ile veya ya da de ki mi mı mu mü mn mlr bin kr x vb vs kcal kg km cm dk sn'.split(' '));
+  /** 'Yıllar ve aylar' → 'Yıllar ve Aylar'; HTML etiketlerine ve &quot; gibi işaretlere dokunmaz */
+  u.baslikYaz = (s) => String(s === null || s === undefined ? '' : s).replace(/<[^>]*>|&[a-z#0-9]+;|[^\s<&]+/gi, (w) => {
+    if (w[0] === '<' || w[0] === '&' || /[@_\\]|\.[a-zçğıöşü0-9]|Sm3|m3|kWh/i.test(w) || /^n[-–]?\d/.test(w)) return w;
+    return w.replace(/(^|[/(“"‘[])([a-zçğıöşü][a-zçğıöşüâîû]*)/g, (t, o, k) => (KUCUK.has(k) ? t : o + k[0].toLocaleUpperCase('tr') + k.slice(1)));
+  });
+  /** Cümlenin ilk harfi büyük: '<b>kasım</b> ile aynı' → '<b>Kasım</b> ile aynı'; birimle başlıyorsa değişmez */
+  u.ilkB = (s) => String(s === null || s === undefined ? '' : s).replace(/^((?:<[^>]*>|\s)*)([a-zçğıöşü])([^\s<]*)/, (t, o, h, k) => ((KUCUK.has(h + k) && !['ve', 'ya', 'da', 'de'].includes(h + k)) || /^[-–]\d|\.[a-z]/.test(k) ? t : o + h.toLocaleUpperCase('tr') + k));
+  const YAZIM = 'h1,h2,h3,h4,th,button,summary,legend,label,option[value],td.sabit,td.ad,.btn,.rozet,.sekme,.et', YAZMA = 'small,p,svg,style,script,input,textarea,[contenteditable],.duz-yazi,.soluk,.alt';
+  /** Başlık türü yazılar her çizimden sonra düzeltilir: eski ekranlar da aynı kuralla yazılır */
+  u.yazimDuzelt = function (kok) {
+    for (const e of (kok || document).querySelectorAll(YAZIM)) {
+      const t = e.textContent; if (e._yz === t) continue;
+      if (/(^|[\s/(“"])[a-zçğıöşü]/.test(t)) {
+        const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;
+        while ((n = w.nextNode())) { const v = n.nodeValue; if (!/[a-zçğıöşü]/.test(v) || (n.parentElement !== e && n.parentElement.closest(YAZMA)) || /[.!?:…]\s*$/.test(v.trim()) && v.trim().split(/\s+/).length > 3 || v.trim().split(/\s+/).length > 8) continue; const y = u.baslikYaz(v); if (y !== v) n.nodeValue = y; }
+      }
+      e._yz = e.textContent;
+    }
+  };
+  /** İki yazı, büyük / küçük harf farkı olmadan aynı mı */
+  u.ayniYazi = (a, b) => u.trLower(String(a).trim()) === u.trLower(String(b).trim());
   if (typeof MutationObserver !== 'undefined') {
     let bekleyen = 0;
+    const isle = () => { u.birimVurgula(document); u.yazimDuzelt(document); };
     const gozcu = new MutationObserver(() => {
       if (bekleyen) return;
-      bekleyen = requestAnimationFrame(() => { bekleyen = 0; u.birimVurgula(document); });
+      bekleyen = requestAnimationFrame(() => { bekleyen = 0; isle(); });
     });
-    const basla = () => { gozcu.observe(document.body, { childList: true, subtree: true }); u.birimVurgula(document); };
+    const basla = () => { gozcu.observe(document.body, { childList: true, subtree: true }); isle(); };
     if (document.body) basla(); else document.addEventListener('DOMContentLoaded', basla);
   }
 })();
