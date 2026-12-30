@@ -139,7 +139,7 @@
 
   function vurgula(sayfa, ad, n) {
     const kap = document.querySelector('#icerik');
-    const tr = kap && kap.dataset.sayfa === sayfa ? [...kap.querySelectorAll('table tbody tr')].find((r) => { const c = r.querySelector('td.sabit, th'); return c && (c.dataset.ad || c.textContent.trim()) === ad; }) : null;
+    const tr = kap && kap.dataset.sayfa === sayfa ? [...kap.querySelectorAll('table tbody tr')].find((r) => { const c = r.querySelector('td.sabit, th'); return c && u.ayniYazi(c.dataset.ad || c.textContent, ad); }) : null;
     if (!tr) { if (n < 25) setTimeout(() => vurgula(sayfa, ad, n + 1), 100); return; }
     tr.scrollIntoView({ block: 'center' });
     tr.classList.remove('ht-vurgu'); void tr.offsetWidth; tr.classList.add('ht-vurgu');
