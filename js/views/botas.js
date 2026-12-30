@@ -458,13 +458,13 @@
     app.gir('fiyatlar', { sekme: 'botas', kwh: false }); // giriş Sm3 fiyatıyla
     const bul = (n) => {
       const kap = document.querySelector('#icerik');
-      const tr = kap && kap.dataset.sayfa === 'fiyatlar' ? [...kap.querySelectorAll('table.grid tbody tr')].find((r) => { const c = r.querySelector('td.sabit'); return c && c.textContent.trim() === u.amac(kat).ad; }) : null;
+      const tr = kap && kap.dataset.sayfa === 'fiyatlar' ? [...kap.querySelectorAll('table.grid tbody tr')].find((r) => { const c = r.querySelector('td.sabit'); return c && u.ayniYazi(c.textContent, u.amac(kat).ad); }) : null;
       if (!tr) { if (n < 25) setTimeout(() => bul(n + 1), 100); return; }
       tr.scrollIntoView({ block: 'center' });
       tr.classList.remove('ht-vurgu'); void tr.offsetWidth; tr.classList.add('ht-vurgu');
       setTimeout(() => tr.classList.remove('ht-vurgu'), 3000);
       const ths = [...tr.closest('table').querySelectorAll('thead th')];
-      const ci = ths.findIndex((th) => th.textContent.replace(/[✎🔒]/gu, '').trim() === (no === 2 ? '2. fiyat' : 'Botaş fiyatı'));
+      const ci = ths.findIndex((th) => u.ayniYazi(th.textContent.replace(/[✎🔒]/gu, ''), no === 2 ? '2. fiyat' : 'Botaş fiyatı'));
       const i = tr.querySelector(`input.gi[data-c="${ci}"]`) || tr.querySelector('input.gi');
       if (i) { i.focus({ preventScroll: true }); try { i.select(); } catch (e) { /* bazı kutular seçilemez */ } }
     };
