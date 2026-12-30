@@ -59,8 +59,8 @@
     b.removeAttribute('title');
     let bl = b.querySelector('.ak-balon');
     if (!bl) { bl = u.el('<span class="ak-balon" role="tooltip" id="akBalon"></span>'); b.append(bl); b.setAttribute('aria-describedby', 'akBalon'); }
-    bl.innerHTML = kl ? '<b>Program kilidini açar</b>Açılınca Ayarlar’dan boş veri girilebilir. Dolu veri yine kilitlidir.'
-      : '<b>Program kilidini kapatır</b>Bütün sayfalarda veri girişi kapanır; açık kalan sayfa ve ay kilitleri de kilitlenir.';
+    bl.innerHTML = kl ? '<b>Program Kilidini Açar</b>Açılınca Ayarlar’dan boş veri girilebilir. Dolu veri yine kilitlidir.'
+      : '<b>Program Kilidini Kapatır</b>Bütün sayfalarda veri girişi kapanır; açık kalan sayfa ve ay kilitleri de kilitlenir.';
   };
 
   // ---------------- kilitle / aç ----------------
