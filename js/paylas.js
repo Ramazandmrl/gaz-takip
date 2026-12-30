@@ -36,6 +36,9 @@
   };
   const TEMA = { normal: MAVI, bordo: Object.assign({}, MAVI, { artis: '#2C5C9C' }) }; // Ödemeler'de artış da koyu yazılır ('bordo' adı eski kayıtlar için kaldı)
   let R = TEMA.normal;
+  /** Satırın grup rengi (v78; satir.gr: 'en' Enerya, 'bm' Büyük Marmara), ekrandaki tablolarla aynı: grup satırı dolu renk + beyaz yazı, şirketleri aynı rengin açığı (z2 zebra) */
+  const GRUP = { en: { c: '#232349', z: '#F6F7FC', z2: '#ECEFF8' }, bm: { c: '#00736F', z: '#F1FAF8', z2: '#E3F4F1' } };
+  const satirRenk = (s, z) => { const g = GRUP[s.gr], t = s.tip || ''; return !g || (t && t !== 'grup' && t !== 'alt') ? null : t === 'grup' ? { zemin: g.c, renk: '#FFFFFF' } : { zemin: z % 2 ? g.z2 : g.z, renk: null }; };
   /** Modelin teması (m.tema) ya da paylaşımın yapıldığı sayfa: Ödemeler kendi temasıyla, diğerleri programın renkleriyle */
   const temaSec = (m) => {
     const sayfa = (document.getElementById('icerik') || {}).dataset;
@@ -206,6 +209,7 @@
         const tip = s.tip || '', hc = s.h.map(hucre), son = si === b.satirlar.length - 1;
         let zemin = R.govde, renk = R.murekkep, kalin = false, boy = 13;
         if (tip === 'grup') { zemin = R.grup; kalin = true; z = 0; } else if (tip === 'oran') { zemin = R.altZemin; kalin = true; boy = 12; z = 0; } else if (tip === 'toplam') { zemin = R.toplam; kalin = true; } else if (tip === 'vurgu') { zemin = R.vurgu; renk = R.vurguYazi; kalin = true; z++; } else { zemin = z % 2 ? R.zebra : R.govde; z++; }
+        const gk = satirRenk(s, z); if (gk) { zemin = gk.zemin; renk = gk.renk || renk; }
         // alt alta satırlar: rakam · kWh · oran
         const kat = ['y']; if (hc.some((c) => c.y2)) kat.push('y2'); if (altta && hc.some((c) => c.d)) kat.push('d');
         kat.forEach((ne, ki) => {
@@ -489,6 +493,7 @@
           else if (s.tip === 'toplam') zemin = R.toplam;
           else if (s.tip === 'vurgu') { zemin = R.vurgu; z++; }
           else { zemin = z % 2 ? R.zebra : R.govde; z++; }
+          const gk = satirRenk(s, z); if (gk) zemin = gk.zemin;
           kutu(zemin, PAD, y, t.gen, sh);
           if (s.tip === 'toplam') kutu(R.murekkep, PAD, y, t.gen, 1.5);
           else kutu(R.cizgi, PAD, y + sh - 1, t.gen, 1);
@@ -497,7 +502,7 @@
           t.kol.forEach((k, j) => {
             const cc = hc[j];
             if (cc.vurgu) kutu(R.vurgu, px, y, k.w, sh - 1);
-            const renk = cc.oran ? oranRengi(cc.oran) : cc.vurgu || s.tip === 'vurgu' ? R.vurguYazi : cc.soluk ? R.pasif : j === 0 && s.tip === 'alt' ? R.altYazi : R.murekkep;
+            const renk = cc.oran ? oranRengi(cc.oran) : cc.vurgu || s.tip === 'vurgu' ? R.vurguYazi : cc.soluk ? R.pasif : j === 0 && s.tip === 'alt' ? R.altYazi : (gk && gk.renk) || R.murekkep;
             const f = hf(s, cc);
             const dRenk = oranRengi(cc.dTip);
             if (k.sol) {
@@ -615,6 +620,7 @@
         const tip = s.tip || '';
         let zemin = R.govde, renk = R.murekkep, kalin = false;
         if (tip === 'grup') { zemin = R.grup; kalin = true; z = 0; } else if (tip === 'oran') { zemin = R.altZemin; kalin = true; z = 0; } else if (tip === 'toplam') { zemin = R.toplam; kalin = true; } else if (tip === 'vurgu') { zemin = R.vurgu; renk = R.vurguYazi; kalin = true; z++; } else { zemin = z % 2 ? R.zebra : R.govde; z++; }
+        const gk = satirRenk(s, z); if (gk) { zemin = gk.zemin; renk = gk.renk || renk; }
         satirlar.push(kol.map((k, i) => {
           const c = hucre(s.h[k.j]), ham = c[k.ne], sayi = sayiCoz(ham), oran = k.ne === 'd' ? c.dTip : c.oran;
           const st = { z: c.vurgu ? R.vurgu : zemin, c: R.dikey, h: k.sol ? 'left' : 'right', r: oran ? oranRengi(oran) : k.ne === 'y2' ? R.kwh : c.vurgu ? R.vurguYazi : c.soluk ? R.pasif : renk };
@@ -835,7 +841,13 @@
   /** Paylaş düğmesi + menüsü. modelFn: tıklanınca o anki tabloyu verir. o.ikon (v30, küçük kutular için): yazısız paylaş
       ikonu; o.ad: ikonun okunan adı ("Denizli: paylaş") */
   const PAY_SVG = GT.ikon('gonder');
-  P.buton = function (modelFn, yazi, o = {}) {
+  /** Başlıkların yazımı (v78): tablo, bölüm, sütun ve sütun grubu adlarında her kelime büyük harfle başlar (u.baslikYaz) */
+  P.yazim = function (m) {
+    if (!m) return m; const b = (s) => (typeof s === 'string' ? u.baslikYaz(s) : s);
+    return Object.assign({}, m, { baslik: b(m.baslik), bolumler: (m.bolumler || []).map((x) => Object.assign({}, x, { baslik: b(x.baslik) }, x.kolonlar ? { kolonlar: x.kolonlar.map((k) => (typeof k === 'string' ? b(k) : Object.assign({}, k, { ad: b(k.ad) }, k.grup ? { grup: b(k.grup) } : {}))) } : {})) });
+  };
+  P.buton = function (modelFn0, yazi, o = {}) {
+    const modelFn = () => P.yazim(modelFn0());
     const ic = o.ikon ? PAY_SVG : `${PAY_SVG}${u.esc(yazi || 'Paylaş')} ▾`, tel = mobil();
     const sec = (p, ad, alt, ik) => `<button type="button" role="menuitem" data-p="${p}">${GT.ikon(ik)}<b>${ad}</b><span>${alt}</span></button>`;
     const grup = (a, ad, alt, ik) => `<button type="button" role="menuitem" class="pm-excel" data-adim-ac="${a}" aria-haspopup="menu">${GT.ikon(ik)}<b>${ad}</b><span>${alt}</span><i class="pm-ok" aria-hidden="true">›</i></button>`;
