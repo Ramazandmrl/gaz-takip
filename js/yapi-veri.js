@@ -29,7 +29,9 @@
   Y.sirket = (k) => Y.sirketler().find((s) => s.k === k);
   Y.grupMu = (sec) => sec === 'tum' || sec.startsWith('g:');
   Y.kodlar = (sec) => (sec === 'tum' ? Y.sirketler() : sec.startsWith('g:') ? Y.sirketler().filter((s) => 'g:' + s.g === sec) : Y.sirketler().filter((s) => s.k === sec));
-  Y.secAd = (sec) => (sec === 'tum' ? 'Tüm şirketler' : sec.startsWith('g:') ? (Y.gruplar().find((g) => g.id === sec) || { ad: sec.slice(2) }).ad : (Y.sirket(sec) || { ad: sec }).ad);
+  Y.secAd = (sec) => (sec === 'tum' ? 'Tüm Şirketler' : sec.startsWith('g:') ? (Y.gruplar().find((g) => g.id === sec) || { ad: sec.slice(2) }).ad : (Y.sirket(sec) || { ad: sec }).ad);
+  /** Grubun rengi (v78, kullanıcı istedi: "Enerya kendi renginde, Büyük Marmara kendi renklerinde"): 'en' | 'bm' | ''; tonları css/yapi.css'te data-gr */
+  Y.renk = (sec) => { const g = sec.startsWith('g:') ? sec.slice(2) : (Y.sirket(sec) || {}).g; return g === 'Enerya' ? 'en' : g === DIGER ? 'bm' : ''; };
   Y.secGecerli = (sec) => sec === 'tum' || Y.gruplar().some((g) => g.id === sec) || !!Y.sirket(sec);
 
   // ---------------- aylar ----------------
@@ -56,11 +58,14 @@
     }
     return m;
   });
+  /** Satış türleri: 'satis' (Tutar + SKB), 'stu' (gaz tutarı), 'sskb' (sistem kullanım bedeli). Raporda Botaş ile LNG / CNG ayrımı yoktur */
+  Y.satisMi = (tur) => tur === 'satis' || tur === 'stu' || tur === 'sskb';
   const alisVar = (ay) => Y.aylar('alis').includes(ay);
   Y.deg = function (tur, S, ay) {
-    if (tur === 'satis') {
+    if (Y.satisMi(tur)) {
       if (!GT.satis.var()) return null;
       const a = GT.satis.veri().ay[ay], d = a && a[S.k]; if (!d || !d.s[1]) return null;
+      if (tur !== 'satis') return { s: d.s[1], t: d.s[tur === 'stu' ? 2 : 3] || null };
       return { s: d.s[1], t: d.s[2] + d.s[3] || null, tu: d.s[2], skb: d.s[3] };
     }
     if (!alisVar(ay)) return null;
@@ -76,7 +81,7 @@
     for (const S of Y.kodlar(sec)) for (const a of [].concat(aylar)) { const d = Y.deg(tur, S, a); if (!d) continue; r.s += d.s; if (d.t !== null) r.t += d.t; }
     return r;
   };
-  Y.yilTop = (tur, sec, y) => Y.tpl(tur, sec, Y.aylar(tur === 'satis' ? 'satis' : 'alis').filter((a) => Y.yil(a) === y));
+  Y.yilTop = (tur, sec, y) => Y.tpl(tur, sec, Y.aylar(Y.satisMi(tur) ? 'satis' : 'alis').filter((a) => Y.yil(a) === y));
   /** Satışın ayrıntısı: { s, tu: gaz tutarı, skb, t } */
   Y.satisAyrinti = function (sec, aylar) {
     const r = { s: 0, tu: 0, skb: 0 };
@@ -139,7 +144,7 @@
   // ---------------- birim fiyatlar ----------------
   /** Boru hattı gazının kullanım amaçları (CNG ve Taşıma hariç), fiyatı hiç girilmemiş olanlar listelenmez */
   Y.fiyatAmac = () => h.bellek('y|famac', () => {
-    const sira = (k) => { const x = u.amac(k.ad); return (x.amac === 'Konut' ? 0 : k.tip === 'Konut' ? 10 : x.amac === 'Serbest tüketici' ? 20 : 30) + x.no; }, son = GT.app.sonAy();
+    const sira = (k) => { const x = u.amac(k.ad); return (x.amac === 'Konut' ? 0 : k.tip === 'Konut' ? 10 : x.amac === 'Serbest Tüketici' ? 20 : 30) + x.no; }, son = GT.app.sonAy();
     return (GT.S.ana.kategoriler || []).filter((k) => k.tip !== 'Taşıma' && !u.amac(k.ad).cng && !h.botasFiyat(son, k.ad).yok).map((k) => ({ kat: k.ad, tip: k.tip, ad: u.amac(k.ad).ad, i: sira(k) })).sort((a, b) => a.i - b.i);
   });
   /** { f, o, f2, o2, iki: ay içinde değişti mi, dev: önceki aydan mı } ya da null */
@@ -148,7 +153,7 @@
     const x = h.botasFiyat(ay, kat); if (x.yok) return null;
     return { f: x.f1, o: x.o1, f2: x.f2, o2: x.o2, iki: Math.abs(x.f1 - x.f2) > 1e-9 || Math.abs(x.o1 - x.o2) > 1e-9, dev: x.devralindi ? x.kaynak : '' };
   };
-  Y.anaFiyat = () => { const l = Y.fiyatAmac(); return [l.find((x) => x.tip === 'Konut'), l.find((x) => x.tip === 'Serbest' && u.amac(x.kat).amac === 'Serbest tüketici') || l.find((x) => x.tip === 'Serbest')].filter(Boolean); };
+  Y.anaFiyat = () => { const l = Y.fiyatAmac(); return [l.find((x) => x.tip === 'Konut'), l.find((x) => x.tip === 'Serbest' && u.amac(x.kat).amac === 'Serbest Tüketici') || l.find((x) => x.tip === 'Serbest')].filter(Boolean); };
   /** Ayın hizmet fiyatlarına uygulanan TÜFE: { ka: kaynak ay (n-2), o: oran ya da null } */
   Y.tufe = (ay) => ({ ka: h.tufeKaynakAy(ay), o: h.tufeUygulanan(ay) });
   Y.sonTufe = () => { const a = GT.endeks.sonGirilen(); return a ? { ay: a, o: h.tufeDegisim(a), y: GT.endeks.yillik('tufe', a) } : null; };
