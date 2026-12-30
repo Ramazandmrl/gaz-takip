@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F2F2F7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Gaz Takip">
+  <title>Gaz Takip Programı</title>
+  <link rel="icon" href="icons/icon.svg?v=61" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png?v=61" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=61">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script src="js/tema.js"></script>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/yapi.css">
+</head>
+<body>
+  <header class="ust y-ust">
+    <button type="button" id="yTelGeri"><i data-simge="sol"></i><span>Gaz Takip</span></button>
+    <a class="y-marka" href="#/ana" title="Ana sayfa"><img src="icons/icon-192.png" alt=""><div><b>Gaz Takip</b><small>Alış, satış, ödeme</small></div></a>
+    <nav class="y-sekmeler" id="ySekmeler" aria-label="Bölümler"></nav>
+    <div class="y-ust-sag">
+      <button type="button" id="sayfaGeri" disabled aria-label="Önceki sayfa" title="Önceki sayfa" class="y-yuv"><i data-simge="sol"></i></button>
+      <div class="geri-grup">
+        <button type="button" id="geriAl" class="y-yuv" disabled aria-label="Geri al" title="Geri al (Ctrl+Z)"><i data-simge="geri"></i></button>
+        <button type="button" id="ileriAl" class="y-yuv" disabled aria-label="Yinele" title="Yinele (Ctrl+Y)"><i data-simge="ileri"></i></button>
+      </div>
+      <button type="button" class="y-yazili" id="senkron" data-durum="yerel" title="GitHub senkron durumu"><span class="nokta"></span><span class="metin">Senkron…</span></button>
+      <button type="button" class="y-yazili kullanici gizli" id="kullanici" title="Sisteme giriş"><i data-simge="kisi"></i><span class="metin">Giriş</span></button>
+      <button type="button" class="y-yuv" id="yTema"></button>
+      <button type="button" class="y-yazili ana-kilit gizli" id="anaKilit"><span class="ik"></span><span class="metin"></span></button>
+      <div class="ust-surum" id="ustSurum"></div>
+      <button type="button" class="y-yuv" id="cik" aria-label="Çıkış" title="Çıkış: açık kalan bütün giriş alanlarını kilitler ve programı kapatır"><i data-simge="cikis"></i></button>
+    </div>
+  </header>
+  <button class="senkron-serit" id="senkronSerit" data-durum="yerel" title="GitHub senkron durumu">
+    <span class="nokta" data-ikon="bag"></span><span class="metin">Senkron…</span><span class="eylem"></span>
+  </button>
+
+  <main id="icerik"><div class="yukleniyor">Yükleniyor…</div></main>
+
+  <script src="js/util.js"></script>
+  <script src="js/ikon.js"></script>
+  <script src="js/fark.js"></script>
+  <script src="js/xlsx.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/github.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/baglan.js"></script>
+  <script src="js/kurulum.js"></script>
+  <script src="js/hesap.js"></script>
+  <script src="js/endeks-veri.js"></script>
+  <script src="js/endeks.js"></script>
+  <script src="js/endeks-cek.js"></script>
+  <script src="js/grid.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/kilit.js"></script>
+  <script src="js/gorunum.js"></script>
+  <script src="js/paylas.js"></script>
+  <script src="js/kontrol.js"></script>
+  <script src="js/hatirlat.js"></script>
+  <script src="js/ozet.js"></script>
+  <script src="js/trend.js"></script>
+  <script src="js/tarife.js"></script>
+  <script src="js/satis.js"></script>
+  <script src="js/yapi-simge.js"></script>
+  <script src="js/yapi-veri.js"></script>
+  <script src="js/kabuk.js"></script>
+  <script src="js/km.js"></script>
+  <script src="js/limit-il.js"></script>
+  <script src="js/tarife-hizmet.js"></script>
+  <script src="js/tarife-skb.js"></script>
+  <script src="js/tarife-il.js"></script>
+  <script src="js/tarife-tahta.js"></script>
+  <script src="js/tarife-defter.js"></script>
+  <script src="js/tarife-konut.js"></script>
+  <script src="js/views/panel.js"></script>
+  <script src="js/views/analiz.js"></script>
+  <script src="js/odeme-aylik.js"></script>
+  <script src="js/views/odemeler.js"></script>
+  <script src="js/views/botas.js"></script>
+  <script src="js/views/cng.js"></script>
+  <script src="js/views/revize.js"></script>
+  <script src="js/views/fiyatlar.js"></script>
+  <script src="js/tufe-karsi.js"></script>
+  <script src="js/tufe-pencere.js"></script>
+  <script src="js/tufe-excel.js"></script>
+  <script src="js/views/tufe.js"></script>
+  <script src="js/views/satis.js"></script>
+  <script src="js/views/icmal.js"></script>
+  <script src="js/views/rapor.js"></script>
+  <script src="js/views/sunum.js"></script>
+  <script src="js/views/takip.js"></script>
+  <script src="js/views/tanim-km.js"></script>
+  <script src="js/views/tanimlar.js"></script>
+  <script src="js/views/ayarlar.js"></script>
+  <script src="js/views/yeni.js"></script>
+  <script src="js/views/yeni-ayar.js"></script>
+</body>
+</html>
