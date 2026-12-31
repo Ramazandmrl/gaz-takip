@@ -15,7 +15,7 @@
   const S = {
     // v76: yeni bölüm sayfaları tek durumu paylaşır (js/kabuk.js › K.d); seçilen ay saklanmaz
     ana: { durum: 'yeni', k: ['sec', 'don', 'birim', 'kdv', 'mat', 'kapG'] }, odeme: { durum: 'yeni', k: ['sec', 'don', 'kdv', 'mo', 'kapG'] }, alis: { durum: 'yeni', k: ['sec', 'don', 'birim', 'kdv', 'mt', 'kapG'] },
-    satislar: { durum: 'yeni', k: ['sec', 'don', 'birim', 'kapG'] }, raporlar: { durum: 'yeni', k: ['sec', 'don', 'birim', 'kdv', 'rap'] }, ayar: { durum: 'yeni', k: ['ayar'] },
+    satislar: { durum: 'yeni', k: ['sec', 'don', 'birim', 'kapG'] }, raporlar: { durum: 'yeni', k: ['sec', 'don', 'birim', 'kdv', 'rap'] }, veri: { durum: 'yeni', k: ['kdv'] }, ayar: { durum: 'yeni', k: ['ayar'] },
     odemeler: { ls: { 'gt.panelBotasMod': 'ay', 'gt.panelBotasSec': '[]', 'gt.panelCngMod': 'ay', 'gt.panelCngTed': '[]' } },
     satis: { durum: 'satis', k: ['grup', 'kod', 'sekme', 'olcu', 'tur', 'hepsi', 'acik'] },
     botas: { durum: 'botas', k: ['sirket', 'grup', 'sekme', 'alan', 'ayrinti'] },
