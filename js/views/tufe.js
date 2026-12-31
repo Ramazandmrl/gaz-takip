@@ -67,7 +67,7 @@
     else if (acik) {
       tip = 'bekler';
       bas = `${u.ayAd(a)} TÜFE'si açıklandı${r === null ? '' : `: ${yz(r)}`}`;
-      alt = salt ? 'Programa henüz işlenmedi (bilgisayardan güncellenir).' : `Programda henüz yok. ${GT.app.izleme() ? 'Önce “Ayarlar’dan gir” düğmesine, sonra ' : GT.app.anaKilitli() ? 'Önce sağ üstteki kilidi açın, sonra ' : ''}Güncelle'ye basın: rakam çekilir ve TÜFE'nin kullanıldığı her yere işlenir.`;
+      alt = salt ? 'Programa henüz işlenmedi (bilgisayardan güncellenir).' : `Programda henüz yok. ${GT.app.izleme() ? 'Önce “Veri gir” düğmesine, sonra ' : GT.app.anaKilitli() ? 'Önce sağ üstteki kilidi açın, sonra ' : ''}Güncelle'ye basın: rakam çekilir ve TÜFE'nin kullanıldığı her yere işlenir.`;
     } else { tip = 'tamam'; bas = `TÜFE güncel: ${s ? `${u.ayAd(s)} ${yz(sd)}` : '–'}`; alt = u.esc(sira); }
     const k = u.el(`<section class="te-serit ${tip}" aria-live="polite"><i class="te-ik" aria-hidden="true">${tip === 'tamam' ? '✓' : '!'}</i><div class="te-ser-y"><b>${u.esc(bas)}</b><span>${alt}</span></div>
       ${salt ? '' : `<button type="button" class="te-guncelle"${GT.app.girisOz()}>${IKON}<span>Güncelle</span></button>`}</section>`);
