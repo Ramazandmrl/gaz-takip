@@ -333,7 +333,7 @@
 
   // ---------------- üst çubuk ----------------
   K.menuCiz = function () {
-    u.$('#ySekmeler').innerHTML = '<span class="y-kayan" aria-hidden="true"></span>' + K.SIRA.map((b) => `<a class="y-sekme" href="#/${b}" data-yr="${b}" data-s="${b}"><span class="y-ikon">${I(K.BOL[b][1])}</span><span class="y-ad">${K.BOL[b][0]}</span>${b === 'ayar' ? '<small class="y-nokta" hidden></small>' : ''}</a>`).join('');
+    u.$('#ySekmeler').innerHTML = '<span class="y-kayan" aria-hidden="true"></span>' + K.SIRA.map((b) => `<a class="y-sekme" href="#/${b}" data-yr="${b}" data-s="${b}" title="${K.BOL[b][0]}"><span class="y-ikon">${I(K.BOL[b][1])}</span><span class="y-ad">${K.BOL[b][0]}</span>${b === 'ayar' ? '<small class="y-nokta" hidden></small>' : ''}</a>`).join('');
     u.$$('[data-simge]').forEach((e) => { e.innerHTML = I(e.dataset.simge); });
     u.$('#yTema').onclick = () => { app.geceYap(!app.gece()); K.temaGoster(); if (app.sayfa === 'ayar') app.ciz(); };
     u.$('#yTelGeri').onclick = () => (K.penAcik() ? K.penGeri() : K.BOL[app.sayfa] ? (app.sayfa === 'ayar' && D.ayar !== 'liste' ? (D.ayar = 'liste', app.ciz()) : app.git('ev')) : K.geri());
