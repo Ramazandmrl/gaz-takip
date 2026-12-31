@@ -330,6 +330,23 @@ html:not(.tel) #icerik[data-sayfa="ana"] .y-top .ic:not(.sik) .sad b { font-size
 @media (max-width: 1330px) { html:not(.tel) #icerik[data-sayfa="ana"] .y-hc:not(.boylu) > .y-top { min-height: 340px; } html:not(.tel) #icerik[data-sayfa="ana"] .y-top .ic:not(.sik) > * { min-height: 66px; } }
 @media (max-width: 1130px) { .y-sekme .y-ad { display: none; } .y-sekme { padding: 0 7px; } .y-sekme.on .y-ad { display: inline; } .y-hc { grid-column: span var(--k3, 6); } .y-ayar { grid-template-columns: 236px minmax(0, 1fr); gap: 18px; } }
 @media (max-width: 860px) { .y-ayar { grid-template-columns: minmax(0, 1fr); } .y-ayar-sol { position: static; } }
+/* v80: bilgisayarda dar pencere. Üst çubukta hiçbir düğme bir diğerinin üstüne binmez: önce logo gizlenir, daha dar pencerede sekmeler ikinci satıra iner; hiçbir düğme kaybolmaz.
+   Senkron durumu her genişlikte üst çubuktaki noktadadır (eski şerit çubuğun altında kalıyordu). Telefonun kendi düzeni var (html.tel), ona dokunmaz. */
+@media screen { html:not(.tel) { --durum: 0px; } html:not(.tel) .senkron-serit { display: none !important; } html:not(.tel) .y-ust #senkron { display: inline-flex; } }
+@media screen and (max-width: 1500px) { html:not(.tel) .y-ust #kullanici .metin { display: none; } }
+@media screen and (max-width: 1200px) { html:not(.tel) .y-ust:has(#kullanici:not(.gizli)) .y-sekme { padding: 0 7px; } html:not(.tel) .y-ust:has(#kullanici:not(.gizli)) .y-sekme.on { padding-right: 10px; } html:not(.tel) .y-ust:has(#kullanici:not(.gizli)) .y-sekme:not(.on) .y-ad { display: none; } } /* kullanıcı girişi açıkken bir düğme fazla */
+@media screen and (max-width: 860px) { html:not(.tel) .y-marka { display: none; } html:not(.tel) header.ust.y-ust { padding: 0 8px; } html:not(.tel) .y-sekme { padding: 0 5px; } html:not(.tel) .y-sekme.on { padding-right: 10px; } html:not(.tel) .y-ust:has(#kullanici:not(.gizli)) .y-sekme.on .y-ad { display: none; } html:not(.tel) .y-ust:has(#kullanici:not(.gizli)) .y-sekme.on { padding-right: 5px; } }
+@media screen and (max-width: 750px) {
+  html:not(.tel) { --ust: 130px; }
+  html:not(.tel) header.ust.y-ust { height: 110px; flex-wrap: wrap; align-content: center; gap: 4px 8px; }
+  html:not(.tel) .y-marka { display: flex; } html:not(.tel) .y-ust-sag { margin-left: auto; }
+  html:not(.tel) .y-hc:has(> .y-gr) { grid-column: 1 / -1 !important; } /* grafikte 12 ay adı yan yana sığsın */
+  html:not(.tel) .y-sekmeler { order: 3; flex: 1 0 100%; margin: 0; justify-content: space-between; }
+  html:not(.tel) .y-ust .y-sekme.on .y-ad { display: inline !important; } html:not(.tel) .y-ust .y-sekme.on { padding-right: 10px !important; }
+}
+@media screen and (max-width: 480px) { html:not(.tel) .y-ust .y-sekme.on .y-ad { display: none !important; } html:not(.tel) .y-ust .y-sekme.on { padding-right: 5px !important; } html:not(.tel) .y-marka { display: none; } }
+@media screen and (max-width: 820px) { html:not(.tel) #icerik[data-sayfa="tufe"] { --te-cub: 82px; } html:not(.tel) .te-cubuk:not(.te-kcubuk) { flex-wrap: wrap; align-content: center; gap: 6px 8px; } } /* TÜFE düğme satırı: sığmayan düğme alt satıra iner */
+@media screen and (max-width: 640px) { html:not(.tel) #icerik[data-sayfa="tufe"] { --te-cub: 0px; } html:not(.tel) .te-cubuk:not(.te-kcubuk) { position: static; height: auto; margin: 0; } } /* üç satır olunca sabit durmaz, tablo başlığı durur */
 .y-pen:focus-visible { outline: none !important; }
 @media (prefers-reduced-motion: reduce) { .y-kok *, .y-perde, .y-perde *, .y-balon { transition: none !important; animation: none !important; } }
 
