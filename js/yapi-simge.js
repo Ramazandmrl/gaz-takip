@@ -49,6 +49,7 @@
     cikis: '<path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9"/>',
     acik: '<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/>',
     ara: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
+    veri: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6.2c0 1.5 3.3 2.8 7.5 2.8M4.5 11.7v6.3c0 1.5 3 2.7 6.9 2.8M19.5 5.5v5.2M18 14v7M14.5 17.5h7"/>',
     kalem: '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17l-1 3Z"/>',
   };
   window.GT.simge = (ad, sinif) => `<svg class="y-i${sinif ? ' ' + sinif : ''}" viewBox="0 0 24 24" aria-hidden="true">${P[ad] || ''}</svg>`;
