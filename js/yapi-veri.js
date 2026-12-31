@@ -88,6 +88,11 @@
     for (const S of Y.kodlar(sec)) for (const a of [].concat(aylar)) { const d = Y.deg('satis', S, a); if (!d) continue; r.s += d.s; r.tu += d.tu; r.skb += d.skb; }
     r.t = r.tu + r.skb; return r;
   };
+  /** Satış raporunun kırılımı; alan: 'tt' tarife tipi | 'km' kar merkezi → [{ a: kod, s, t: Tutar + SKB }] */
+  Y.satisGrup = function (sec, aylar, alan) {
+    if (!GT.satis.var() || !aylar.length) return [];
+    return [...GT.satis.grup(GT.satis.sikistir(aylar), Y.kodlar(sec).map((S) => S.k), alan)].map(([a, m]) => { const r = { a, s: 0, t: 0 }; for (const v of m.values()) { r.s += v[1]; r.t += v[2] + v[3]; } return r; });
+  };
   /** Geçen yılın aynı aylarıyla karşılaştırma: yalnız iki yılda da rakamı olan şirket ve aylar sayılır → [bu yıl, geçen yıl] ya da null */
   Y.gecenYil = function (tur, sec, aylar, al) {
     let y = 0, e = 0;
