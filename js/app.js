@@ -6,7 +6,7 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 78;
+  GT.SURUM = 79;
 
   /** Sayfalar. İlk yedisi üstteki başlıklardır (v76, kullanıcı istedi); 'bol' yazanlar o başlığın altında, kutulardan açılan ayrıntı ekranlarıdır.
       Görünüşleri js/kabuk.js'tedir. "ev" telefonun uygulama klasörüdür */
@@ -445,13 +445,15 @@
     app.sayfa = GT.sayfalar[h] && (h !== 'ev' || app.telefon) ? h : kok0;
     app.girisModu = giris && !app.salt && GIRIS_SAYFA.includes(app.sayfa);
     const simdi = app.sayfa + (app.girisModu ? '?giris' : '');
-    if (onceki !== simdi) { GT.kabuk.penKapat(); GT.kabuk.balonKapat(); }
+    const gecis = rota.acildi && onceki !== simdi;
+    if (onceki !== simdi) { GT.kabuk.penKapat(true); GT.kabuk.balonKapat(); }
     const sira = history.state && history.state.gtSira, tarayiciGeri = sira !== undefined && sira !== null && sira < gezSira;
     if (sira) gezSira = sira; else { gezSira++; history.replaceState({ gtSira: gezSira }, ''); }
     if (rota.acildi && onceki !== simdi && !app._geriDon) {
       if (tarayiciGeri) gezilen.pop();
       else { gezilen.push(onceki); if (gezilen.length > 50) gezilen.shift(); }
     }
+    const pencere = GT.kabuk.donusAl(app._geriDon || tarayiciGeri); // v79: ayrılınan pencere, geri dönünce yeniden açılır
     // v54: sayfa sabitlenmiş görünümüyle açılır; geri dönülen sayfa bırakıldığı gibi kalır
     if (!app._geriDon && !tarayiciGeri) GT.gorunum.ac(app.sayfa);
     const hd = app._hedef; app._hedef = null;
@@ -461,6 +463,8 @@
     if (app.yil && !GT.sayfalar[app.sayfa].yilDestek) { app.yil = null; app.ayDoldur(); }
     app.ciz();
     window.scrollTo(0, 0);
+    if (gecis) GT.kabuk.gecis(onceki, simdi);
+    if (pencere) pencere();
   }
 
   // ---------------- geri al / yinele ----------------
