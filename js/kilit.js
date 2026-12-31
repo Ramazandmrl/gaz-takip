@@ -12,8 +12,8 @@
   let sonYazi = '', sonAn = 0;
   /** "Program kilitli" yazısı ve sağ üstteki düğmenin kısa süre parlaması. Üst üste tıklanınca yazı yinelenmez */
   app.kilitUyar = function (neden = 'Değiştirmek için') {
-    if (app.izleme()) { // v76: ekran Ayarlar'dan açılmadı
-      if (Date.now() - sonAn > 3000) u.toast('Bu ekran yalnız gösterir. Veri girmek için üstteki “Ayarlar’dan gir” düğmesine basın.', 'uyari');
+    if (app.izleme()) { // v76: ekran Veri sekmesinden açılmadı
+      if (Date.now() - sonAn > 3000) u.toast('Bu ekran yalnız gösterir. Veri girmek için üstteki “Veri gir” düğmesine basın.', 'uyari');
       sonAn = Date.now(); return;
     }
     const b = u.$('#anaKilit');
@@ -59,7 +59,7 @@
     b.removeAttribute('title');
     let bl = b.querySelector('.ak-balon');
     if (!bl) { bl = u.el('<span class="ak-balon" role="tooltip" id="akBalon"></span>'); b.append(bl); b.setAttribute('aria-describedby', 'akBalon'); }
-    bl.innerHTML = kl ? '<b>Program Kilidini Açar</b>Açılınca Ayarlar’dan boş veri girilebilir. Dolu veri yine kilitlidir.'
+    bl.innerHTML = kl ? '<b>Program Kilidini Açar</b>Açılınca Veri sekmesinden boş veri girilebilir. Dolu veri yine kilitlidir.'
       : '<b>Program Kilidini Kapatır</b>Bütün sayfalarda veri girişi kapanır; açık kalan sayfa ve ay kilitleri de kilitlenir.';
   };
 
@@ -99,7 +99,7 @@
   };
   app.anaKilitAc = function () {
     app.anaKilitYaz(false); app.ciz();
-    u.toast('Program açık. Veri Ayarlar › Aylık veri girişi’nden girilir; dolu veri kilitli kalır.', 'ok');
+    u.toast('Program açık. Boş olan veri Veri sekmesinden girilir; dolu veri kilitli kalır.', 'ok');
   };
 
   // ---------------- Çıkış ----------------
