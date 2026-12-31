@@ -6,23 +6,23 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 80;
+  GT.SURUM = 81;
 
-  /** Sayfalar. İlk yedisi üstteki başlıklardır (v76, kullanıcı istedi); 'bol' yazanlar o başlığın altında, kutulardan açılan ayrıntı ekranlarıdır.
+  /** Sayfalar. İlk sekizi üstteki başlıklardır (v76, kullanıcı istedi); 'bol' yazanlar o başlığın altında, kutulardan açılan ayrıntı ekranlarıdır.
       Görünüşleri js/kabuk.js'tedir. "ev" telefonun uygulama klasörüdür */
   const MENU = [
-    { ad: 'ana', yazi: 'Ana sayfa' }, { ad: 'odeme', yazi: 'Ödemeler' }, { ad: 'alis', yazi: 'Gaz alışları' }, { ad: 'satislar', yazi: 'Gaz satışları' }, { ad: 'raporlar', yazi: 'Rapor' }, { ad: 'fiyat', yazi: 'Fiyatlar' }, { ad: 'ayar', yazi: 'Ayarlar' },
+    { ad: 'ana', yazi: 'Ana sayfa' }, { ad: 'odeme', yazi: 'Ödemeler' }, { ad: 'alis', yazi: 'Gaz alışları' }, { ad: 'satislar', yazi: 'Gaz satışları' }, { ad: 'raporlar', yazi: 'Rapor' }, { ad: 'fiyat', yazi: 'Fiyatlar' }, { ad: 'veri', yazi: 'Veri' }, { ad: 'ayar', yazi: 'Ayarlar' },
     { ad: 'ev', yazi: 'Gaz Takip' },
     { ad: 'odemeler', yazi: 'Ödeme takibi', bol: 'odeme' }, { ad: 'revize', yazi: 'Revize kayıtları', bol: 'odeme' }, { ad: 'kayit', yazi: 'Kayıt', bol: 'odeme' },
     { ad: 'botas', yazi: 'Botaş Alışları', bol: 'alis' }, { ad: 'cng', yazi: 'LNG / CNG Alışları', bol: 'alis' }, { ad: 'satis', yazi: 'Botaş Satışları', bol: 'satislar' },
     { ad: 'rapor', yazi: 'Rapor & Sunum', bol: 'raporlar' }, { ad: 'analiz', yazi: 'Fiyat ve miktar etkisi', bol: 'raporlar' },
     { ad: 'fiyatlar', yazi: 'Fiyat listeleri', bol: 'fiyat' }, { ad: 'tufe', yazi: 'TÜFE', bol: 'fiyat' },
-    { ad: 'takip', yazi: 'Kapanış Takip', bol: 'raporlar' }, { ad: 'kontrol', yazi: 'Veri Kontrolü', popup: true, bol: 'ayar' },
+    { ad: 'takip', yazi: 'Kapanış Takip', bol: 'veri' }, { ad: 'kontrol', yazi: 'Veri Kontrolü', popup: true, bol: 'veri' },
     { ad: 'tanimlar', yazi: 'Tanımlar', bol: 'ayar' }, { ad: 'ayarlar', yazi: 'Ayarlar & Yedek', bol: 'ayar' },
   ];
   /** Eski adresler: İcmal artık "Kayıt" içinde; eski ana sayfanın yerine yenisi açılır */
   const ESKI_ADRES = { icmal: 'kayit', panel: 'ana' };
-  /** Veri giriş ekranları: yalnız Ayarlar'dan açılınca giriş yapılır (adresin sonunda ?giris yazar), başka yerden açılınca yalnız gösterir */
+  /** Veri giriş ekranları: yalnız Veri sekmesinden açılınca giriş yapılır (adresin sonunda ?giris yazar), başka yerden açılınca yalnız gösterir */
   const GIRIS_SAYFA = ['botas', 'cng', 'revize', 'fiyatlar', 'tufe'];
 
   const app = (GT.app = {
@@ -30,7 +30,7 @@
     yil: null, // "2026" ise ana sayfa yılın tamamını gösterir
     durum: {}, // sayfa bazlı geçici durum (seçili şirket vb.)
     sayfa: 'ana',
-    girisModu: false, // açık ekran Ayarlar'dan veri girmek için mi açıldı
+    girisModu: false, // açık ekran Veri sekmesinden, veri girmek için mi açıldı
     MENU,
     kilit: false, // çizilen sayfa girişe kapalı mı (ana kilit ya da kilitli ay)
     acik: new Set(), // bu oturumda yetkiliyle düzenlemeye açılan geçmiş aylar
@@ -138,7 +138,7 @@
       Düğme, Çıkış ve girişi durduran kısım js/kilit.js içindedir */
   const ANA_KILIT = 'gt.anaKilit';
   app.progKilitli = () => !app.salt && !GT.store.bosMu() && sessionStorage.getItem(ANA_KILIT) !== '0'; // sağ üstteki kilidin kendisi
-  /** v76: veri giriş ekranı Ayarlar'dan açılmadıysa yalnız gösterir (kilit açık olsa da) */
+  /** v76: veri giriş ekranı Veri sekmesinden açılmadıysa yalnız gösterir (kilit açık olsa da) */
   app.izleme = () => !app.salt && !GT.store.bosMu() && !app.girisModu && GIRIS_SAYFA.includes(app.sayfa);
   app.anaKilitli = () => app.progKilitli() || app.izleme();
   app.anaKilitYaz = (kapali) => { if (kapali) sessionStorage.removeItem(ANA_KILIT); else sessionStorage.setItem(ANA_KILIT, '0'); };
@@ -155,7 +155,7 @@
   /** Ödeme / kapanış işaretleri cari ay ile bir önceki ayda serbesttir (ödeme ertesi ay yapılır) */
   app.durumKilitli = (ay) => app.anaKilitli() || (!!ay && ay < u.ayKaydir(app.sonAy(), -1) && !app.acik.has(ay));
   /** Sayfa altı açıklamaların sonuna: " · program kilitli" / " · bu ay kilitli" */
-  app.kilitEk = (k) => (!k ? '' : app.izleme() ? ' · giriş Ayarlar’dan yapılır' : app.anaKilitli() ? ' · program kilitli' : ' · bu ay kilitli');
+  app.kilitEk = (k) => (!k ? '' : app.izleme() ? ' · giriş Veri sekmesinden yapılır' : app.anaKilitli() ? ' · program kilitli' : ' · bu ay kilitli');
   /** v54: TÜFE sayfasında uzun kilit şeridi yok; geçmiş ay seçiliyse aynı işi başlıktaki ay adı yazan kilit yapar (sayfanın kilitSimge işareti) */
   const simgeli = () => !!(GT.sayfalar[app.sayfa] || {}).kilitSimge;
   /** Ayın kilidi nerede: "… düğmesine tıklayıp" cümlesi için */
@@ -311,8 +311,9 @@
     const yap = () => {
       document.documentElement.classList.toggle('gece', ac); GT.tema.uygula();
       u.$$('.gece-anahtar').forEach((b) => b.setAttribute('aria-checked', String(ac)));
+      if (!hemen && GT.kabuk) { GT.kabuk.temaGoster(); if (app.sayfa === 'ayar') app.ciz(); } // düğmenin simgesi ve Ayarlar'daki seçim yeni hâli gösterir
     };
-    if (!hemen && document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(yap); else yap();
+    if (!hemen && document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(yap).ready.catch(() => {}); else yap(); /* pencere o sırada boylanırsa geçiş yarıda kesilir, tema yine değişir */
   };
   // ---------------- menü ----------------
   // açılır pencere olarak çalışan bağlantılar (Veri Kontrolü) ve masaüstü penceresinde geçmişe yazmadan gezinme
@@ -391,14 +392,14 @@
     }
     adresYaz('#/' + sayfa + (giris ? '?giris' : ''));
   };
-  /** v76: veri giriş ekranını giriş yapılacak şekilde açar (Ayarlar › Aylık veri girişi, eksik fiyat hatırlatması, Veri Kontrolü) */
+  /** v76: veri giriş ekranını giriş yapılacak şekilde açar (Veri sekmesi, eksik fiyat hatırlatması, Veri Kontrolü) */
   app.gir = (sayfa, hedef, once) => {
     // Fiyatlar ve TÜFE'nin kendi sayfa kilidi: program açıksa birlikte açılır, ikinci kez sorulmaz
     if (['fiyatlar', 'tufe'].includes(sayfa) && !app.progKilitli()) hedef = Object.assign({ kilit: true }, hedef);
     app.git(sayfa, hedef, once, GIRIS_SAYFA.includes(sayfa));
   };
-  /** "Kaydet ve kilitle": açık adımlar kaydedilir, program kilitlenir, Ayarlar'a dönülür */
-  app.girisBitir = async function () { if (await app.anaKilitle({ kaydet: true })) app.git('ayar'); };
+  /** "Kaydet ve kilitle": açık adımlar kaydedilir, program kilitlenir, Veri sekmesine dönülür */
+  app.girisBitir = async function () { if (await app.anaKilitle({ kaydet: true })) app.git('veri'); };
   /** v60: masaüstü penceresinde (Edge uygulama penceresi) gezilen sayfalar tarayıcı geçmişine eklenmez: pencere, geçmişi birikmişse
       "Çıkış" ile kapanmıyor. Önceki sayfa düğmesi programın kendi listesini kullanır. Telefonda ve tarayıcı sekmesinde geçmiş eskisi gibi tutulur */
   app.tekPencere = !app.telefon && !!window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
