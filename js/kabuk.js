@@ -24,8 +24,8 @@
   K.BOL = { ana: ['Ana Sayfa', 'ev'], odeme: ['Ödemeler', 'kart'], alis: ['Gaz Alışları', 'alev'], satislar: ['Gaz Satışları', 'cubuk'], raporlar: ['Rapor', 'rapor'], fiyat: ['Fiyatlar', 'etiket'], veri: ['Veri', 'veri'], ayar: ['Ayarlar', 'disli'] };
   K.SIRA = Object.keys(K.BOL);
   const menu = (ad) => app.MENU.find((x) => x.ad === ad) || {};
-  /** Açık sayfanın başlığı: alt sayfada bağlı olduğu bölüm, giriş ekranında Veri */
-  K.bolum = () => (K.BOL[app.sayfa] ? app.sayfa : app.girisModu ? 'veri' : menu(app.sayfa).bol || 'ana');
+  /** Açık sayfanın başlığı: alt sayfada bağlı olduğu bölüm; veri giriş ekranı Veri sekmesinden açıldıysa Veri */
+  K.bolum = () => (K.BOL[app.sayfa] ? app.sayfa : app.sonBolum === 'veri' && app.GIRIS_SAYFA.includes(app.sayfa) ? 'veri' : menu(app.sayfa).bol || 'ana');
 
   // ---------------- durum ----------------
   const VARS = { sec: 'tum', don: 'ay', bas: '', dis: '', birim: 'iki', kdv: 'd', mt: 'alis', mo: 'alis', ska: 'satis', gst: 'r', rap: 'iki', ayar: 'sirketler', yil: null, kapG: [] };
@@ -108,11 +108,13 @@
     const y = yon < 0 ? l.filter((x) => x < a).pop() : l.find((x) => x > a); return y ? [y, d === 'don' ? yil(y) + '-01' : ''] : null;
   }
   /** Veri sekmesinde ve giriş ekranlarında son aydan ileri gitmek yeni ay açar */
-  const yeniAyYeri = () => app.sayfa === 'veri' || app.girisModu, yeniAyMi = (yon) => yon > 0 && yeniAyYeri();
+  const yeniAyYeri = () => K.bolum() === 'veri' && !app.salt, yeniAyMi = (yon) => yon > 0 && yeniAyYeri();
   /** Başlıktaki ‹ ›: sayfanın ayı */
   K.kaydir = function (yon) { const s = yanAy(yon); if (!s) { if (yeniAyMi(yon)) app.yeniAy(); return; } if (s[1]) D.bas = s[1]; K.aySec(s[0]); };
 
   // ---------------- ortak parçalar ----------------
+  /** Ayarlar'ın bir bölümünü açar */
+  K.ayarAc = (k) => { D.ayar = k; app.git('ayar'); };
   K.seg = (ad, l, v, etiket = '') => `<div class="y-seg" data-yseg="${ad}" role="group"${etiket ? ` aria-label="${etiket}"` : ''}>${l.map(([k, t, ip]) => `<button type="button" data-v="${k}" class="${k === v ? 'on' : ''}" aria-pressed="${k === v}"${ip ? ` title="${esc(ip)}"` : ''}>${u.baslikYaz(t)}</button>`).join('')}</div>`;
   /** A | Y | 3Y | 5Y | Tüm: [kod, kısa ad, açıklama] */
   const SURE = () => { const y = +yil(K.ay()); return [['ay', 'A', 'Ay: ' + u.ayAd(K.ay())], ['yil', 'Y', `Yıl: ${y}`], ['y3', '3Y', `3 yıl: ${y - 2} – ${y}`], ['y5', '5Y', `5 yıl: ${y - 4} – ${y}`], ['tum', 'Tüm', 'Bütün yıllar']]; };
@@ -136,18 +138,14 @@
   K.sirketSec = () => `<button type="button" class="y-sirsec${D.sec === 'tum' ? '' : ' secili'}" data-ybal="sirket" aria-haspopup="dialog">${esc(Y.secAd(D.sec))}${I('asagi')}</button>`;
   /** Bölüm sayfasının başlık satırı. sag: başlığın sağındaki seçenekler (HTML) */
   K.baslik = (sag = '') => { const b = K.bolum(); return `<div class="y-sbas"><h1><span class="y-ikon" aria-hidden="true">${I(K.BOL[b][1])}</span>${K.BOL[b][0]}</h1>${b === 'ayar' ? '' : K.secici()}<div class="y-sag">${sag}${K.duzenVar(app.sayfa) ? `<button type="button" class="y-dugme" data-yis="duzenSil" title="Kutular ilk yerine ve boyuna döner">${I('geri')}Düzeni Sıfırla</button>` : ''}${['fiyat', 'ayar'].includes(b) ? '' : K.olcekDug()}<span data-ypay></span></div></div>`; };
-  /** Eski ekranların üstündeki satır: ‹ geldiği yer, ay seçici ve giriş durumu */
+  /** Eski ekranların üstündeki satır: ‹ geldiği yer ve ay seçici */
   K.altBas = function (kap) {
-    const b = K.bolum(), s = GT.sayfalar[app.sayfa] || {}, gir = app.girisModu, sar = u.el(`<div class="y-kok y-altbas" data-yr="${b}"></div>`);
-    const dz = app.duzeltAcik(), gecmis = ['fiyatlar', 'botas', 'cng', 'revize'].includes(app.sayfa) && app.ayKilitli(app.ay);
-    const ed = app.salt ? '' : app.izleme() ? `<span class="y-rozet">${I('goz')}Yalnız Görüntüleme</span><button type="button" class="y-dugme" data-yis="gir">${I('kalem')}Veri Gir</button>`
-      : gir && !app.progKilitli() ? `<span class="y-rozet giris">${I(dz ? 'acik' : 'kilit')}${dz ? 'Düzeltme açık, dolu veri de değişir' : gecmis ? 'Geçmiş ay kilitli' : 'Dolu veri kilitli, boş olan girilir'}</span><button type="button" class="y-dugme" data-yis="${dz ? 'dkapat' : 'duzelt'}">${dz ? 'Düzeltmeyi Kapat' : 'Düzeltme Aç'}</button><button type="button" class="y-dugme dolu" data-yis="bitir">Kaydet ve Kilitle</button>`
-        : gir ? `<span class="y-rozet">${I('kilit')}Program Kilitli</span><button type="button" class="y-dugme dolu" data-yis="kilit">Program Kilidini Aç</button>` : '';
-    sar.innerHTML = `<button type="button" class="y-don" data-yis="geri">${I('sol')}${esc(K.geriAd())}</button>${['satis', 'tufe', 'tanimlar', 'ayarlar'].includes(app.sayfa) ? '' : K.secici()}<div class="y-sag" style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${ed}</div>`;
+    const sar = u.el(`<div class="y-kok y-altbas" data-yr="${K.bolum()}"></div>`);
+    sar.innerHTML = `<button type="button" class="y-don" data-yis="geri">${I('sol')}${esc(K.geriAd())}</button>${['satis', 'tufe', 'tanimlar', 'ayarlar'].includes(app.sayfa) ? '' : K.secici()}`;
     kap.appendChild(sar);
   };
-  K.geriAd = () => { const o = app.gezilenSon(), ad = o && o.split('?')[0]; return ad && K.BOL[ad] ? K.BOL[ad][0] : K.BOL[K.bolum()][0]; };
-  K.geri = () => { const o = app.gezilenSon(); if (o && K.BOL[o.split('?')[0]]) app.sayfaGeri(); else app.git(K.bolum()); };
+  K.geriAd = () => { const o = app.gezilenSon(), ad = o; return ad && K.BOL[ad] ? K.BOL[ad][0] : K.BOL[K.bolum()][0]; };
+  K.geri = () => { const o = app.gezilenSon(); if (o && K.BOL[o]) app.sayfaGeri(); else app.git(K.bolum()); };
   /** Kapsayıcı: yeni bölüm sayfalarının kökü */
   K.sayfa = (kap, html) => { const d = u.el(`<div class="y-kok" data-yr="${K.bolum()}"></div>`); d.innerHTML = html; kap.appendChild(d); return d; };
 
@@ -296,13 +294,12 @@
   const ALAN = '.y-kok, .y-perde, .y-ust, .y-balon, .y-ev';
   const IS = {
     geri: () => K.geri(), pgeri: () => K.penGeri(), kapat: () => K.penKapat(),
-    gir: () => app.gir(app.sayfa), duzelt: () => app.duzeltAc(), dkapat: () => app.duzeltKapat(), bitir: () => app.girisBitir(),
     ayKapat: (x) => { const h = yer(x); D.yil = K.icinde(h && h.o, () => GT.yeni.acikYillar()).length ? [] : [yil(K.ay())]; K.yenile(); },
     grupKapat: (x) => { const h = yer(x); if (!h) return; const l = GT.yv.gruplar().map((g) => g.id), k = h.o.kapG || []; h.o.kapG = l.every((g) => k.includes(g)) ? [] : l; h.ciz(); },
     kutuStd: (x) => { const h = yer(x), s = adres(x, '.y-mini .on'); if (!h) return; Object.keys(h.o).forEach((k) => delete h.o[k]); D.yil = null; h.ciz(); odakla(s); },
     duzenSil: (x) => { const pen = x.closest('.y-perde'); K.duzenSil(pen ? 'p-' + yigin[yigin.length - 1].g.split(':')[0] : app.sayfa); if (pen) K.penCiz(); else K.yenile(); },
     kdv: () => { D.kdv = D.kdv === 'h' ? 'd' : 'h'; K.yenile(); }, ev: () => app.git('ev'),
-    kilit: () => u.$('#anaKilit').click(), kontrol: () => GT.kontrol.ac(app.ay),
+    kontrol: () => GT.kontrol.ac(app.ay),
   };
   document.addEventListener('click', (e) => {
     const f = (s) => e.target.closest(s); let x;
@@ -323,7 +320,7 @@
     if ((x = f('[data-ysec]'))) { D.sec = x.dataset.ysec; K.yenile(); return; }
     if ((x = f('[data-yayar]'))) { D.ayar = x.dataset.yayar; if (app.sayfa === 'ayar') { app.ciz(); if (app.telefon) scrollTo(0, 0); } else app.git('ayar'); return; }
     if ((x = f('[data-ygit]'))) { K.pen(x.dataset.ygit, x); return; }
-    if ((x = f('[data-ysayfa]'))) { const h = x.dataset.yhedef ? JSON.parse(x.dataset.yhedef) : null; ayril(x); K.penKapat(true); if (x.dataset.ygir !== undefined) app.gir(x.dataset.ysayfa, h); else app.git(x.dataset.ysayfa, h); return; }
+    if ((x = f('[data-ysayfa]'))) { const h = x.dataset.yhedef ? JSON.parse(x.dataset.yhedef) : null; ayril(x); K.penKapat(true); app.git(x.dataset.ysayfa, h); return; }
     if ((x = f('[data-yeski]'))) { const h = yer(x); K.icinde(h && h.o, () => GT.yeni.eski(x.dataset.yeski)); return; }
     if ((x = f('[data-yis]')) && IS[x.dataset.yis]) IS[x.dataset.yis](x);
   });
