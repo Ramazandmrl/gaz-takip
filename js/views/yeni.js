@@ -78,7 +78,7 @@
   }
   /** Sayfanın kutuları: { id, ad, f } → f kutunun kendi süresi, ölçeği ve şirketiyle çalışır (K.kutuda); { id, html } hazır kutu */
   function kutuYeri(kod, l, n) {
-    const v = l.filter(Boolean), s = v.filter((x) => !x.k).length;
+    const v = l.filter((x) => x && (!x.yk || GT.yetki.gor(x.yk))), s = v.filter((x) => !x.k).length; // yk: kutunun bağlı olduğu sekme (v84, js/yetki.js)
     return K.izgara(app.sayfa + ':' + kod, v.map((x) => K.kutuda(x.id, () => { const o = x.f ? x.f() : null; return { id: x.id, k: x.k || 12 / (n || Math.min(4, s || 1)), min: x.min, ad: x.ad || (o && o.ad), sinif: ['genis', x.sinif, tam()].filter(Boolean).join(' '), html: x.html ? x.html() : topKutu(o) }; })), 'y-tops');
   }
   /** Toplamın içi: bütün şirketlerde iki grup, grup seçiliyse şirketleri. say(seçim) → rakam, yazi(seçim) → [satır1, satır2], pen: açılacak pencerenin türü */
@@ -245,7 +245,7 @@
       return Object.assign(k, S.s === null ? { d: ['–'], alt: satisYok() ? SATIS_YOK() : 'bu dönemde satış raporu yok', sayfa: 'satislar', sat: [] } : { d: yaz(S, br), alt: kiyas('satis', sec, br === 't' ? 't' : 's') + (br === 's' ? '' : ' · KDV hariç'), git: 'satis', sat: Y.grupMu(sec) ? icTur('satis', br) : br === 's' ? [] : satisKalem(sec, l) });
     };
     const bosMu = veri ? '' : bos(K.donAd() + ' için veri yok', tpl('alis', 'tum', [son]).s === null ? 'Henüz alış verisi girilmedi. Veriler Veri sekmesinden girilir.' : `Verisi olan son ay ${ayAd(son)}.`);
-    ciz(kap, K.sirketSec() + kdvDug() + birimSec(), [ustBol(bosMu + kutuYeri('ust', (veri ? [br !== 't' && { id: 'hacim', f: alisK('s') }, br !== 's' && { id: 'odenecek', f: alisK('t') }, { id: 'satis', f: satisK }, GT.store.aylar().includes(K.ay()) && { id: 'hizli', f: hizliBilgi }] : [])))], () => sirketModel('iki'));
+    ciz(kap, K.sirketSec() + kdvDug() + birimSec(), [ustBol(bosMu + kutuYeri('ust', (veri ? [br !== 't' && { id: 'hacim', yk: 'alis', f: alisK('s') }, br !== 's' && { id: 'odenecek', yk: 'odeme', f: alisK('t') }, { id: 'satis', yk: 'satislar', f: satisK }, GT.store.aylar().includes(K.ay()) && { id: 'hizli', yk: 'fiyat', f: hizliBilgi }] : [])))], () => sirketModel('iki'));
   }
 
   function odeme(kap) {
@@ -259,8 +259,8 @@
         [{ id: 'lng', f: () => { const g = tpl('lng', D.sec, L()).t || 0; return kutuTL('LNG / CNG', 'kamyon', g, `toplamın <b>${yz((g / (T() || 1)) * 100)}</b> payı`, { git: 'lng', sat: icTur('lng', 't') }); } }, tb]))),
       bolum('Fiyat farkı, revize ve kayıt', '', kutuYeri('diger', [
         { id: 'fark', f: () => kutuTL('Fiyat Farkı', 'revize', top((x) => Y.fark(D.sec, x).f) * kdvK('alis'), 'ödenecek tutarın içinde', { git: 'fark' }) },
-        { id: 'revize', f: () => kutuTL('Revize Faturaları', 'belge', top((x) => Y.revize(D.sec, x).t), `<b>${u.fmt(top((x) => Y.revize(D.sec, x).n), 0)}</b> kayıt · KDV hariç`, { sayfa: 'revize' }) },
-        { id: 'kayit', f: () => kutuTL('Muhasebe Kaydı', 'liste', top((x) => Y.icmal(D.sec, x)), 'İcmal maliyeti · KDV hariç', { sayfa: 'kayit' }) },
+        { id: 'revize', f: () => kutuTL('Revize Faturaları', 'belge', top((x) => Y.revize(D.sec, x).t), `<b>${u.fmt(top((x) => Y.revize(D.sec, x).n), 0)}</b> kayıt · KDV hariç`, { sayfa: 'revize' }), yk: 'revize' },
+        { id: 'kayit', f: () => kutuTL('Muhasebe Kaydı', 'liste', top((x) => Y.icmal(D.sec, x)), 'İcmal maliyeti · KDV hariç', { sayfa: 'kayit' }), yk: 'kayit' },
         { id: 'takip', ad: 'Ödeme Takibi', html: () => N.kutu({ ik: 'onay', ad: 'Ödeme Takibi', d: ['Ödendi İşaretleri'], alt: 'şirket ve tedarikçi listesi', sayfa: 'odemeler' }) }], 4), '', 'diger')], odemeModel, tb);
   }
 
@@ -373,7 +373,7 @@
   const tabloModel = (ad, alt, t) => () => ({ ust: 'Gaz Takip', baslik: ad, alt, bolumler: [{ kolonlar: t.kol.map((k, i) => { const b = (k.b && i && k.b) || k.gb || ''; return { ad: k.ad + (k.ek ? `, ${k.ek.replace('KDV H', 'KDV h').replace('KDV D', 'KDV d')}` : ''), sol: !k.s, grup: b || undefined, grupTur: /Sm3/.test(b) ? 'sm3' : /TL/.test(b) ? 'tl' : undefined }; }), satirlar: t.sat.map((r) => ({ tip: { top: 'toplam', ara: 'grup' }[r.c] || '', gr: r.gr, h: r.v.map(duz) })) }], not: t.not ? duz(t.not) : undefined, dosya: `${ad} ${alt}`.replace(/[·|/]/g, ' ') });
   const altDug = (l) => { const x = l.filter(Boolean); return x.length ? `<div class="y-altdug">${x.join('')}</div>` : ''; };
   const sayfaDug = (ad, s, hd, ik) => dg(ad, `data-ysayfa="${s}"${hd ? ` data-yhedef="${esc(JSON.stringify(hd))}"` : ''}`, ik);
-  const girNot = (k) => (app.salt ? '' : `<div class="y-kural" style="margin:16px 0 0">${I('kalem')}<span>Bu rakamlar <b>Veri › ${k}</b> kutusundan girilir.</span></div>`);
+  const girNot = (k) => (app.telSalt || !GT.yetki.gor('veri') ? '' : `<div class="y-kural" style="margin:16px 0 0">${I('kalem')}<span>Bu rakamlar <b>Veri › ${k}</b> kutusundan girilir.</span></div>`);
 
   /** Botaş alışı, kullanım amacına göre: pencerede ve Gaz Alışları raporunda aynı tablo */
   function amacTablo() {
