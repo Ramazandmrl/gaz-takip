@@ -55,7 +55,7 @@
       const x = e.target.closest('[data-yac]'); if (!x) return; const b = x.dataset.yac, r = x.querySelector('.simge').getBoundingClientRect(); if (b === 'ayar') D.ayar = 'liste';
       app.git(b);
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const m = u.$('#icerik'); setTimeout(() => m.animate([{ transform: `translate(${r.left}px,${r.top}px) scale(${r.width / innerWidth},${r.height / innerHeight})`, transformOrigin: '0 0', opacity: 0.3, borderRadius: '60px' }, { transform: 'none', transformOrigin: '0 0', opacity: 1, borderRadius: 0 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1)' }), 0);
+      const m = u.$('#icerik'); setTimeout(() => m.animate([{ transform: `translate(${r.left}px,${r.top}px) scale(${r.width / innerWidth},${r.height / innerHeight})`, transformOrigin: '0 0', opacity: 0.3, borderRadius: '60px' }, { transform: 'none', transformOrigin: '0 0', opacity: 1, borderRadius: 0 }], { duration: 300, easing: 'cubic-bezier(.2,.9,.25,1)' }), 0);
     };
     kap.appendChild(d);
   }
