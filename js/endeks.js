@@ -201,20 +201,16 @@
     if (!Object.keys(s).length) delete d[seri];
     if (!Object.keys(d).length) delete a.endeksElle;
   };
-  /** fn'i verinin kopyasında dener, hiçbir şey kaydetmez → { degisen: [{ ay: hesap ayı, o, y, kilitli }], sonuc: fn'in döndürdüğü } */
+  /** fn'i verinin kopyasında dener, hiçbir şey kaydetmez → { degisen: [{ ay: hesap ayı, o, y }], sonuc: fn'in döndürdüğü } */
   E.dene = function (fn) {
     const a = ana(), AD = ['tufe', 'ufe', 'endeksElle'], eski = AD.map((k) => a[k]), aylar = GT.store.aylar();
     const oranlar = () => { GT.h.temizle(); return aylar.map((x) => GT.h.tufeUygulanan(x)); };
     const o = oranlar(); let sonuc, y = o, farklar = [];
     try { AD.forEach((k) => { if (a[k] !== undefined) a[k] = u.clone(a[k]); }); sonuc = fn(); y = oranlar(); const al = (f) => Object.fromEntries(AD.map((k, i) => [k, f(k, i)])); farklar = GT.fark.bul(al((k, i) => eski[i]), al((k) => a[k])); } finally { AD.forEach((k, i) => { if (eski[i] === undefined) delete a[k]; else a[k] = eski[i]; }); GT.h.temizle(); }
-    return { degisen: aylar.map((x, i) => ({ ay: x, o: o[i], y: y[i], kilitli: !!(GT.app && GT.app.ayKilitli(x)) })).filter((x) => x.o !== x.y), sonuc, farklar };
+    return { degisen: aylar.map((x, i) => ({ ay: x, o: o[i], y: y[i] })).filter((x) => x.o !== x.y), sonuc, farklar };
   };
-  /** Değişikliği uygular ve kaydeder (tek adımda geri alınır). Kapanmış (kilitli) bir ayın hesabı değişecekse önce yetki sorulur → yapıldıysa true */
+  /** Değişikliği uygular ve kaydeder (tek adımda geri alınır) → true */
   E.islet = async function (fn) {
-    if (!GT.app.anaKontrol()) return false;
-    const dn = E.dene(fn), k = dn.degisen.filter((x) => x.kilitli);
-    if (GT.app.doluDegisir(GT.store.ANA, dn.farklar)) return GT.app.doluUyar(); // v76: dolu rakam yalnız düzeltme açıkken değişir
-    if (k.length && !(await GT.app.yetkiIste(`${k.map((x) => u.ayAd(x.ay)).join(', ')} kilitli; bu değişiklik ${k.length > 1 ? 'bu ayların' : 'bu ayın'} hesabında kullanılan TÜFE'yi değiştirir. Kaydedilsin mi`))) return false;
     fn(); GT.h.temizle();
     GT.store.serbestIslem(() => GT.store.anaDegisti());
     return true;
