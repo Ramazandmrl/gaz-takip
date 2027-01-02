@@ -233,7 +233,7 @@
     });
     ic.querySelector('.fd-arac').appendChild(GT.paylas.buton(model));
     return u.modal({ baslik: baslik(), birim: birimRz(), icerik: ic, genis: true, sigdir: true, butonlar: GT.app.salt ? [] : [{ yazi: 'Fiyatları düzenle →', deger: 'git', sayfa: true }] })
-      .then((v) => { if (v === 'git') GT.app.gir('fiyatlar', { sekme: 'botas', kwh: false }); });
+      .then((v) => { if (v === 'git') GT.app.git('fiyatlar', { sekme: 'botas', kwh: false }); });
   };
   /** TÜFE penceresi: ana sayfada Hızlı bilgi ve TÜFE kutucuğu aynı pencereyi açar (kullanıcı istedi).
       Üstte uygulanan oran (yıl görünümünde yılın birikimlisi) ve formül; görünüm: yıllar yan yana ya da endeks listesi; Paylaş */
