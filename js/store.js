@@ -90,7 +90,7 @@
       if (path !== ANA) { const m = path.match(/^veri\/donem\/(.+)\.json$/); if (m) delete S.donem[m[1]]; }
       await tx('readwrite', (st) => st.delete(path));
     },
-    /** Kullanıcı bir veriyi değiştirdi: farkı bul, kilidi denetle, değişiklik kaydı ve geri alma noktası oluştur, kaydet */
+    /** Kullanıcı bir veriyi değiştirdi: farkı bul, değişiklik kaydı ve geri alma noktası oluştur, kaydet */
     degisti(path) {
       const m = S.meta[path] || { sha: null };
       const data = veriAl(path);
@@ -100,11 +100,6 @@
       if (onceStr !== undefined && yeniStr0 === onceStr) return; // gerçekte değişiklik yok
       const once = onceStr === undefined ? undefined : JSON.parse(onceStr);
       const farklar = GT.fark ? GT.fark.bul(once, data) : [];
-      // v60: program kilitliyken (sağ üstteki ana kilit) yeni ay dosyası da oluşmaz
-      if (!store.serbest && onceStr === undefined && path !== ANA && GT.app && GT.app.anaKilitli && GT.app.anaKilitli()) {
-        const a = path.match(/^veri\/donem\/(.+)\.json$/);
-        if (a) { delete S.donem[a[1]]; if (GT.h) GT.h.temizle(); GT.app.kilitUyar(); GT.emit('yenidenCiz'); return; }
-      }
       // v37 (kullanıcı istedi): telefonda yalnız görüntüleme — değişiklik kaydedilmez, son hâline döndürülür
       if (!store.serbest && onceStr !== undefined && GT.app && GT.app.salt) {
         veriKoy(path, once);
@@ -113,20 +108,6 @@
         u.toast('📱 Telefonda yalnız görüntüleme: değişiklik kaydedilmedi. Giriş masaüstü programdan yapılır.', 'hata');
         GT.emit('yenidenCiz');
         return;
-      }
-      // kilitli ay/alan koruması: izinsiz değişiklik son kaydedilen hâline döndürülür
-      if (!store.serbest && onceStr !== undefined && GT.app && GT.app.kilitIhlali) {
-        const ihlal = GT.app.kilitIhlali(path, farklar);
-        if (ihlal) {
-          veriKoy(path, once);
-          if (path === ANA) anaTamamla(once);
-          if (GT.h) GT.h.temizle();
-          if (ihlal === 'DOLU') GT.app.doluUyar();
-          else if (GT.app.anaKilitli()) GT.app.kilitUyar('Değişiklik kaydedilmedi. Değiştirmek için');
-          else u.toast('🔒 ' + ihlal + ' – değişiklik kaydedilmedi. Düzenlemek için üstteki "🔒 Kilitli" düğmesine tıklayıp açın.', 'hata');
-          GT.emit('yenidenCiz');
-          return;
-        }
       }
       if (data && typeof data === 'object') {
         data._degisim = new Date().toISOString();
@@ -140,7 +121,7 @@
       if (GT.h) GT.h.temizle();
       GT.emit('degisti', path);
     },
-    /** Değişiklik kaydına not düşer (kilit açma vb.) */
+    /** Değişiklik kaydına not düşer (referansa döndürme vb.) */
     kayitNotu(path, metin) {
       const data = veriAl(path);
       if (!data || typeof data !== 'object') return;
@@ -149,7 +130,7 @@
       if (data.kayitlar.length > KAYIT_SINIR) data.kayitlar.length = KAYIT_SINIR;
       store.degisti(path);
     },
-    /** Kilit denetimi olmadan yapılan sistem işlemleri (yeniden adlandırma, geri yükleme...) */
+    /** Telefondaki "yalnız görüntüleme" denetimine takılmayan sistem işlemleri (yeniden adlandırma, geri yükleme...) */
     serbestIslem(fn) { const e = store.serbest; store.serbest = true; try { return fn(); } finally { store.serbest = e; } },
     // ---------- geri al / yinele ----------
     geriSayisi() { return geriYigin.length; },
@@ -172,7 +153,6 @@
       if (!S.donem[ay] && olustur) {
         S.donem[ay] = bosDonem(ay);
         store.donemDegisti(ay);
-        if (!S.donem[ay]) return bosDonem(ay); // v60: program kilitli; çağıran boş bir kopya görür, hiçbir şey yazılmaz
       }
       const d = S.donem[ay];
       if (d) donemTamamla(d);
@@ -317,9 +297,25 @@
     a.sirketler.forEach((s, i) => { if (s.sira === undefined) s.sira = i + 1; if (s.aktif === undefined) s.aktif = true; if (!s.grup) s.grup = 'Enerya'; });
     a.lokasyonlar.forEach((l) => { if (l.aktif === undefined) l.aktif = true; });
     a.tedarikciler.forEach((t) => { if (t.aktif === undefined) t.aktif = true; });
+    if (!a.hesapAd || typeof a.hesapAd !== 'object') a.hesapAd = {};
+    botasTek(a);
     return a;
   }
   store.anaTamamla = anaTamamla;
+  /** v83 (kullanıcı istedi): BOTAŞ tek satırdır; 153 ve 621'in ikişer hesabı vardır. hesap / hesap621 Konut (0-300.000 Sm3), hesapB / hesap621B
+      Serbest (300.000 Sm3 üzeri). Ayrı açılmış "BOTAŞ2" satırı bu satıra katılır; asıl 153 hesapları önceden ayarlar.hesaplar'daydı */
+  function botasTek(a) {
+    const b = a.tedarikciler.find((t) => t.ad === 'BOTAŞ'), iki = a.tedarikciler.filter((t) => t !== b && /^BOTA[ŞS][\s._-]*(2|II)$/i.test(String(t.ad || '').trim()) && !a.lokasyonlar.some((l) => l.ted === t.ad));
+    if (!b) return;
+    const hs = a.ayarlar.hesaplar, s = (v) => String(v || '').trim();
+    if (b.hesapB === undefined || iki.length) {
+      // önce satırlarda yazanlar; aynı hesabın farklı yazımı ("153.03.01.000") tek sayılır, küçük numara (Konut) başa gelir
+      const cift = (k, bas) => { const l = []; for (const v of [b, ...iki].map((t) => s(t[k])).concat(bas.map(s))) if (v && !l.some((x) => x.replace(/\D/g, '') === v.replace(/\D/g, ''))) l.push(v); return l.slice(0, 2).sort(); };
+      const h153 = cift('hesap', [hs.botasKonut, hs.botasSerbest]), h621 = cift('hesap621', [b.hesap621B]);
+      b.hesap = h153[0] || ''; b.hesapB = h153[1] || ''; b.hesap621 = h621[0] || ''; b.hesap621B = h621[1] || '';
+      for (const t of iki) { for (const k of ['hesap740', 'cari', 'unvan']) if (!s(b[k])) b[k] = s(t[k]); a.tedarikciler.splice(a.tedarikciler.indexOf(t), 1); }
+    }
+  }
 
   /** Programın ilk açılışında kullanılabilecek boş tanım dosyası */
   store.bosAna = function () {
