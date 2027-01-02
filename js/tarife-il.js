@@ -20,9 +20,7 @@
   T.konutIli = ilAdi;
   /** Bir ilde bir ayın konut 1. kademe sınırı (Sm3/ay); liste o ayı kapsamıyorsa null */
   T.konutSiniri = function (ad, ay) {
-    const il = ilAdi(ad), g = SINIR.guncel[ay];
-    if (g && ok(g[il])) return g[il];
-    return ay >= SINIR.ilk && ay <= SINIR.son && SINIR.taban[il] ? SINIR.taban[il][+ay.slice(5) - 1] : null;
+    return SINIR.deger(ilAdi(ad), ay);
   };
   const KISA = { konut: 1, konut2: 2, sehit: 3, kademe1: 4, kademe2: 5, elektrik: 6, ekmek: 7, ibadethane: 8 };
 
@@ -154,17 +152,15 @@
     }
     /** Konutta 1. kademenin üst sınırı: satırlar iller, sütunlar aylar (son ay solda). Aynı ildeki bölgeler bir satırdır */
     function sinirTablosu(S) {
-      const iller = Array.from(new Set(S.map((b) => b.il))).filter((il) => SINIR.taban[il]), N12 = AY3.map((_, i) => 12 - i);
-      const yil = Object.keys(SINIR.guncel).sort().pop().slice(0, 4), say = (m) => !!SINIR.guncel[`${yil}-${iki(m)}`], gun = N12.filter(say);
-      const ay = (m) => `${yil}-${iki(m)}`, al = (il, m) => (say(m) ? SINIR.guncel[ay(m)][il] : SINIR.taban[il][m - 1]), secA = (m) => (ay(m) === bugun ? 'secili' : '');
+      const iller = Array.from(new Set(S.map((b) => b.il))).filter((il) => SINIR.taban[il]), N12 = SINIR.aylar();
+      const say = SINIR.yeniMi, al = (il, m) => SINIR.deger(il, m) ?? '', secA = (m) => (m === bugun ? 'secili' : ''), ayB = (m) => `${AY3[+m.slice(5) - 1]} ${m.slice(2, 4)}`;
       const bolge = (il) => S.filter((b) => b.il === il && b.ad !== il).map((b) => b.ad).join(', ');
-      const gunYazi = gun.slice().reverse().map((m) => u.AYLAR[m - 1]).join(' ve ');
-      const not = `Konutta aylık tüketim bu sınıra kadar 1. kademeden, sınırı aşarsa ayın tamamı 2. kademeden faturalanır. Sınır, ildeki konutların son 5 yıllık aylık ortalama tüketiminin %75 fazlasıdır. Kaynak: Botaş'ın 4 Nisan 2026'dan geçerli listesi; ${gunYazi} ${yil} için 26 Ekim 2026 tarihli yeni liste. İbadethaneler ile şehit ve gazi aileleri bu uygulamanın dışındadır.`;
+      const not = `Konutta aylık tüketim bu sınıra kadar 1. kademeden, sınırı aşarsa ayın tamamı 2. kademeden faturalanır. Sınır, ildeki konutların son 5 yıllık aylık ortalama tüketiminin %75 fazlasıdır. Kaynak: Botaş'ın 4 Nisan 2026'dan geçerli 12 aylık listesi; koyu aylar için sonradan yayımlanan yeni liste. İbadethaneler ile şehit ve gazi aileleri bu uygulamanın dışındadır.`;
       return {
-        birimler: ['Sm3', 'kWh'], donem: yil, ust: `${gunYazi}: güncellenen sınır`, payNot: not, not,
-        html: tablo('tg-skb tg-sinir', `<tr><th>İl</th>${N12.map((m) => `<th class="${secA(m)}">${AY3[m - 1]}</th>`).join('')}</tr>`,
+        birimler: ['Sm3', 'kWh'], donem: `${u.ayAd(N12[11])} – ${u.ayAd(N12[0])}`, ust: 'Koyu aylar: güncellenen sınır', payNot: not, not,
+        html: tablo('tg-skb tg-sinir', `<tr><th>İl</th>${N12.map((m) => `<th class="${secA(m)}">${ayB(m)}</th>`).join('')}</tr>`,
           iller.map((il) => `<tr><th>${u.esc(il)}${bolge(il) ? `<small>${u.esc(bolge(il))}</small>` : ''}</th>${N12.map((m) => `<td class="${say(m) ? 'gn' : ''} ${secA(m)}">${mikHtml(al(il, m))}</td>`).join('')}</tr>`).join('')),
-        bolumler: [{ kolonlar: [{ ad: 'İl' }].concat(N12.map((m) => ({ ad: AY3[m - 1] }))), satirlar: iller.map((il) => ({ tip: '', h: [{ y: il + (bolge(il) ? ` (${bolge(il)})` : ''), kalin: true }].concat(N12.map((m) => ({ y: mik(al(il, m)), y2: mikAlt(al(il, m)), kalin: say(m), vurgu: !!secA(m) }))) })) }],
+        bolumler: [{ kolonlar: [{ ad: 'İl' }].concat(N12.map((m) => ({ ad: ayB(m) }))), satirlar: iller.map((il) => ({ tip: '', h: [{ y: il + (bolge(il) ? ` (${bolge(il)})` : ''), kalin: true }].concat(N12.map((m) => ({ y: mik(al(il, m)), y2: mikAlt(al(il, m)), kalin: say(m), vurgu: !!secA(m) }))) })) }],
       };
     }
     const bos = () => ({ html: '<div class="grafik-bos">Bu ay için kayıt yok.</div>', bolumler: [], donem: u.ayAd(sAy), not: '' });
