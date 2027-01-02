@@ -454,7 +454,7 @@
   function fiyatlaraGit(kat, no) {
     const app = GT.app;
     // v34: şirket penceresinden gelindiyse açık pencereler kapanır (Fiyatlar sayfası arkada kalmasın)
-    document.querySelectorAll('.modal-arka .modal-bas .kapat').forEach((b) => b.click());
+    document.querySelectorAll('.modal-arka:not(.gider) .modal-bas .kapat').forEach((b) => b.click());
     app.gir('fiyatlar', { sekme: 'botas', kwh: false }); // giriş Sm3 fiyatıyla
     const bul = (n) => {
       const kap = document.querySelector('#icerik');
