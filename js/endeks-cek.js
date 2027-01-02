@@ -111,15 +111,14 @@
 
   let suren = null;
   /** Güncelle: okur, sırada bekleyen ayları programa yazar (tek adımda; ↶ ile geri alınır).
-      → { cevrimdisi, kaynak, son, islenen: [{ ay, oran, nereden }], celiski, kilitli, olagandisi, farkli: [{ ay, prog, tcmb }], ufe: [ay] } */
+      → { cevrimdisi, kaynak, son, islenen: [{ ay, oran, nereden }], celiski, olagandisi, farkli: [{ ay, prog, tcmb }], ufe: [ay] } */
   E.guncelle = function (ilerle) {
     if (!suren) suren = (async () => {
-      const c = await E.cek(ilerle), L = c.liste, r = { cevrimdisi: !c.var, kaynak: L, son: c.son && c.son > V.son ? c.son : V.son, islenen: [], celiski: null, kilitli: null, olagandisi: null, farkli: [], ufe: [] };
+      const c = await E.cek(ilerle), L = c.liste, r = { cevrimdisi: !c.var, kaynak: L, son: c.son && c.son > V.son ? c.son : V.son, islenen: [], celiski: null, olagandisi: null, farkli: [], ufe: [] };
       for (let i = 0; i < 36; i++) {
         const a = E.bekleyen()[0], b = bul(a, L), ek = u.ayKaydir(a, E.gecikme());
         if (!b) break;
         if (b.celiski) { r.celiski = Object.assign({ ay: a }, b.celiski); break; }
-        if (GT.app.ayKilitli(ek)) { r.kilitli = { ay: a, ek }; break; }
         if (Math.abs(b.oran) > 0.15) { r.olagandisi = { ay: a, oran: b.oran, m: b.m }; break; }
         E.yaz(a, b.m, b.ufe === null ? undefined : b.ufe);
         GT.h.temizle();
@@ -127,7 +126,7 @@
       }
       // önce yalnız oranla işlenmiş aya, sonradan yayımlanan endeks yazılır (oran değişmez)
       for (const k of GT.S.ana.tufe || []) {
-        if (k.ay <= V.son || !ok(k.degisim) || !L.tEnd || L.tEnd[k.ay] === undefined || GT.app.ayKilitli(u.ayKaydir(k.ay, E.gecikme()))) continue;
+        if (k.ay <= V.son || !ok(k.degisim) || !L.tEnd || L.tEnd[k.ay] === undefined) continue;
         const e = u.yuvarla(L.tEnd[k.ay] * E.K, 2), o = E.onceki(k.ay);
         if (ok(k.endeks) && Math.abs(k.endeks - e) > 0.02 && o && Math.abs(e / o - 1 - k.degisim) <= 2e-4) { k.endeks = e; r.tamamlanan = true; }
       }
@@ -150,7 +149,7 @@
       ${s && s !== ka ? `<span class="ts-b"><small>güncel TÜFE</small><span>${u.esc(u.ayAd(s))} <b>${yz(H.tufeDegisim(s))}</b></span></span>` : ''}
       ${bek && !GT.app.salt ? `<span class="ts-b bekler"><small>açıklandı, programda yok</small><span>${u.esc(u.ayAd(b))}${E.resmiOran(b) === null ? '' : ` <b>${yz(E.resmiOran(b))}</b>`}</span></span>` : ''}
       <button type="button">TÜFE sayfası ›</button></div>`);
-    x.querySelector('button').onclick = () => GT.app[bek ? 'gir' : 'git']('tufe');
+    x.querySelector('button').onclick = () => GT.app.git('tufe');
     return x;
   };
 })();
