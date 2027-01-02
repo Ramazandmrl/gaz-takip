@@ -37,6 +37,7 @@
         <li>Token'ı bu sayfaya yapıştırıp "💾 Kaydet ve bağlan"a basın. Token yalnızca bu cihazın tarayıcısında saklanır, başka yere gönderilmez (yalnızca api.github.com).</li>
         <li>Telefon için: bilgisayarda <b>📱 Telefona bağla (QR)</b> düğmesine basıp kodu telefonun kamerasıyla okutun; program telefonda açılır ve bağlanır, veriler otomatik iner. Her değişiklik birkaç saniye içinde GitHub'a commit olarak kaydedilir; geçmiş sürümler aşağıdan geri alınabilir.</li>
       </ol></details></div>`);
+    if (!GT.store.bosMu() && !GT.yetki.var('yedek', 'd')) { u.$$('.form, .kaydet, .kaldir, .telefon, details', k).forEach((e) => e.remove()); k.querySelector('.senk').onclick = async () => { await GT.sync.calistir(); GT.app.ciz(); }; kap.appendChild(k); return; } // v84: bağlantıyı yalnız yetkisi olan değiştirir
     k.querySelector('.kaydet').onclick = async () => {
       const v = (n) => k.querySelector(`[name=${n}]`).value.trim();
       const yeni = { owner: v('owner'), repo: v('repo'), branch: v('branch') || 'main', token: v('token') || a.token || '' };
@@ -82,7 +83,7 @@
     };
     k.querySelector('.birlestir').onclick = () => GT.app.yedekYukle('birlestir');
     k.querySelector('.degistir').onclick = () => GT.app.yedekYukle('degistir');
-    if (GT.app.salt) k.querySelectorAll('.birlestir, .degistir, .excel').forEach((b) => b.remove());
+    if (GT.app.telSalt || !GT.yetki.var('yedek', 'd')) k.querySelectorAll('.birlestir, .degistir, .excel').forEach((b) => b.remove());
     kap.appendChild(k);
   }
 
@@ -100,7 +101,7 @@
         const liste = await GT.gh.commitler(path || 'veri', 1);
         if (!liste.length) { alan.innerHTML = '<p class="soluk">Kayıt yok.</p>'; return; }
         alan.innerHTML = '<ul class="liste">' + liste.map((c) => `<li><div><b>${u.esc(c.commit.message.split('\n')[0])}</b><div class="kucuk soluk">${u.tarih(c.commit.author.date)} ${u.saat(new Date(c.commit.author.date))} · ${u.esc(c.sha.slice(0, 7))}</div></div>
-          <div class="sag-blok">${path ? `<button class="btn kucuk" data-sha="${c.sha}">Bu sürüme dön</button>` : ''}</div></li>`).join('') + '</ul>';
+          <div class="sag-blok">${path && !GT.app.telSalt && GT.yetki.var('yedek', 'd') ? `<button class="btn kucuk" data-sha="${c.sha}">Bu sürüme dön</button>` : ''}</div></li>`).join('') + '</ul>';
         alan.querySelectorAll('[data-sha]').forEach((b) => {
           b.onclick = async () => {
             if (!(await GT.app.yetkiIste(`Mevcut hâli geçmişte kalır. ${dosyaAdi(path)} verisi ${b.closest('li').querySelector('.kucuk').textContent.split('·')[0].trim()} tarihli sürüme döndürülsün mü`))) return;
@@ -153,7 +154,7 @@
         const simdi = GT.store.veriAl(p), eski = ref.veri.dosyalar[p];
         if (eski === undefined) { yeniDosya++; continue; }
         const farklar = GT.fark.bul(eski, simdi, 1000).filter((f) => durumDa || !DURUM_YOLU(f));
-        for (const f of farklar) satirlar.push({ p, ay: (p.match(/donem\/(.+)\.json$/) || [])[1] || '', f, etiket: GT.fark.etiket(f.yol, eski, simdi), e: GT.fark.degerYazi(f.e), n: GT.fark.degerYazi(f.n), fark: typeof f.e === 'number' && typeof f.n === 'number' ? f.n - f.e : null });
+        for (const f of farklar) satirlar.push({ p, ay: (p.match(/donem\/(.+)\.json$/) || [])[1] || '', f, etiket: GT.fark.etiket(f.yol, eski, simdi), e: GT.fark.degerYazi(f.e, f.yol), n: GT.fark.degerYazi(f.n, f.yol), fark: typeof f.e === 'number' && typeof f.n === 'number' ? f.n - f.e : null });
       }
       if (!satirlar.length) {
         sonuc.innerHTML = `<div class="uyari-kutu yesil">✔ ${dosyalar.length} dosya karşılaştırıldı (${u.esc(ref.ad)}): cari ay dışındaki verilerde referanstan farklı rakam yok.${yeniDosya ? ` ${yeniDosya} ay referansta bulunmuyor (sonradan açılmış).` : ''}</div>`;
@@ -222,7 +223,7 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap">${GT.kurulum.oner() ? '<button class="btn ana anaekran">📲 Ana ekrana ekle</button>' : ''}<button class="btn tehlike sil">Bu cihazdaki verileri sil</button></div></div>`);
     // v37 (kullanıcı istedi): telefonda yalnız görüntüleme; gerekirse bu cihazda girişe izin verilebilir
     if (GT.app.telefon) {
-      const tk = u.el(`<div class="tel-ayar"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" ${GT.app.salt ? '' : 'checked'}>
+      const tk = u.el(`<div class="tel-ayar"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" ${GT.app.telSalt ? '' : 'checked'}>
         <span><b>Telefonda düzenlemeye izin ver</b><br><span class="soluk kucuk">Kapalıyken (önerilen) telefonda yalnız rakamlar görünür; giriş kutuları, ödendi işaretleri gizlenir, tutarlar milyon TL yazılır.</span></span></label></div>`);
       tk.querySelector('input').onchange = (e) => {
         if (e.target.checked) localStorage.setItem('gt.telDuzen', '1'); else localStorage.removeItem('gt.telDuzen');
@@ -233,7 +234,8 @@
     }
     const ae = k.querySelector('.anaekran');
     if (ae) ae.onclick = () => GT.kurulum.rehber();
-    k.querySelector('.sil').onclick = async () => {
+    if (!GT.yetki.var('cihaz', 's')) k.querySelector('.sil').remove();
+    else k.querySelector('.sil').onclick = async () => {
       const kirli = GT.store.kirliSayisi();
       if (!(await u.onay(`Bu cihazdaki tüm veriler silinecek.${kirli ? `\nDİKKAT: ${kirli} dosya henüz GitHub'a gönderilmedi ve kaybolacak!` : '\nGitHub\'daki veriler etkilenmez.'}`, { baslik: 'Verileri sil', evet: 'Sil', tehlike: true }))) return;
       await GT.store.hepsiniSil();
