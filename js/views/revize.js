@@ -46,13 +46,15 @@
     rec.sira = sonrakiSira(ay);
     d.revize.unshift(rec);
   }
+  /** Başka aya taşımak düzenlemedir: bir aydan çıkıp ötekine girmesi silme ve ekleme yetkisi istemez (v84) */
   function tasi(x, yeniAy) {
-    const eski = GT.store.donem(x.ay);
-    if (eski) { const i = eski.revize.indexOf(x.rec); if (i >= 0) eski.revize.splice(i, 1); GT.store.donemDegisti(x.ay); }
-    const d = GT.store.donem(yeniAy, true);
+    if (!GT.yetki.var('revize', 'd')) { GT.yetki.yok('revize', 'd'); return; }
+    const eski = GT.store.donem(x.ay), d = GT.store.donem(yeniAy, true), once = x.ay;
+    if (eski) { const i = eski.revize.indexOf(x.rec); if (i >= 0) eski.revize.splice(i, 1); }
     x.rec.mDonem = yeniAy;
     d.revize.unshift(x.rec);
     x.ay = yeniAy;
+    GT.store.serbestIslem(() => { GT.store.donemDegisti(once); GT.store.donemDegisti(yeniAy); });
   }
 
   // ---------- kayıt formu ----------
@@ -170,12 +172,13 @@
   // ---------- toplu işlem (görünen kayıtlar) ----------
   async function topluIslem(liste) {
     if (!liste.length) { u.toast('Görünen kayıt yok'); return; }
-    const ic = u.el(`<div><p>Filtrede görünen <b>${liste.length}</b> kayda uygulanacak.</p><div class="form">
+    const duzer = GT.yetki.var('revize', 'd'), siler = GT.yetki.var('revize', 's');
+    const ic = u.el(`<div><p>Filtrede görünen <b>${liste.length}</b> kayda uygulanacak.</p><div class="form"${duzer ? '' : ' hidden'}>
       <label>Ödeme durumu<select name="odeme">${u.secenekler(L().odemeDurumu || [], '', '(değiştirme)')}</select></label>
       <label>Durum<select name="durum">${u.secenekler(L().durum || [], '', '(değiştirme)')}</select></label>
       <label>Fatura düzenleyecek<select name="fd">${u.secenekler(L().faturaDuzenleyecek || [], '', '(değiştirme)')}</select></label>
       <label>Fatura kod<input type="text" name="kod" placeholder="(değiştirme)"></label></div>
-      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--kirmizi)"><input type="checkbox" name="sil"> Bu kayıtları sil</label></div>`);
+      ${siler ? '<label style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--kirmizi)"><input type="checkbox" name="sil"> Bu kayıtları sil</label>' : ''}</div>`);
     const r = await u.modal({ baslik: 'Toplu işlem', icerik: ic, butonlar: [{ yazi: 'Vazgeç', deger: null }, { yazi: 'Uygula', tip: 'ana', deger: (c) => { const o = {}; u.$$('[name]', c).forEach((e) => { o[e.name] = e.type === 'checkbox' ? e.checked : e.value; }); return o; } }] });
     if (!r) return;
     const aylar = new Set(liste.map((x) => x.ay));
@@ -257,9 +260,9 @@
       const app = GT.app, dr = durum(ay);
       const liste = filtrele(dr);
       app.baslik(kap, 'Revize kayıtları', 'Önceki dönemlere ait miktar ve tutar düzeltmeleri · fark = düzeltilen − giden', [
-        { duzen: true, yazi: '＋ Kayıt ekle', tip: 'ana', tik: () => kayitFormu(ay) },
-        { duzen: true, yazi: '📋 Excel\'den toplu ekle', tik: () => topluYapistir(dr.mDonem || ay) },
-        { duzen: true, yazi: '⚙ Görünenlere toplu işlem', tik: () => topluIslem(filtrele(dr)) },
+        { duzen: true, yk: 'revize.e', yazi: '＋ Kayıt ekle', tip: 'ana', tik: () => kayitFormu(ay) },
+        { duzen: true, yk: 'revize.e', yazi: '📋 Excel\'den toplu ekle', tik: () => topluYapistir(dr.mDonem || ay) },
+        { duzen: true, yk: GT.yetki.var('revize', 'd') ? 'revize.d' : 'revize.s', yazi: '⚙ Görünenlere toplu işlem', tik: () => topluIslem(filtrele(dr)) },
         { yazi: '🧾 Enerya–Botaş ödeme tablosu', tik: () => odemeTablosu(dr.mDonem || ay) },
         { yazi: '⬇ Excel', tik: () => excel(filtrele(dr)) },
       ]);
@@ -290,7 +293,7 @@
       const hs = (x) => GT.h.revizeHesap(x.rec);
       const sutunlar = [
           { b: 'Şirket', k: 'sirket', tip: 'sel', sec: (GT.S.ana.sirketler || []).map((s) => s.ad), w: 110 },
-          { b: '', k: '_d', tip: 'btn', yazi: '✎', aciklama: 'Kaydı düzenle', tik: (x) => kayitFormu(ay, x) },
+          GT.yetki.var('revize', 'd') && { b: '', k: '_d', tip: 'btn', yazi: '✎', aciklama: 'Kaydı düzenle', tik: (x) => kayitFormu(ay, x) },
           { b: 'Maliyet dön.', k: 'mDonem', tip: 'text', fmt: (v) => u.ayKisa(v), w: 80 },
           { b: 'Gaz türü', k: 'gaz', tip: 'sel', sec: L().gazTuru || [] },
           { b: 'Tedarikçi', k: 'ted', tip: 'sel', sec: () => tedAdlari() },
@@ -307,9 +310,9 @@
           { b: 'Durum', k: 'durum', tip: 'sel', sec: L().durum || [] },
           { b: 'Ödeme', k: 'odeme', tip: 'sel', sec: L().odemeDurumu || [] },
           { b: 'Fatura kod', k: 'kod', tip: 'text' },
-      ];
+      ].filter(Boolean);
       GT.grid.ciz(g, {
-        satirlar: goster, altToplam: true, bos: 'Filtreye uyan revize kaydı yok',
+        satirlar: goster, altToplam: true, pasif: !GT.yetki.var('revize', 'd'), bos: 'Filtreye uyan revize kaydı yok',
         sutunlar,
         al(x, s) {
           if (['fs', 'ft', 'fatura', 'kdvli', 'not'].includes(s.k)) return hs(x)[s.k];
