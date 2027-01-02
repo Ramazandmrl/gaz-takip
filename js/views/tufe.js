@@ -46,7 +46,7 @@
   let secimVeri = null; // { kok, veri() } : ekrandaki listenin seçimi
   const kopyaYazi = (v) => `${v.ozet} başlıklarıyla kopyalandı. Excel'de bir hücreye tıklayıp Ctrl+V ile yapıştırın.`;
   document.addEventListener('copy', (e) => {
-    if (!secimVeri || !secimVeri.kok.isConnected || GT.app.sayfa !== 'tufe' || document.querySelector('.modal')) return;
+    if (!secimVeri || !secimVeri.kok.isConnected || GT.app.sayfa !== 'tufe' || u.pencereler().length) return;
     const a = document.activeElement;
     if ((a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) || String(window.getSelection())) return; // yazı kopyalanıyor
     const v = secimVeri.veri(); if (!v || !e.clipboardData) return;
