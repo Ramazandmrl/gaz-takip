@@ -13,114 +13,7 @@
   }
   const A = () => GT.S.ana, yz = (v) => String(v === null || v === undefined ? '' : v).trim(), ayni = (a, b) => u.trLower(yz(a)) === u.trLower(yz(b));
 
-  async function form(baslik, alanlar) {
-    const ic = u.el(`<div class="form">${alanlar.map((a) => `<label>${u.esc(a.b)}${a.sec ? `<select name="${a.k}">${u.secenekler(a.sec, a.v || '', a.bos)}</select>` : `<input type="text" name="${a.k}" value="${u.esc(a.v || '')}" ${a.sayi ? 'inputmode="decimal"' : ''}>`}</label>`).join('')}</div>`);
-    return u.modal({ baslik, icerik: ic, butonlar: [{ yazi: 'Vazgeç', deger: null }, { yazi: '💾 Kaydet', tip: 'ana', dogrula: (c) => alanlar.filter((a) => a.zorunlu).every((a) => { const ok = String(c.querySelector(`[name=${a.k}]`).value).trim(); if (!ok) u.toast(a.b + ' boş olamaz', 'hata'); return ok; }), deger: (c) => { const o = {}; alanlar.forEach((a) => { o[a.k] = String(c.querySelector(`[name=${a.k}]`).value).trim(); }); return o; } }] });
-  }
   function kullanimVar(fn) { for (const ay of Object.keys(GT.S.donem)) { const d = GT.S.donem[ay]; if (d && fn(d)) return ay; } return null; }
-
-  // ---------- sisteme giriş: kullanıcılar ----------
-  /** Kullanıcı tanımlarını değiştirmek için: yetkili varsa yetkili PIN'i gerekir */
-  async function kullaniciYetki(neden) {
-    const app = GT.app;
-    if (!app.kullanicilar().some((k) => k.rol === 'yetkili')) return true;
-    return app.yetkiIste(neden);
-  }
-  async function pinSor(baslik) {
-    const ic = u.el(`<div class="form"><label>Yeni PIN (en az 4 hane)<input type="password" name="p1" inputmode="numeric" autocomplete="new-password"></label>
-      <label>PIN tekrar<input type="password" name="p2" inputmode="numeric" autocomplete="new-password"></label></div>`);
-    return u.modal({
-      baslik, icerik: ic,
-      butonlar: [{ yazi: 'Vazgeç', deger: null }, {
-        yazi: '💾 Kaydet', tip: 'ana',
-        dogrula: (c) => { const a = c.querySelector('[name=p1]').value.trim(), b = c.querySelector('[name=p2]').value.trim(); if (a.length < 4) { u.toast('PIN en az 4 hane olmalı', 'hata'); return false; } if (a !== b) { u.toast('PIN\'ler aynı değil', 'hata'); return false; } return true; },
-        deger: (c) => c.querySelector('[name=p1]').value.trim(),
-      }],
-    });
-  }
-  function girisSekmesi(kap) {
-    const app = GT.app, a = A();
-    if (!Array.isArray(a.kullanicilar)) a.kullanicilar = [];
-    const k = app.kullanici();
-    const yetkiliVar = a.kullanicilar.some((x) => x.rol === 'yetkili' && x.aktif !== false);
-    kap.appendChild(u.el(`<div class="giris-kart kart">
-      <div class="giris-logo"><img src="icons/icon-192.png" alt=""><div><b>Sisteme giriş</b><span class="soluk">${k ? `Oturum açık: <b>${u.esc(k.ad)}</b> (${k.rol === 'yetkili' ? 'yetkili' : 'kullanıcı'}) · ${app.cihaz()}` : a.kullanicilar.length ? 'Oturum kapalı' : 'Henüz kullanıcı tanımlanmadı: program girişsiz açılıyor'}</span></div>
-        <span class="bosluk"></span><button class="btn ${k ? '' : 'ana'}" data-i="oturum">${k ? 'Çıkış yap' : a.kullanicilar.length ? 'Giriş yap' : ''}</button></div>
-      <ul class="giris-bilgi">
-        <li><b>Kullanıcı</b> programı açar, veri girer. Yaptığı her değişiklik adıyla kaydedilir (Ayarlar › Değişiklik geçmişi).</li>
-        <li><b>Yetkili</b> kullanıcı ekler, PIN değiştirir, eski bir sürüme ya da Excel verisine döner.</li>
-        <li>PIN yanlışlıkla yapılan değişikliklere karşı bir korumadır; verinin asıl güvenliği GitHub erişim anahtarıdır (anahtarı olmayan veriye ulaşamaz).</li>
-        ${yetkiliVar ? '' : '<li class="uyari-metin">Henüz yetkili yok. En az bir yetkili tanımlayın.</li>'}
-      </ul></div>`));
-    kap.querySelector('[data-i=oturum]').onclick = async () => {
-      if (k) { if (await u.onay(`${k.ad} oturumu kapatılsın mı?`, { evet: 'Çıkış yap' })) app.cikis(); }
-      else if (a.kullanicilar.length) { await app.girisEkrani(false); app.ciz(); }
-    };
-    if (!a.kullanicilar.length) kap.querySelector('[data-i=oturum]').remove();
-
-    const ara = u.el('<div class="cizgi-ara"><button class="btn ana">＋ Kullanıcı ekle</button><span class="kucuk soluk">Kullanıcı eklendiğinde program açılışta giriş ister. Her kişiye ayrı kullanıcı açın.</span></div>');
-    ara.querySelector('button').onclick = async () => {
-      if (!(await kullaniciYetki('Yeni kullanıcı eklensin mi'))) return;
-      const r = await form('Yeni kullanıcı', [{ b: 'Ad Soyad', k: 'ad', zorunlu: true }, { b: 'Rol', k: 'rol', sec: [{ v: 'kullanici', y: 'Kullanıcı' }, { v: 'yetkili', y: 'Yetkili' }], v: a.kullanicilar.length ? 'kullanici' : 'yetkili' }]);
-      if (!r) return;
-      if (a.kullanicilar.some((x) => u.trLower(x.ad) === u.trLower(r.ad))) { u.bilgi('Bu adda bir kullanıcı zaten var.'); return; }
-      const pin = await pinSor(`${r.ad} için PIN`);
-      if (!pin) return;
-      a.kullanicilar.push({ ad: r.ad, rol: r.rol || 'kullanici', pin: app.pinOzet(r.ad, pin), aktif: true });
-      GT.store.anaDegisti();
-      if (!app.kullanici()) { localStorage.setItem('gt.kullanici', r.ad); localStorage.setItem('gt.sonKullanici', r.ad); }
-      u.toast(`${r.ad} eklendi`, 'ok');
-      app.ciz();
-    };
-    kap.appendChild(ara);
-    const g = u.el('<div></div>');
-    kap.appendChild(g);
-    GT.grid.ciz(g, {
-      satirlar: a.kullanicilar, bos: 'Kullanıcı yok',
-      satirSinif: (r) => (r.aktif === false ? 'pasif' : ''),
-      sutunlar: [
-        { b: 'Kullanıcı', k: 'ad', tip: 'roText', w: 160 },
-        { b: 'Rol', k: 'rol', tip: 'roText', fmt: (v) => (v === 'yetkili' ? '🔐 Yetkili' : 'Kullanıcı') },
-        { b: 'Durum', k: 'aktif', tip: 'roText', fmt: (v) => (v === false ? 'Pasif' : 'Aktif') },
-        { b: 'Son giriş', k: '_son', tip: 'roText' },
-        { b: '', k: '_rol', tip: 'btn', yazi: '⇄ Rol', aciklama: 'Yetkili / kullanıcı değiştir', yazar: false, tik: async (r) => {
-          if (!(await kullaniciYetki(`${r.ad} rolü değiştirilsin mi`))) return;
-          const yeni = r.rol === 'yetkili' ? 'kullanici' : 'yetkili';
-          if (yeni === 'kullanici' && a.kullanicilar.filter((x) => x.rol === 'yetkili' && x.aktif !== false).length === 1) { u.bilgi('Son yetkilinin rolü değiştirilemez. Önce başka bir yetkili ekleyin.'); return; }
-          r.rol = yeni; GT.store.anaDegisti(); app.ciz();
-        } },
-        { b: '', k: '_pin', tip: 'btn', yazi: '🔑 PIN', aciklama: 'PIN değiştir', yazar: false, tik: async (r) => {
-          const ben = app.kullanici();
-          if (!(ben && ben.ad === r.ad) && !(await kullaniciYetki(`${r.ad} PIN'i değiştirilsin mi`))) return;
-          const pin = await pinSor(`${r.ad} için yeni PIN`);
-          if (!pin) return;
-          r.pin = app.pinOzet(r.ad, pin); GT.store.anaDegisti(); u.toast('PIN değiştirildi', 'ok');
-        } },
-        { b: '', k: '_akt', tip: 'btn', yazi: '⏻', aciklama: 'Aktif / pasif', yazar: false, tik: async (r) => {
-          if (!(await kullaniciYetki(`${r.ad} ${r.aktif === false ? 'aktif' : 'pasif'} yapılsın mı`))) return;
-          if (r.aktif !== false && r.rol === 'yetkili' && a.kullanicilar.filter((x) => x.rol === 'yetkili' && x.aktif !== false).length === 1 && a.kullanicilar.filter((x) => x.aktif !== false).length > 1) { u.bilgi('Son yetkili pasif yapılamaz.'); return; }
-          r.aktif = r.aktif === false; GT.store.anaDegisti(); app.ciz();
-        } },
-        { b: '', k: '_sil', tip: 'btn', yazi: '🗑', aciklama: 'Sil', yazar: false, tik: async (r) => {
-          if (!(await kullaniciYetki(`${r.ad} silinsin mi`))) return;
-          if (r.rol === 'yetkili' && a.kullanicilar.filter((x) => x.rol === 'yetkili').length === 1 && a.kullanicilar.length > 1) { u.bilgi('Son yetkili silinemez.'); return; }
-          if (!(await u.onay(`${r.ad} kullanıcısı silinsin mi?${a.kullanicilar.length === 1 ? '\nSon kullanıcı silinince program girişsiz açılır.' : ''}`, { evet: 'Sil', tehlike: true }))) return;
-          a.kullanicilar.splice(a.kullanicilar.indexOf(r), 1);
-          if (localStorage.getItem('gt.kullanici') === r.ad) localStorage.removeItem('gt.kullanici');
-          GT.store.anaDegisti(); app.ciz();
-        } },
-      ],
-      al(r, s) {
-        if (s.k === '_son') { const x = (a.girisler || []).find((g2) => g2.ad === r.ad); return x ? `${u.tarih(x.t)} ${u.saat(new Date(x.t))} · ${x.c || ''}` : '—'; }
-        return r[s.k];
-      },
-      yaz() {},
-    });
-    const girisler = (a.girisler || []).slice(0, 25);
-    kap.appendChild(u.el(`<div class="kart"><h3>🕘 Son girişler</h3>${GT.grid.tabloHtml([
-      { b: 'Kullanıcı', k: 'ad' }, { b: 'Tarih', f: (x) => u.tarih(x.t) }, { b: 'Saat', f: (x) => u.saat(new Date(x.t)) }, { b: 'Cihaz', k: 'c' },
-    ], girisler, { bos: 'Henüz giriş kaydı yok' })}</div>`));
-  }
 
   // ---------- şirket adı değişince bütün aylar ----------
   /** Aylardaki, lokasyonlardaki ve kapanıştaki kayıtlar yeni ada taşınır; tutarlar değişmez */
@@ -151,7 +44,10 @@
 
   // ---------- hesap kodu ve adı (v83, kullanıcı istedi: "153 ve 621, 740 hesapları isimleri ile birlikte yaz") ----------
   const HESAP = ['hesap', 'hesapB', 'hesap621', 'hesap621B', 'hesap740'];
-  const hesapHtml = (kod, ad, et) => (yz(kod) ? `<span class="tn-hs">${et ? `<em>${et}</em>` : ''}<b>${u.esc(kod)}</b><small>${u.esc(ad || 'adı girilmedi')}</small></span>` : et ? `<span class="tn-hs bos"><em>${et}</em>–</span>` : '');
+  /** Tamamı büyük harfli hesap adı tabloda kısa dursun diye "Lng Gaz Alımları" biçiminde gösterilir; kayıttaki ad değişmez (v84) */
+  const KISALTMA = /^(LNG|CNG|LPG|OMV|SKB|KDV|ÖTV|TL|A\.Ş\.)$/;
+  const adKisa = (s) => String(s).split(/([\s\-\/()]+)/).map((w) => (KISALTMA.test(w) || w.length < 2 || w !== u.trUpper(w) ? w : w === 'VE' ? 've' : w[0] + u.trLower(w.slice(1)))).join('');
+  const hesapHtml = (kod, ad, et) => (yz(kod) ? `<span class="tn-hs"><b>${u.esc(kod)}</b>${et ? ` <em>${et}</em>` : ''}<small>${u.esc(ad ? adKisa(ad) : 'Adı girilmedi')}</small></span>` : et ? `<span class="tn-hs bos">– <em>${et}</em></span>` : '');
   /** Bir ya da iki hesaplı hücre. alanlar(r): [[alan, etiket]…]; adlar düzenlenirken kaydın _ad alanında durur */
   const hesapSutun = (b, alanlar, aciklama) => ({
     b, k: '_' + b, tip: 'ozel', aciklama,
@@ -171,14 +67,14 @@
   const adlariAc = (r) => { r._ad = {}; HESAP.forEach((k) => { r._ad[k] = GT.h.hesapAd(r[k]); }); };
   const adlariYaz = (r) => { HESAP.forEach((k) => { const ad = yz((r._ad || {})[k]); if (yz(r[k]) && ad) A().hesapAd[yz(r[k])] = ad; }); delete r._ad; };
   const botasMi = (r) => r.ad === 'BOTAŞ';
+  const gazSira = (r) => (botasMi(r) ? 0 : { LNG: 1, CNG: 2 }[r.gaz] || 3);
 
   const grupAd = (g) => (!g || g === 'Diğer' ? 'Büyük Marmara' : g);
   const gruplar = () => [...new Set([A().ayarlar.anaSirket || 'Enerya', 'Diğer'].concat(A().sirketler.map((s) => s.grup || 'Diğer')))].map((g) => ({ v: g, y: grupAd(g) }));
-  const unvanHtml = (v) => (v ? u.esc(v) : '<span class="tn-bos">Girilmedi</span>');
   const verisiVar = (r) => GT.h.verili().has(r.ad);
 
   const SEKMELER = {
-    giris: { ad: '🔐 Sisteme giriş', ciz: girisSekmesi },
+    giris: { ad: 'Kullanıcılar', ciz: (kap) => GT.yetkiEkran.ciz(kap) }, // js/views/yetki-ekran.js
     sirketler: {
       ad: 'Şirketler',
       ciz(kap, ay) {
@@ -188,20 +84,19 @@
           sira: (a, b) => (+a.sk || 1e9) - (+b.sk || 1e9) || (a.sira || 0) - (b.sira || 0),
           sutunlar: () => [
             { b: 'Şirket kodu', k: 'sk', tip: 'num', d: 0, w: 84, yer: '2000', fmt: (v) => (v === null || v === undefined ? '' : String(v)) },
-            { b: 'Kısa ad', k: 'ad', tip: 'text', w: 120, yer: 'Kısa ad', aciklama: 'Programın her yerinde görünen ad' },
-            { b: 'Tam ünvan', k: 'unvan', tip: 'text', w: 320, yer: 'Şirketin tam ünvanı', html: unvanHtml, aciklama: 'Yalnız burada görünür' },
+            { b: 'Kısa ad', k: 'ad', tip: 'text', w: 170, yer: 'Kısa ad', html: (v, r) => GT.kunye.bag('sirketler', r), aciklama: 'Programın her yerinde görünen ad; tıklayınca detay künyesi açılır' },
             { b: 'Grup', k: 'grup', tip: 'sel', w: 120, sec: gruplar, al: (r) => r.grup || 'Diğer', fmt: (v) => grupAd(v) },
             { b: 'Renk', k: 'renk', tip: 'renk', w: 56, al: (r) => r.renk || u.sirketRenk(r.ad) },
             { b: 'Sıra', k: 'sira', tip: 'num', d: 0, w: 56, duzen: verisiVar, al: (r) => (verisiVar(r) ? r.sira : null), fmt: (v) => (v === null || v === undefined ? '–' : String(v)), aciklama: 'Tablolardaki sıra; verisi olmayan şirketin sırası yoktur' },
             aktifSutun,
             { b: 'Raporlarda', k: '_veri', tip: 'roText', w: 150, al: (r) => (r.aktif === false ? 'Görünmez' : verisiVar(r) ? 'Görünür' : 'Verisi yok, görünmez') },
           ],
-          bos: () => ({ sk: null, ad: '', unvan: '', grup: A().ayarlar.anaSirket || 'Enerya', aktif: true }),
+          bos: () => ({ sk: null, ad: '', grup: A().ayarlar.anaSirket || 'Enerya', aktif: true }),
           dogrula: (r, l) => (!yz(r.ad) ? 'Şirketin kısa adı boş olamaz' : l.some((x) => ayni(x.ad, r.ad)) ? `"${r.ad}" adında bir şirket zaten var` : ''),
-          topla: (r) => { r.ad = yz(r.ad); r.unvan = yz(r.unvan); if (r.sira === undefined) r.sira = Math.max(0, ...A().sirketler.map((x) => x.sira || 0)) + 1; },
+          topla: (r) => { r.ad = yz(r.ad); if (r.sira === undefined) r.sira = Math.max(0, ...A().sirketler.map((x) => x.sira || 0)) + 1; },
           once: adOnay,
           silinmez: (r) => { const ay2 = verisiVar(r) ? kullanimVar((d) => (d.botas && d.botas[r.ad]) || (d.revize || []).some((x) => x.sirket === r.ad)) || ay : A().lokasyonlar.some((l) => l.sirket === r.ad) ? ay : null; return ay2 ? `"${r.ad}" ${u.ayAd(ay2)} verilerinde ya da lokasyonlarda kullanılıyor; silmek yerine Aktif sütununda Hayır seçin.` : ''; },
-          not: 'Kısa ad programın her yerinde kullanılır; tam ünvan yalnız burada durur. Verisi olmayan şirket raporlarda, kutularda ve denetimlerde görünmez; ilk verisi girilince kendiliğinden gelir.',
+          not: 'Kısa ada tıklayınca detay künyesi açılır: tam ünvan, vergi, IBAN ve iletişim bilgileri. Verisi olmayan şirket raporlarda, kutularda ve denetimlerde görünmez; ilk verisi girilince kendiliğinden gelir.',
         }, ay);
       },
     },
@@ -210,21 +105,21 @@
       ciz(kap, ay) {
         TL.ciz(kap, {
           id: 'tedarikciler', ad: 'Tedarikçiler', tekil: 'tedarikçi', veri: () => A().tedarikciler, anahtar: (r) => r.ad, hazirla: adlariAc,
+          sira: (a, b) => gazSira(a) - gazSira(b) || (a.gaz || '').localeCompare(b.gaz || '', 'tr') || a.ad.localeCompare(b.ad, 'tr'), // BOTAŞ, LNG, CNG: aynı hesabı kullananlar alt alta durur
           sutunlar: () => [
-            { b: 'Kısa ad', k: 'ad', tip: 'text', yeniye: true, w: 104, yer: 'Kısa ad', aciklama: 'Programın her yerinde görünen ad' },
-            { b: 'Tam ünvan', k: 'unvan', tip: 'text', w: 200, yer: 'Şirketin tam ünvanı', html: unvanHtml, sinif: 'tn-sar', aciklama: 'Yalnız burada görünür' },
-            { b: 'Gaz türü', k: 'gaz', tip: 'sel', w: 104, sec: () => A().listeler.gazTuru || [] },
-            { b: 'Cari kod', k: 'cari', tip: 'text', w: 90, yer: 'Cari kod' },
+            { b: 'Kısa ad', k: 'ad', tip: 'text', yeniye: true, w: 120, yer: 'Kısa ad', sinif: 'tn-kisa', html: (v, r) => GT.kunye.bag('tedarikciler', r), aciklama: 'Programın her yerinde görünen ad; tıklayınca detay künyesi açılır' },
+            { b: 'Gaz türü', k: 'gaz', tip: 'sel', w: 70, sec: () => A().listeler.gazTuru || [] },
+            { b: 'Cari kod', k: 'cari', tip: 'text', w: 72, yer: 'Cari kod' },
             hesapSutun('153 hesabı', (r) => (botasMi(r) ? [['hesap', 'Konut'], ['hesapB', 'Serbest']] : [['hesap', '']]), 'Gaz alışının yazıldığı hesap'),
             hesapSutun('621 hesabı', (r) => (botasMi(r) ? [['hesap621', 'Konut'], ['hesap621B', 'Serbest']] : [['hesap621', '']]), 'Gaz bedeli'),
             hesapSutun('740 hesabı', () => [['hesap740', '']], 'Hizmet bedeli'),
             aktifSutun,
           ],
-          bos: () => ({ ad: '', unvan: '', gaz: '', cari: '', hesap: '', hesap621: '', hesap740: '', aktif: true, _ad: {} }),
+          bos: () => ({ ad: '', gaz: '', cari: '', hesap: '', hesap621: '', hesap740: '', aktif: true, _ad: {} }),
           dogrula: (r, l) => (!yz(r.ad) ? 'Tedarikçinin kısa adı boş olamaz' : l.some((x) => ayni(x.ad, r.ad)) ? `"${r.ad}" adında bir tedarikçi zaten var` : ''),
-          topla: (r) => { r.ad = u.trUpper(yz(r.ad)); r.unvan = yz(r.unvan); adlariYaz(r); },
+          topla: (r) => { r.ad = u.trUpper(yz(r.ad)); adlariYaz(r); },
           silinmez: (r) => (botasMi(r) || A().lokasyonlar.some((l) => l.ted === r.ad) || kullanimVar((d) => (d.revize || []).some((x) => u.trUpper(x.ted) === r.ad)) ? `"${r.ad}" alış, lokasyon veya revize kayıtlarında kullanılıyor; silmek yerine Aktif sütununda Hayır seçin.` : ''),
-          not: 'BOTAŞ tek satırdır: Konut 0-300.000 Sm3, Serbest 300.000 Sm3 üzeri alımların hesabıdır. 153 alış, 621 gaz bedeli, 740 hizmet bedeli hesabıdır; muhasebe fişi bu hesapları kullanır.',
+          not: 'Kısa ada tıklayınca detay künyesi açılır: tam ünvan, vergi, IBAN ve iletişim bilgileri. BOTAŞ tek satırdır: Konut 0-300.000 Sm3, Serbest 300.000 Sm3 üzeri alımların hesabıdır. 153 alış, 621 gaz bedeli, 740 hizmet bedeli hesabıdır; muhasebe fişi bu hesapları kullanır.',
         }, ay);
       },
     },
@@ -320,7 +215,7 @@
         const a = A().ayarlar, tk = a.taksitler || [], hs = a.hesaplar;
         const ku = (ad, k, v, ek = '') => `<label>${ad}<input type="text" name="${k}" value="${u.esc(v)}"${ek}></label>`, sy = ' inputmode="decimal"';
         TL.form(kap, {
-          id: 'genel', ad: 'Hesap kuralları',
+          id: 'genel', yk: 'hesap', ad: 'Hesap kuralları',
           govde: () => `<div class="form">
             ${ku('Ana sayfa başlığı', 'anaBaslik', a.anaBaslik || 'Enerya Grup Gaz Hacmi ve TL Rakamları')}
             ${ku('Özet başlığı (ödemeler, raporlar ve paylaşılan tablolar)', 'ozetBaslik', a.ozetBaslik || 'Enerya & Yalova Çorlu Gaz Ödemeleri')}
