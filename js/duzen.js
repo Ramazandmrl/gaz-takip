@@ -50,7 +50,7 @@
     yaz();
   }
   /** Düzen ilk kez değişince başlıkta "Düzeni Sıfırla" çıksın diye ekran yeniden çizilir */
-  const bitti = (c) => { const id = c.dataset.ykut, pen = !!c.closest('.y-perde'); ciz(c); const t = document.querySelector(`${pen ? '.y-perde' : '#icerik'} [data-ykut="${CSS.escape(id)}"] .y-tut`); if (t && K.klavyeMi()) t.focus({ preventScroll: true }); };
+  const bitti = (c) => { const id = c.dataset.ykut, pen = !!c.closest('.y-perde'); ciz(c); const t = document.querySelector(`${pen ? '.y-perde:not(.gider)' : '#icerik'} [data-ykut="${CSS.escape(id)}"] .y-tut`); if (t && K.klavyeMi()) t.focus({ preventScroll: true }); };
 
   // ---------------- sürükleme ----------------
   function izle(e, sinif, oyna, bit) {
