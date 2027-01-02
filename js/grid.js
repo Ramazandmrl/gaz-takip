@@ -2,7 +2,8 @@
    - Ok tuşları / Enter / Tab ile gezinme
    - Excel'den kopyalanan blok (Ctrl+V) seçili hücreden itibaren yapıştırılır (toplu giriş)
    - Fareyle hücre aralığı seçip Ctrl+C ile Excel'e kopyalama; her tabloda "Kopyala" düğmesi
-   - Kilitli ayda tüm giriş hücreleri pasif (gri, kilit simgeli) görünür
+   - opts.pasif: kayıt düzenlenmeye açılmadıysa (Ayarlar'da Düzenle'ye basılmadıysa) bütün hücreler düz yazı görünür
+   - sütunda tip 'ozel': hücreyi sütunun kendisi çizer (ciz(td, satır, değiştirilebilir mi, değişti)); html: düz hücrenin içeriği; yer: boş kutunun yazısı; gizle(satır): düğme yok
    - Alt toplam satırı, sabit ilk sütun, şirket renk bantları, mobil uyumlu sayı klavyesi */
 (function () {
   'use strict';
@@ -12,48 +13,32 @@
   /**
    * opts.sutunlar: [{ k, b, tip:'num'|'text'|'sel'|'renk'|'ro'|'roText'|'btn', d, w, duzen(row)->bool, sec:[...], top:bool, sinif, ipucu(row), renk,
    *   yazAyni(row)->bool: true ise kullanıcı hücreye yazdığında değer aynı olsa da kaydedilir (örn. devralınan fiyatı bu aya onaylamak),
-   *   kapali: true ise sütun kilitli (giriş yok, soluk), kapaliTik(sutun): verilirse başlıktaki "🔓 Açık" / "🔒 Kilitli" düğmesidir (sütunu kilitler / açar; v36: düğme durumu gösterir) }]
+   * }]
    * opts.satirlar: dizi
    * opts.al(row, sutun) -> değer ; opts.yaz(row, sutun, değer)
    * opts.degisti(degisenler) -> toplu değişiklikten sonra (bir kez)
    * opts.satirSinif(row), opts.satirRenk(row) -> renk, opts.altToplam (bool | fn(sutun) -> değer), opts.bos (veri yok mesajı)
-   * opts.kilitli: true ise (varsayılan: sayfa kilitli ayda) hiçbir hücre düzenlenmez
+   * opts.pasif: true ise hiçbir hücre düzenlenmez (v83: programda kilit yoktur; yalnız Ayarlar listeleri Düzenle'ye basılana kadar pasiftir)
    */
   function ciz(kap, opts) {
     const sut = opts.sutunlar;
     const satirlar = opts.satirlar;
-    // v37 (kullanıcı istedi): telefonda yalnız görüntüleme — giriş kutusu, kilit düğmesi ve satır düğmeleri yok, rakamlar düz yazı
+    // v37 (kullanıcı istedi): telefonda yalnız görüntüleme — giriş kutusu ve satır düğmeleri yok, rakamlar düz yazı
     const salt = !!(GT.app && GT.app.salt);
-    const ana = !!(GT.app && GT.app.anaKilitli && GT.app.anaKilitli()); // v60: sağ üstteki ana kilit kapalıysa hiçbir tabloda giriş yok
-    const kilit = !salt && (ana || (opts.kilitli !== undefined ? !!opts.kilitli : !!(GT.app && GT.app.kilit)));
+    const pasif = !salt && !!opts.pasif;
     const al = opts.al || ((r, s) => r[s.k]);
     const girisTip = (s) => s.tip === 'num' || s.tip === 'text' || s.tip === 'sel' || s.tip === 'renk';
     const giris = (r, s) => girisTip(s) && (!s.duzen || s.duzen(r));
-    // v34: sütun kilidi (s.kapali) — örn. Botaş'ta verisi girilen şirketin sütunu değişmesin diye kilitlenir
-    // v76 (kullanıcı istedi: "içerde data varsa değiştirilemeyecek"): dolu hücre kilitlidir; yalnız boş olan yazılır. Bu girişte doldurulan
-    // hücre sayfadan çıkana kadar düzeltilebilir. s.serbest: işaret / durum sütunu; s.dolu(r): değer bu kayda mı ait (önceki aydan gelen boş sayılır)
-    const app = GT.app || {}, dk = !salt && !kilit && !!app.duzeltAcik;
-    const F = GT.fark, sKod = (r) => F.anahtar(r) || F.anahtar(r.rec) || F.anahtar(r.t) || r.k || al(r, sut[0]);
-    const hKod = (r, s) => [app.sayfa, app.ay, sKod(r), s.k || s.b, s.sirket || ''].join('|');
-    const izinli = (r) => (opts.duzeltme ? opts.duzeltme(r) : app.duzeltAcik(opts.tanim ? 'ana' : app.ay)); // "Düzeltme aç" ile açılan ay / tanımlar
-    const doluKilit = (r, s) => dk && !s.serbest && (s.dolu ? s.dolu(r) : app.doluMu(al(r, s))) && !izinli(r) && !app.yeniHucre.has(hKod(r, s)) && !app.yeniSatir(r) && !(r.rec && app.yeniSatir(r.rec));
-    const duzenlenir = (r, s) => !salt && !kilit && !s.kapali && giris(r, s) && !doluKilit(r, s);
-    if (dk && opts.yaz) { const y0 = opts.yaz; opts = Object.assign({}, opts, { yaz: (r, s, v) => { app.yeniHucre.add(hKod(r, s)); return y0(r, s, v); } }); }
+    const duzenlenir = (r, s) => !salt && !pasif && giris(r, s);
     // v37: TL sütunları (s.tl) telefonda milyon TL yazılır; kopyalamada tam tutar (data-v) kullanılır
     //      opts.satirTl(r): o satırın bütün rakamları TL ise (örn. sütunları Sm3 olan tablonun alt "Matrah TL" satırı)
     const yazi = (s, v, r) => ((s.tl || (r && opts.satirTl && opts.satirTl(r))) && u.tel() ? u.fmtMn(v) : u.fmt(v, s.d === undefined ? 2 : s.d));
     const tablo = document.createElement('table');
-    tablo.className = 'grid' + (opts.sinif ? ' ' + opts.sinif : '') + (kilit ? ' kilitli-tablo' : '') + (salt ? ' salt-tablo' : '');
+    tablo.className = 'grid' + (opts.sinif ? ' ' + opts.sinif : '') + (pasif ? ' pasif-tablo' : '') + (salt ? ' salt-tablo' : '');
     let h = '<thead><tr>';
     sut.forEach((s, ci) => {
       const renk = s.renk ? ` renkli" style="--renk:${s.renk};${s.w ? 'min-width:' + s.w + 'px' : ''}` : `" style="${s.w ? 'min-width:' + s.w + 'px' : ''}`;
-      let isaret = '';
-      if (girisTip(s) && !salt) {
-        if (kilit) isaret = '<span class="sut-ik" title="Kilitli">🔒</span>';
-        else if (s.kapaliTik) isaret = `<button type="button" class="sut-kilit${s.kapali ? ' kapali' : ''}" data-ci="${ci}" aria-pressed="${!!s.kapali}" title="${s.kapali ? `${u.esc(s.b)}: kilitli, giriş yapılamaz. Açmak için tıklayın` : `${u.esc(s.b)}: giriş yapılabilir. Değişmesin diye kilitlemek için tıklayın`}" aria-label="${u.esc(s.b)} ${s.kapali ? 'kilitli, açmak için tıklayın' : 'açık, kilitlemek için tıklayın'}">${s.kapali ? '<span aria-hidden="true">🔒</span>Kilitli' : '<span aria-hidden="true">🔓</span>Açık'}</button>`;
-        else isaret = s.kapali ? '<span class="sut-ik" title="Kilitli">🔒</span>' : '<span class="sut-ik" title="Giriş yapılabilir">✎</span>';
-      }
-      h += `<th class="${ci === 0 && opts.sabitSol !== false ? 'sabit' : ''} ${s.tip === 'num' || s.tip === 'ro' ? 'sag' : ''} ${s.ayrac ? 'ayrac' : ''}${s.thSinif ? ' ' + s.thSinif : ''}${s.kapali && !kilit ? ' sut-kapali' : ''}${renk}" title="${u.esc(s.aciklama || '')}">${u.esc(s.tl ? u.tlBaslik(s.b) : s.b)}${isaret}</th>`;
+      h += `<th class="${ci === 0 && opts.sabitSol !== false ? 'sabit' : ''} ${s.tip === 'num' || s.tip === 'ro' ? 'sag' : ''} ${s.ayrac ? 'ayrac' : ''}${s.thSinif ? ' ' + s.thSinif : ''}${renk}" title="${u.esc(s.aciklama || '')}">${u.esc(s.tl ? u.tlBaslik(s.b) : s.b)}</th>`;
     });
     h += '</tr></thead><tbody></tbody>';
     if (opts.altToplam) h += '<tfoot><tr></tr></tfoot>';
@@ -84,26 +69,24 @@
             inp.type = 'text';
             inp.autocomplete = 'off';
             if (s.tip === 'num') { inp.inputMode = 'decimal'; inp.classList.add('sag'); }
+            if (s.yer) inp.placeholder = s.yer;
           }
           inp.className += ' gi';
           inp.dataset.r = ri; inp.dataset.c = ci;
           td.appendChild(inp);
           td.classList.add('duzen');
-        } else if (s.tip === 'btn' && salt) {
-          // telefonda (yalnız görüntüleme) satır düğmeleri (sil, ekle…) yok
-        } else if (s.tip === 'btn' && dk && s.yazar !== false && (opts.tanim || opts.duzeltme) && !izinli(r) && !app.yeniSatir(r) && !(r.rec && app.yeniSatir(r.rec))) {
-          // v76: dolu kaydın düzenle / sil düğmesi yalnız düzeltme açıkken görünür
+        } else if (s.tip === 'btn' && (salt || (pasif && s.yazar !== false) || (s.gizle && s.gizle(r)))) {
+          // telefonda ve pasif tabloda satırı değiştiren düğmeler (sil, ekle…) yok
+        } else if (s.tip === 'ozel') {
+          s.ciz(td, r, !salt && !pasif && (!s.duzen || s.duzen(r)), () => bitti(1));
         } else if (s.tip === 'btn') {
           const b = document.createElement('button');
           b.className = 'ikon-btn'; b.type = 'button'; b.textContent = s.yazi || '…'; b.title = s.aciklama || '';
-          if (ana) GT.app.girisBagla(b);
-          else if (kilit && s.yazar !== false) { b.disabled = true; b.title = 'Kilitli'; }
           b.onclick = () => s.tik(r, ri);
           td.appendChild(b);
         } else {
           if (s.tip === 'num' || s.tip === 'ro') td.classList.add('sag');
-          if (!salt && giris(r, s)) { td.classList.add('kilitli'); if (!kilit && !s.kapali) { td.classList.add('dolu-kilit'); td.title = 'Dolu veri kilitli. Yanlışsa üstteki “Düzeltme aç” düğmesini kullanın.'; } }
-          else if (girisTip(s) || s.tip === 'ro' || s.tip === 'roText') td.classList.add('hes');
+          if (girisTip(s) || s.tip === 'ro' || s.tip === 'roText') td.classList.add('hes');
         }
         tr.appendChild(td);
         hucreler[ri][ci] = td;
@@ -118,7 +101,7 @@
 
     function goster(ri, ci) {
       const r = satirlar[ri], s = sut[ci], td = hucreler[ri][ci];
-      if (s.tip === 'btn') return;
+      if (s.tip === 'btn' || s.tip === 'ozel') return;
       const v = al(r, s);
       const inp = td.firstElementChild && td.firstElementChild.classList.contains('gi') ? td.firstElementChild : null;
       if (s.tip === 'renk') {
@@ -131,6 +114,8 @@
         if (document.activeElement !== inp) {
           if (inp.tagName === 'SELECT') inp.value = v || ''; else inp.value = metin;
         }
+      } else if (s.html) {
+        td.innerHTML = s.html(v, r);
       } else {
         td.textContent = metin;
         const ek = s.altAd ? s.altAd(r) : ''; // v43: aynı satırda küçük ek ad (örn. Botaş faturasındaki satır adı)
@@ -245,37 +230,23 @@
       e.preventDefault();
       const ri = +inp.dataset.r, ci = +inp.dataset.c;
       const blok = u.tsv(metin);
-      let yazilan = 0, hatali = 0, kapali = 0;
+      let yazilan = 0, hatali = 0;
       // hedef sütunlar: seçili sütundan itibaren düzenlenebilir sütunlar (salt-okunur sütunlar atlanır).
-      // v34: kilitli (kapalı) sütun atlanmaz, yerini korur: o sütuna düşen değer yazılmaz (veri yan sütuna kaymaz)
       blok.forEach((satir, i) => {
         const r = ri + i;
         if (r >= satirlar.length) return;
         let c = ci;
         satir.forEach((hucre) => {
-          while (c < sut.length && !duzenlenir(satirlar[r], sut[c]) && !(sut[c].kapali && giris(satirlar[r], sut[c]))) c++;
+          while (c < sut.length && !duzenlenir(satirlar[r], sut[c])) c++;
           if (c >= sut.length) return;
-          if (sut[c].kapali) { if (String(hucre).trim()) kapali++; c++; return; }
           if (yazHucre(r, c, hucre)) yazilan++; else if (String(hucre).trim()) hatali++;
           c++;
         });
       });
       yoksay = true; inp.blur(); yoksay = false;
       bitti(yazilan);
-      u.toast(`${yazilan} hücre yapıştırıldı` + (hatali ? `, ${hatali} hücre atlandı` : '') + (kapali ? `, ${kapali} hücre kilitli sütunda olduğu için yazılmadı` : ''), hatali || kapali ? 'uyari' : 'ok');
+      u.toast(`${yazilan} hücre yapıştırıldı` + (hatali ? `, ${hatali} hücre atlandı` : ''), hatali ? 'uyari' : 'ok');
     });
-    // kilitli hücreye tıklanınca açıklama
-    if (kilit) tablo.addEventListener('dblclick', (e) => { if (!e.target.closest('td.kilitli') || (GT.app && !GT.app.anaKontrol())) return; u.toast('🔒 Bu ay kilitli. Değiştirmek için üstteki "🔒 Kilitli" düğmesine tıklayıp ayı açın.', 'uyari'); });
-    else if (sut.some((s) => s.kapali)) tablo.addEventListener('dblclick', (e) => {
-      const td = e.target.closest('td.kilitli'); const s = td && sut[td.cellIndex];
-      if (s && s.kapali) u.toast(`🔒 ${s.b} kilitli. Açmak için sütun başlığındaki "🔒 Kilitli" düğmesine tıklayın.`, 'uyari');
-    });
-    // v34: başlıktaki kilit düğmesi sütunu kilitler / açar (v36: "🔓 Açık" ↔ "🔒 Kilitli")
-    tablo.addEventListener('click', (e) => {
-      const b = e.target.closest('.sut-kilit'); if (!b) return;
-      const s = sut[+b.dataset.ci]; if (s && s.kapaliTik) s.kapaliTik(s);
-    });
-
     yenile();
     kap.innerHTML = '';
     const dis = document.createElement('div');
@@ -334,9 +305,7 @@
     if (td.dataset.v !== undefined && td.dataset.v !== '') return u.excelSayi(Number(td.dataset.v));
     const inp = td.querySelector('.gi');
     let t = inp ? (inp.tagName === 'SELECT' ? (inp.selectedOptions[0] ? inp.selectedOptions[0].text : '') : inp.value) : td.innerText;
-    // v36: başlıktaki kilit düğmesi ("🔓 Açık" / "🔒 Kilitli") ve ✎ işareti kopyalanmaz
-    if (!inp && td.querySelector('.sut-kilit, .sut-ik')) { const c = td.cloneNode(true); c.querySelectorAll('.sut-kilit, .sut-ik').forEach((x) => x.remove()); t = c.textContent; }
-    t = String(t || '').replace(/[\t\r\n]+/g, ' ').replace(/[✎🔒🔓]/gu, '').trim();
+    t = String(t || '').replace(/[\t\r\n]+/g, ' ').replace(/✎/g, '').trim();
     if (/^-?\d{1,3}(\.\d{3})*(,\d+)?$/.test(t)) t = t.replace(/\./g, '');
     return t;
   }
