@@ -29,13 +29,21 @@
   const eskiKart = (l) => (kok) => { kok.classList.add('y-eski'); l.forEach((k) => GT.ayarKart[k](kok)); };
   const OZEL = { gorunum, kontrol, cihaz: eskiKart(['cihaz']), yedek: eskiKart(['github', 'yedek', 'surum']), gecmis: eskiKart(['degisiklik']) };
 
+  // v84 (kullanıcı istedi: "her başlıkta yetkilendirme"): kişinin görmediği başlık listede de yoktur; Kullanıcılar yalnız yetkilinindir
+  const gorunen = (id) => (id === 'giris' ? GT.yetki.yetkiliMi() : GT.yetki.gor(id)), GOR = () => LISTE().map((g) => [g[0], g[1], g[2].filter((x) => gorunen(x[0]))]).filter((g) => g[2].length);
+  const simdi = () => (D.ayar === 'liste' && !app.telefon ? 'sirketler' : ESKI[D.ayar] || D.ayar);
+  K.ayarBaslik = simdi;
+  K.ayarBasliklari = () => LISTE().flatMap((g) => g[2].map((x) => x[0]));
   function ayar(kap) {
-    const tel = app.telefon, k = D.ayar === 'liste' && !tel ? 'sirketler' : ESKI[D.ayar] || D.ayar, l = LISTE(), bul = l.flatMap((g) => g[2]).find((x) => x[0] === k), liste = tel && (k === 'liste' || !bul);
+    const tel = app.telefon, l = GOR(), ilk = simdi(), k = (tel && ilk === 'liste') || gorunen(ilk) || !l.length ? ilk : tel ? 'liste' : l[0][2][0][0]; if (k !== ilk) D.ayar = k;
+    const bul = l.flatMap((g) => g[2]).find((x) => x[0] === k), liste = tel && (k === 'liste' || !bul);
     const sol = `<div class="y-ayar-sol">${l.map(([ad, r, x]) => `<div data-yr="${r}"><div class="y-liste-bas">${ad}</div><div class="y-liste">${x.map(([id, ik, t, v]) => `<button type="button" data-yayar="${id}" class="${id === k ? 'on' : ''}"${id === k ? ' aria-current="true"' : ''}><span class="y-ikon">${I(ik)}</span>${t}${String(v).startsWith('<') ? v : `<small>${v}</small>`}${tel ? I('sag', 'ok') : ''}</button>`).join('')}</div></div>`).join('')}</div>`;
-    const bas = liste || !tel ? K.baslik('') : `<div class="y-sbas"><h1>${bul[2]}</h1></div>`;
-    const kok = K.sayfa(kap, bas + (liste ? sol : `<div class="y-ayar">${tel ? '' : sol}<div class="y-ayar-sag">${tel ? '' : `<div class="y-ayar-bas"><h2>${bul[2]}</h2></div>`}<div class="y-alan"></div></div></div>`));
+    const kn = liste ? null : GT.kunye.acik(k); // v85: listeden açılan detay künye (js/views/kunye.js)
+    const bas = liste || !tel ? K.baslik('', liste || !bul ? '' : kn ? GT.kunye.yol(kn) : bul[2]) : kn ? '' : `<div class="y-sbas"><h1>${bul[2]}</h1></div>`;
+    const kok = K.sayfa(kap, bas + (liste ? sol : `<div class="y-ayar">${tel ? '' : sol}<div class="y-ayar-sag"><div class="y-alan"></div></div></div>`));
     if (liste) return;
     const alan = kok.querySelector('.y-alan');
+    if (kn) { GT.kunye.ciz(alan); return; }
     if (OZEL[k]) { OZEL[k](alan); return; }
     if (!TANIM[k]) return;
     alan.innerHTML = '<div class="y-eski"></div>';
@@ -44,7 +52,7 @@
 
   // ---------------- telefon: uygulama klasörü ----------------
   function ev(kap) {
-    const n = app.salt ? 0 : N.eksikSayisi(), d = u.el(`<div class="y-ev"><h1>Gaz Takip</h1><div class="y-klasor">${K.SIRA.map((b) => `<button type="button" class="y-uyg" data-yr="${b}" data-yac="${b}"><span class="simge">${I(K.BOL[b][1])}${b === 'veri' && n ? `<small>${n}</small>` : ''}</span><span class="ad">${K.BOL[b][0]}</span></button>`).join('')}</div></div>`);
+    const n = app.telSalt ? 0 : N.eksikSayisi(), d = u.el(`<div class="y-ev"><h1>Gaz Takip</h1><div class="y-klasor">${K.SIRA.filter(GT.yetki.gor).map((b) => `<button type="button" class="y-uyg" data-yr="${b}" data-yac="${b}"><span class="simge">${I(K.BOL[b][1])}${b === 'veri' && n ? `<small>${n}</small>` : ''}</span><span class="ad">${K.BOL[b][0]}</span></button>`).join('')}</div></div>`);
     d.onclick = (e) => {
       const x = e.target.closest('[data-yac]'); if (!x) return; const b = x.dataset.yac, r = x.querySelector('.simge').getBoundingClientRect(); if (b === 'ayar') D.ayar = 'liste';
       app.git(b);
