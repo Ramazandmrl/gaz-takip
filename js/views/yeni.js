@@ -43,7 +43,7 @@
   const B = u.baslikYaz, C = u.ilkB;
   /** { r: bölüm rengi, gr: grup rengi, ik, kod, ad, d: [satır1, satır2], alt, oran, kucuk, git: pencere | sayfa, hedef, gir | eski } */
   N.kutu = function (k) {
-    const t = k.git ? `data-ygit="${esc(k.git)}"` : k.sayfa ? `data-ysayfa="${k.sayfa}"${k.hedef ? ` data-yhedef="${esc(JSON.stringify(k.hedef))}"` : ''}${k.gir ? ' data-ygir' : ''}` : k.eski ? `data-yeski="${k.eski}"` : '', et = t ? 'button type="button"' : 'div';
+    const t = k.git ? `data-ygit="${esc(k.git)}"` : k.sayfa ? `data-ysayfa="${k.sayfa}"${k.hedef ? ` data-yhedef="${esc(JSON.stringify(k.hedef))}"` : ''}` : k.eski ? `data-yeski="${k.eski}"` : '', et = t ? 'button type="button"' : 'div';
     return `<${et} class="y-kutu${k.kucuk ? ' kucuk' : ''}"${k.r ? ` data-yr="${k.r}"` : ''}${k.gr ? ` data-gr="${k.gr}"` : ''} ${t}><span class="bas">${k.ik ? `<span class="y-ikon">${I(k.ik)}</span>` : ''}${k.kod ? `<span class="kod">${k.kod}</span>` : ''}<em>${B(k.ad)}</em>${t ? I('sag', 'ok') : ''}</span>`
       + (k.ay ? `<span class="yt-don"><b class="yt-ay">${k.ay}</b></span>` : '') + `<span class="d1">${k.d[0]}</span>${k.d[1] ? `<span class="d2">${k.d[1]}</span>` : ''}${k.oran !== undefined && k.oran !== null ? `<span class="oran"><i style="width:${Math.max(1.5, Math.min(100, k.oran))}%"></i></span>` : ''}${k.alt ? `<span class="alt">${C(k.alt)}</span>` : ''}</${et.split(' ')[0]}>`;
   };
@@ -373,7 +373,7 @@
   const tabloModel = (ad, alt, t) => () => ({ ust: 'Gaz Takip', baslik: ad, alt, bolumler: [{ kolonlar: t.kol.map((k, i) => { const b = (k.b && i && k.b) || k.gb || ''; return { ad: k.ad + (k.ek ? `, ${k.ek.replace('KDV H', 'KDV h').replace('KDV D', 'KDV d')}` : ''), sol: !k.s, grup: b || undefined, grupTur: /Sm3/.test(b) ? 'sm3' : /TL/.test(b) ? 'tl' : undefined }; }), satirlar: t.sat.map((r) => ({ tip: { top: 'toplam', ara: 'grup' }[r.c] || '', gr: r.gr, h: r.v.map(duz) })) }], not: t.not ? duz(t.not) : undefined, dosya: `${ad} ${alt}`.replace(/[·|/]/g, ' ') });
   const altDug = (l) => { const x = l.filter(Boolean); return x.length ? `<div class="y-altdug">${x.join('')}</div>` : ''; };
   const sayfaDug = (ad, s, hd, ik) => dg(ad, `data-ysayfa="${s}"${hd ? ` data-yhedef="${esc(JSON.stringify(hd))}"` : ''}`, ik);
-  const girNot = (k) => (app.salt ? '' : `<div class="y-kural" style="margin:16px 0 0">${I('kilit')}<span>Bu rakamlar <b>Veri › ${k}</b> kutusundan girilir.</span></div>`);
+  const girNot = (k) => (app.salt ? '' : `<div class="y-kural" style="margin:16px 0 0">${I('kalem')}<span>Bu rakamlar <b>Veri › ${k}</b> kutusundan girilir.</span></div>`);
 
   /** Botaş alışı, kullanım amacına göre: pencerede ve Gaz Alışları raporunda aynı tablo */
   function amacTablo() {
