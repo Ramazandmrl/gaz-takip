@@ -12,7 +12,7 @@
   app.yarimIsler = () => [GT.botasTaslak, GT.tufeTaslak, GT.fiyatTaslak, GT.tanimTaslak].flatMap((x) => (x && x.liste ? x.liste() : []));
   /** Kaydedilmemiş iş varsa sorar → devam edilebilirse true, vazgeçildiyse false. cikis: program kapanıyor */
   app.yarimSor = async function ({ cikis = false } = {}) {
-    if (app.salt || GT.store.bosMu()) return true;
+    if (app.telSalt || GT.store.bosMu()) return true;
     const o = document.activeElement; if (o && o !== document.body && o.blur) o.blur(); // yazılmakta olan kutu önce kaydedilir
     const l = app.yarimIsler();
     if (!l.length) return true;
@@ -84,7 +84,7 @@
   // v64 (kullanıcı istedi), v83'te kilit yerine kaydedilmemiş işe bağlandı: 💾 Kaydet'e basılmadan pencere kapatılırsa (ya da sayfa yenilenirse)
   // tarayıcı önce sorar. Sorunun yazısını tarayıcı belirler ("Bu siteden ayrılınsın mı?"). Telefonda ve Çıkış düğmesiyle kapanırken sorulmaz.
   window.addEventListener('beforeunload', (e) => {
-    if (app.kapaniyor || app.salt || GT.store.bosMu() || !app.yarimIsler().length) return;
+    if (app.kapaniyor || app.telSalt || GT.store.bosMu() || !app.yarimIsler().length) return;
     e.preventDefault();
     e.returnValue = '';
   });
