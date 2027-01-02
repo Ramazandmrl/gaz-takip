@@ -127,7 +127,7 @@
     GT.sync.calistir(true);
     while (!karar) {
       await bekle(150);
-      if (document.querySelector('.modal-arka')) { son = Date.now(); continue; } // senkron bir şey soruyor: cevabı beklenir
+      if (u.pencereler().length) { son = Date.now(); continue; } // senkron bir şey soruyor: cevabı beklenir
       if (GT.sync.calisiyor) { if (Date.now() - son > 45000) return 'hata'; continue; }
       if (!S.kirliSayisi()) return 'tamam';
       if (['hata', 'cevrimdisi'].includes(GT.sync.durum) || Date.now() - son > 20000) return 'hata';
