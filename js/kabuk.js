@@ -163,14 +163,14 @@
   let balon = null, balonDug = null;
   K.balonKapat = function (odak) { if (!balon) return; balon.remove(); balon = null; if (balonDug && odak) odakla(balonDug); balonDug = null; };
   /** Düğmenin adresi (kutu ya da pencere + düğme): yeniden çizilen ekranda aynı düğme bulunur */
-  const adres = (x, s) => (x.closest('.y-perde') ? '.y-perde ' : x.closest('[data-ykut]') ? `#icerik [data-ykut="${CSS.escape(x.closest('[data-ykut]').dataset.ykut)}"] ` : '.y-sbas ') + s, odakla = (s) => { const d = klavye && u.$(s); if (d) d.focus({ preventScroll: true }); };
+  const adres = (x, s) => (x.closest('.y-perde') ? '.y-perde:not(.gider) ' : x.closest('[data-ykut]') ? `#icerik [data-ykut="${CSS.escape(x.closest('[data-ykut]').dataset.ykut)}"] ` : '.y-sbas ') + s, odakla = (s) => { const d = klavye && u.$(s); if (d) d.focus({ preventScroll: true }); };
   /** Odak yalnız klavyeyle çalışırken geri verilir; fareyle tıklayınca düğmenin çevresinde çerçeve kalmaz */
   let klavye = false; addEventListener('keydown', () => { klavye = true; }, true); addEventListener('pointerdown', () => { klavye = false; }, true); K.klavyeMi = () => klavye;
   function balonAc(dug, ic, sinif, ad) {
     const tur = adres(dug, `[data-ybal="${dug.dataset.ybal}"]`); if (balon) { const ayni = balonDug === tur; K.balonKapat(); if (ayni) return null; }
     balonDug = tur; balon = u.el(`<div class="y-balon ${sinif}" role="dialog" aria-label="${ad}" data-yr="${dug.closest('[data-yr]')?.dataset.yr || K.bolum()}"></div>`);
     const r = dug.getBoundingClientRect(), g = sinif ? 250 : 268; document.body.appendChild(balon);
-    balon.style.top = Math.round(r.bottom + 8) + 'px'; balon.style.left = Math.round(Math.max(8, Math.min(innerWidth - g - 8, r.left + r.width / 2 - g / 2))) + 'px';
+    balon.style.top = Math.round(r.bottom + 8) + 'px'; const sol = Math.round(Math.max(8, Math.min(innerWidth - g - 8, r.left + r.width / 2 - g / 2))); balon.style.left = sol + 'px'; balon.style.setProperty('--ox', Math.round(r.left + r.width / 2 - sol) + 'px'); // düğmesinden büyür
     ic(balon);
     const tas = r.bottom + 8 + balon.offsetHeight - innerHeight + 8; if (tas > 0) { balon.style.maxHeight = innerHeight - r.bottom - 16 + 'px'; balon.style.overflowY = 'auto'; }
     return balon;
@@ -248,7 +248,7 @@
   K.penAcik = () => yigin.length > 0;
   /** sessiz: sayfa değişiyor, altındaki kutu yeniden çizilmez */
   K.penKapat = function (sessiz) {
-    const p = u.$('.y-perde'), o = yigin.length && OZ[yigin[0].kutu]; if (p) p.remove(); yigin = []; document.documentElement.classList.remove('y-pen-var');
+    const p = u.$('.y-perde:not(.gider)'), o = yigin.length && OZ[yigin[0].kutu]; if (p) u.sondur(p); yigin = []; document.documentElement.classList.remove('y-pen-var');
     if (o && !sessiz && (o.ay || o.bas)) { const s = odakYeri; delete o.ay; delete o.bas; if (o.don === 'don') delete o.don; K.yenile(); odakla(s); } // kutu sayfanın ayına döner
     else if (oncekiOdak && oncekiOdak.isConnected) oncekiOdak.focus({ preventScroll: true });
     oncekiOdak = null;
@@ -273,7 +273,7 @@
     return geri && app.sayfa === d.sayfa && d.yigin.length ? () => { yigin = d.yigin; oncekiOdak = null; K.penCiz(null, true); } : null;
   };
   K.penCiz = function (kaynak, yeni) {
-    const g = yigin[yigin.length - 1], A = icerik(g); let p = u.$('.y-perde');
+    const g = yigin[yigin.length - 1], A = icerik(g); let p = u.$('.y-perde:not(.gider)');
     if (!A) { K.penGeri(); return; }
     const ky = p && !kaynak ? p.querySelector('.y-pen-ic').scrollTop : 0;
     if (!p) { p = u.el('<div class="y-perde"></div>'); document.body.appendChild(p); document.documentElement.classList.add('y-pen-var'); }
@@ -284,10 +284,11 @@
     if (A.model) p.querySelector('[data-ypen]').appendChild(GT.paylas.buton(() => K.icinde(g.o, A.model)));
     ic.scrollTop = ky;
     if (kaynak || yeni) pen.focus({ preventScroll: true });
-    if (kaynak && kaynak.getBoundingClientRect && pen.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (kaynak && kaynak.getBoundingClientRect && pen.animate && !u.hareketAz()) {
       const eg = { easing: 'cubic-bezier(.2,.9,.25,1)' };
-      if (yeni && !app.telefon) { const a = kaynak.getBoundingClientRect(), b = pen.getBoundingClientRect(); pen.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 340, ...eg }); }
-      else (app.telefon ? pen : ic).animate([{ transform: app.telefon ? 'translateX(100%)' : 'translateX(40px)', opacity: app.telefon ? 1 : 0 }, { transform: 'none', opacity: 1 }], { duration: 280, ...eg });
+      if (yeni && !app.telefon) { const a = kaynak.getBoundingClientRect(), b = pen.getBoundingClientRect(), s = Math.min(0.9, Math.max(0.3, a.width / b.width)); // en ve boy aynı oranda büyür: ince satırdan açılan pencere ezik görünmez
+        pen.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${s})`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 250, ...eg }); }
+      else (app.telefon ? pen : ic).animate([{ transform: app.telefon ? 'translateX(100%)' : 'translateX(40px)', opacity: app.telefon ? 1 : 0 }, { transform: 'none', opacity: 1 }], { duration: app.telefon ? 280 : 220, ...eg });
     }
   };
 
@@ -327,7 +328,7 @@
     if ((x = f('[data-yis]')) && IS[x.dataset.yis]) IS[x.dataset.yis](x);
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || document.querySelector('.modal-arka')) return;
+    if (e.key !== 'Escape' || u.pencereler().length) return;
     if (balon) { e.stopPropagation(); K.balonKapat(true); } else if (yigin.length) K.penGeri();
   });
   window.addEventListener('resize', () => K.balonKapat());
@@ -349,8 +350,8 @@
   /** Sayfa geçişi: sağdaki sekmeye geçince sayfa sağdan, soldakine geçince soldan gelir; alt sayfa sağdan açılır, geri dönünce soldan */
   K.gecis = function (eski, yeni) {
     const ad = (s) => s.split('?')[0], b = (s) => (K.BOL[ad(s)] ? ad(s) : menu(ad(s)).bol || 'ana'), f = K.SIRA.indexOf(b(yeni)) - K.SIRA.indexOf(b(eski)), yon = f ? Math.sign(f) : K.BOL[ad(yeni)] ? -1 : 1, e = u.$('#icerik'), k = document.documentElement.classList;
-    if (!e.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    k.add('y-gecis'); const a = e.animate([{ opacity: 0, transform: `translateX(${yon * 56}px)` }, { opacity: 1, transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.9,.25,1)' }); a.onfinish = a.oncancel = () => k.remove('y-gecis');
+    if (!e.animate || u.hareketAz()) return;
+    k.add('y-gecis'); const a = e.animate([{ opacity: 0, transform: `translateX(${yon * 56}px)` }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.9,.25,1)' }); a.onfinish = a.oncancel = () => k.remove('y-gecis');
   };
   K.temaGoster = () => { const b = u.$('#yTema'), g = app.gece(); if (!b) return; b.innerHTML = I(g ? 'gunes' : 'ay'); b.title = g ? 'Açık görünüme geç' : 'Koyu görünüme geç'; b.setAttribute('aria-label', b.title); };
   K.menuIsaretle = function () {
