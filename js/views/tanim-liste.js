@@ -6,21 +6,30 @@
    - Düzenle: bütün satırların değiştirilebilir alanları açılır, satır başına sil düğmesi gelir. Kaydet'e kadar hiçbir şey değişmez; Vazgeç hepsini bırakır.
    Kaydedilmemiş liste varken program kapatılırsa js/cikis.js sorar (GT.tanimTaslak).
 
+   Ekle, Düzenle ve satır silme, başlığın kendi yetkisine bağlıdır (v84, js/yetki.js): yetkisi olmayan düğme hiç görünmez.
+
    GT.tanimListe.ciz(kap, tanim, ay). tanim: {
-     id, ad: 'Şirketler', tekil: 'şirket',
+     id, ad: 'Şirketler', tekil: 'şirket', yk: yetki başlığı (yoksa id),
      veri(): kayıtlar, anahtar(r): kaydı tanıtan değer, sutunlar(ay): js/grid.js sütunları + { yeniye: yalnız yeni satırda yazılır },
      bos(): boş kayıt (yoksa Ekle olmaz), dogrula(r, ötekiler) → hata yazısı ya da '', silinmez(r) → neden silinemeyeceği ya da '' (silme: false → silinmez),
      hazirla(r) / topla(r): düzenlemeye açılırken / kaydedilirken kopyayı değiştirir, once({ ek, duz, sil }) → false ise kaydedilmez,
      uygula({ ek, duz, sil }): kayıtları kendisi yazar (yoksa veri() dizisine yazılır), sakla(dizi): yazdıktan sonra (yoksa tanımlar kaydedilir),
      suz(r): gösterilecek mi, sira(a, b), not: alttaki kısa açıklama, satirRenk(r) }
-   GT.tanimListe.form(kap, { id, ad, govde() → kutuların HTML'i, kaydet(oku) → hata yazısı ya da '' }): tek kayıtlık ayar sayfaları, aynı düğmelerle */
+   GT.tanimListe.form(kap, { id, ad, yk, sinif, govde(açık mı) → kutuların HTML'i, kaydet(oku) → hata yazısı ya da '' }): tek kayıtlık ayar sayfaları, aynı düğmelerle */
 (function () {
   'use strict';
-  const GT = window.GT, u = GT.u, esc = u.esc, L = (GT.tanimListe = {});
+  const GT = window.GT, u = GT.u, Z = GT.yetki, esc = u.esc, L = (GT.tanimListe = {});
   const kopya = (x) => JSON.parse(JSON.stringify(x)), yaz = (x) => JSON.stringify(x);
   const T = {}; // liste ya da form adı → { def, yeni, duz, son } | { def, form: true, acik, deger, ilk }
   const I = (ad) => GT.simge(ad);
 
+  /** Başlıkta bu iş yapılabilir mi (telefonda hiçbiri yapılmaz) */
+  const izin = (def, is) => !GT.app.telSalt && Z.var(def.yk || def.id, is) && Z.gor(def.yk || def.id);
+  /** Alttaki açıklama; silme kapalıysa nedeni de yazar */
+  const notHtml = (def) => {
+    const s = !def.bos || def.silme === false || GT.app.telSalt || izin(def, 's') ? '' : !Z.kurulu() ? 'Silme kapalı: yalnız silme yetkisi olan kişi, girişten sonra silebilir. <button type="button" class="tn-bag" data-yayar="giris">Kullanıcıları tanımla</button>' : !izin(def, 'e') && !izin(def, 'd') ? 'Bu listeyi yalnız görebilirsiniz.' : `${izin(def, 'd') ? 'Silme' : 'Düzenleme ve silme'} yetkiniz yok.`;
+    return def.not || s ? `<p class="tn-not">${def.not || ''}${s ? `${def.not ? '<br>' : ''}${s}` : ''}</p>` : '';
+  };
   // ---------------- ortak düğmeler ----------------
   /** d: { ekle, duzenle: var mı, acik: düzenleme açık mı, n: kaydedilmemiş değişiklik, durum: yazı } */
   function dugmeler(d) {
@@ -60,9 +69,18 @@
     odakBirak();
     const { def } = t, ek = t.yeni.filter((r) => !bosMu(t, r)), duz = degisen(t), sil = t.duz ? t.duz.sil : [];
     if (!ek.length && !duz.length && !sil.length) { birakHepsi(t); return true; }
+    for (const [l, is] of [[ek, 'e'], [duz, 'd'], [sil, 's']]) if (l.length && !izin(def, is)) return Z.yok(def.yk || def.id, is);
     const hepsi = (t.duz ? t.duz.satir.map((s) => s.r) : def.veri()).concat(ek);
     for (const r of ek.concat(duz.map((s) => s.r))) { const hata = def.dogrula ? def.dogrula(r, hepsi.filter((x) => x !== r)) : ''; if (hata) { u.toast(hata, 'hata'); return false; } }
     if (def.once && !(await def.once({ ek, duz, sil }))) return false;
+    // yetki yukarıda listenin kendi başlığında denetlendi; bağlı alanlar (hesap adı, lokasyonun ilk fiyatı) ayrı yetki istemez
+    GT.store.serbestIslem(() => yazHepsi(def, ek, duz, sil));
+    t.son = ek.map((r) => def.anahtar(r)).concat(t.son.filter((k) => !sil.includes(k)));
+    const ne = [ek.length && `${ek.length} ${def.tekil} eklendi`, duz.length && `${duz.length} ${def.tekil} güncellendi`, sil.length && `${sil.length} ${def.tekil} silindi`].filter(Boolean).join(', ');
+    birakHepsi(t); u.toast(u.ilkB(ne), 'ok');
+    return true;
+  }
+  function yazHepsi(def, ek, duz, sil) {
     for (const r of ek.concat(duz.map((s) => s.r))) if (def.topla) def.topla(r);
     if (def.uygula) def.uygula({ ek, duz, sil });
     else {
@@ -72,27 +90,23 @@
       l.push(...ek);
       if (def.sakla) def.sakla(l); else GT.store.anaDegisti();
     }
-    t.son = ek.map((r) => def.anahtar(r)).concat(t.son.filter((k) => !sil.includes(k)));
-    const ne = [ek.length && `${ek.length} ${def.tekil} eklendi`, duz.length && `${duz.length} ${def.tekil} güncellendi`, sil.length && `${sil.length} ${def.tekil} silindi`].filter(Boolean).join(', ');
-    birakHepsi(t); u.toast(u.ilkB(ne), 'ok');
-    return true;
   }
 
   L.ciz = function (kap, def, ay) {
-    const t = durum(def), salt = GT.app.salt, ust = cubuk(), g = u.el('<div class="tn-tablo"></div>');
+    const t = durum(def), ekler = !!def.bos && izin(def, 'e'), duzer = izin(def, 'd'), siler = def.silme !== false && izin(def, 's'), salt = !ekler && !duzer && !siler, ust = cubuk(), g = u.el('<div class="tn-tablo"></div>');
     const yeniMi = (r) => t.yeni.includes(r), acik = () => !!t.duz;
     const ustYaz = () => {
       if (salt) return;
       const n = sayi(t), k = def.veri().length, yeni = t.yeni.length > 0;
-      cubukYaz(ust, dugmeler({ ekle: !!def.bos, duzenle: true, acik: acik(), n, yeni, durum: n ? `<b>${n}</b> değişiklik kaydedilmedi` : yeni ? 'Yeni satırı doldurup Kaydet’e basın' : acik() ? 'Düzenleme açık' : `${k} ${def.tekil}` }));
+      cubukYaz(ust, dugmeler({ ekle: ekler, duzenle: duzer || siler, acik: acik(), n, yeni, durum: n ? `<b>${n}</b> değişiklik kaydedilmedi` : yeni ? 'Yeni satırı doldurup Kaydet’e basın' : acik() ? 'Düzenleme açık' : `${k} ${def.tekil}` }));
     };
     const ciz = () => {
       const canli = (t.duz ? t.duz.satir.map((s) => s.r) : def.veri().slice()).filter((r) => !def.suz || def.suz(r)), sonSira = (r) => { const i = t.son.indexOf(def.anahtar(r)); return i < 0 ? 1e6 : i; };
       if (def.sira && !t.duz) canli.sort(def.sira); else if (def.sira && t.duz && !t.duz.sirali) { t.duz.satir.sort((a, b) => def.sira(a.r, b.r)); t.duz.sirali = true; g.innerHTML = ''; ciz(); return; }
       const satirlar = t.yeni.concat(canli.map((r, i) => ({ r, i })).sort((a, b) => sonSira(a.r) - sonSira(b.r) || a.i - b.i).map((x) => x.r));
-      const sut = def.sutunlar(ay, { yeni: t.yeni.length > 0, duz: acik() }).filter(Boolean).map((s) => Object.assign({}, s, { duzen: (r) => (yeniMi(r) || (acik() && !s.yeniye)) && (!s.duzen || s.duzen(r)) }));
-      if (!salt && (t.yeni.length || (acik() && def.silme !== false))) {
-        sut.push({ b: '', k: '_sil', tip: 'btn', yazi: '', aciklama: 'Satırı sil', gizle: (r) => !yeniMi(r) && (!acik() || def.silme === false), tik: (r) => {
+      const sut = def.sutunlar(ay, { yeni: t.yeni.length > 0, duz: acik() }).filter(Boolean).map((s) => Object.assign({}, s, { duzen: (r) => (yeniMi(r) || (acik() && duzer && !s.yeniye)) && (!s.duzen || s.duzen(r)) }));
+      if (!salt && (t.yeni.length || (acik() && siler))) {
+        sut.push({ b: '', k: '_sil', tip: 'btn', yazi: '', aciklama: 'Satırı sil', gizle: (r) => !yeniMi(r) && (!acik() || !siler), tik: (r) => {
           odakBirak();
           if (yeniMi(r)) { t.yeni.splice(t.yeni.indexOf(r), 1); hepsi(); return; }
           const neden = def.silinmez ? def.silinmez(r) : ''; if (neden) { u.bilgi(neden); return; }
@@ -122,17 +136,17 @@
     if (!salt) kap.append(ust);
     if (def.ust) kap.append(def.ust);
     kap.append(g);
-    if (def.not) kap.append(u.el(`<p class="tn-not">${def.not}</p>`));
+    if (notHtml(def)) kap.append(u.el(notHtml(def)));
     hepsi();
   };
 
   // ---------------- tek kayıtlık ayarlar ----------------
   L.form = function (kap, def) {
     const t = T[def.id] || (T[def.id] = { form: true, acik: false, deger: {}, ilk: {} }); t.def = def;
-    const salt = GT.app.salt, ust = cubuk(), k = u.el(`<div class="kart tn-form">${def.govde()}</div>`), kutular = () => u.$$('input[name], textarea[name], select[name]', k);
+    const salt = !izin(def, 'd'), ust = cubuk(), k = u.el(`<div class="${def.sinif || 'kart'} tn-form">${def.govde(t.acik && !salt)}</div>`), kutular = () => u.$$('input[name], textarea[name], select[name]', k);
     const ustYaz = () => { if (!salt) cubukYaz(ust, dugmeler({ duzenle: true, acik: t.acik, n: sayi(t), durum: sayi(t) ? `<b>${sayi(t)}</b> değişiklik kaydedilmedi` : t.acik ? 'Düzenleme açık' : '' })); };
     if (!t.acik) { t.ilk = {}; t.deger = {}; }
-    kutular().forEach((i) => { if (!t.acik) t.ilk[i.name] = i.value; else if (t.deger[i.name] !== undefined) i.value = t.deger[i.name]; i.disabled = !t.acik || salt; });
+    kutular().forEach((i) => { if (!t.acik || t.ilk[i.name] === undefined) t.ilk[i.name] = i.value; else if (t.deger[i.name] !== undefined) i.value = t.deger[i.name]; i.disabled = !t.acik || salt; });
     k.addEventListener('input', (e) => { if (e.target.name) { t.deger[e.target.name] = e.target.value; ustYaz(); } });
     ust.onclick = async (e) => {
       const b = e.target.closest('[data-t]'); if (!b || b.disabled) return; const is = b.dataset.t;
@@ -145,10 +159,13 @@
     kap.append(k);
     if (def.not) kap.append(u.el(`<p class="tn-not">${def.not}</p>`));
   };
+  /** Değişikliği olmayan açık form, sayfasına yeniden gelinince kapalı başlar */
+  L.formBirak = (id) => { const t = T[id]; if (t && t.form && !sayi(t)) t.acik = false; };
   function formKaydet(t) {
+    if (!izin(t.def, 'd')) return Z.yok(t.def.yk || t.def.id, 'd');
     const hata = t.def.kaydet((ad) => (t.deger[ad] !== undefined ? t.deger[ad] : t.ilk[ad] || ''));
     if (hata) { u.toast(hata, 'hata'); return false; }
-    t.acik = false; t.deger = {}; GT.store.anaDegisti(); u.toast(`${t.def.ad} kaydedildi`, 'ok');
+    t.acik = false; t.deger = {}; GT.store.serbestIslem(() => GT.store.anaDegisti()); u.toast(`${t.def.ad} kaydedildi`, 'ok');
     return true;
   }
 
