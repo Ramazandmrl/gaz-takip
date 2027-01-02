@@ -56,7 +56,25 @@
   X.gruplar = () => [...new Set(veri.kod.map(X.sirketGrup))];
   X.sirketRenk = (kod) => { const s = ((GT.S.ana && GT.S.ana.sirketler) || []).find((x) => String(x.sk) === String(kod)); return s ? u.sirketRenk(s.ad) : '#5E6E87'; };
   const TT = { 'KNT-EVSEL': 'Konut', MALHIZMET1: '1. Kademe', MALHIZMET2: '2. Kademe', TASIMA: 'Taşıma' };
-  X.tarifeAd = (t) => TT[t] || t || '(boş)';
+  /** Ayarlar › Satış Veri Grupları'nda verilen ad (ana.satisAd = { tt, hs: { rapordaki yazı: ad } }); yoksa '' */
+  const verilen = (alan, k) => (((GT.S.ana || {}).satisAd || {})[alan] || {})[k] || '';
+  X.tarifeAd = (t) => verilen('tt', t) || TT[t] || t || '(boş)';
+  X.tarifeOz = (t) => TT[t] || t;
+  X.sinifAd = (s) => verilen('hs', s) || s;
+  /** Bir sütundaki gruplar: [{ k: rapordaki yazı, ilk, son: ay, ay: kaç ayda var }]. alan: tt | hs | ah | sah | km */
+  let grupBellek = {};
+  X.gruplarAlan = (alan) => {
+    if (!veri) return [];
+    if (grupBellek.v !== veri) grupBellek = { v: veri };
+    if (grupBellek[alan]) return grupBellek[alan];
+    const m = new Map();
+    for (const a of Object.keys(veri.ay).sort()) {
+      const var1 = new Set();
+      for (const d of Object.values(veri.ay[a])) { const l = d[alan] || []; for (let i = 0; i < l.length; i += 5) var1.add(veri.sz[alan][l[i]]); }
+      for (const k of var1) { if (!k) continue; const x = m.get(k); if (x) { x.son = a; x.ay++; } else m.set(k, { k, ilk: a, son: a, ay: 1 }); }
+    }
+    return (grupBellek[alan] = [...m.values()]);
+  };
   /** Kar merkezi: { y: ad, k: kod } */
   X.kmAd = (km) => {
     const a = /^\d+$/.test(km) ? GT.km.ad(km) : '';
@@ -153,7 +171,7 @@
         x.s += s; x.t += tu; x.b += b;
         if (x.sonAy !== a) { x.sonAy = a; x.ay++; }
         // ad, sınıf ve kar merkezi zamanla değişebilir: en son aydaki yazılır
-        x.ad = X.kisiAd(kisi); x.hs = veri.sz.hs[hs]; x.km = X.kmAd(veri.sz.km[km]);
+        x.ad = X.kisiAd(kisi); x.hs = X.sinifAd(veri.sz.hs[hs]); x.km = X.kmAd(veri.sz.km[km]);
       }
     }
     return [...g.values()].sort((x, y) => y.s - x.s || y.t - x.t);
