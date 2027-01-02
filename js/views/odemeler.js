@@ -58,7 +58,7 @@
     const kalemler = ob.taksitler.map((t, i) => ({ id: 'b' + i, yazi: `Botaş ${t.ad} (%${Math.round(t.oran * 100)}) – vade ${u.tarih(t.tarih)} – ${u.fmt(ob.toplam.Jtk[i])} TL`, tarih: u.isoTarih(t.tarih) }));
     kalemler.push({ id: 'c', yazi: `LNG / CNG tedarikçileri – ${u.fmt(oc.toplam.toplam)} TL` });
     const revize = h.revizeTum().filter((x) => x.rec.mDonem === ay);
-    if (revize.length) kalemler.push({ id: 'r', yazi: `Revize kayıtları (${revize.length} kayıt, ödeme durumu)` });
+    if (revize.length && GT.yetki.var('revize', 'd')) kalemler.push({ id: 'r', yazi: `Revize kayıtları (${revize.length} kayıt, ödeme durumu)` });
     const ic = u.el(`<div>
       <p>Seçtiğiniz kalemlerdeki <b>tüm şirket/tedarikçi satırları</b> tek seferde işaretlenir (toplu yatırma).</p>
       <div style="display:flex;flex-direction:column;gap:8px;margin:10px 0">${kalemler.map((k) => `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="k" value="${k.id}"> ${u.esc(k.yazi)}</label>`).join('')}</div>
