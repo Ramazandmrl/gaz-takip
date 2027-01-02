@@ -1,6 +1,6 @@
 /* Ödemeler: özetler (ödeme, Sm3, LNG/CNG, Botaş + LNG/CNG TL; v29'dan beri bordo), kısa trend;
    ayrıntı: Botaş (dönem faturası + fiyat farkı, %70 / %30 taksit) ve LNG/CNG tedarikçi ödemeleri; toplu ödendi işaretleme;
-   v29: şirket / tedarikçi ayrıntı pencereleri, fiyat farkı ödemeleri kutusu, sağda hızlı bilgi, düzen kilidi */
+   v29: şirket / tedarikçi ayrıntı pencereleri, fiyat farkı ödemeleri kutusu, sağda hızlı bilgi */
 (function () {
   'use strict';
   const GT = window.GT, u = GT.u;
@@ -10,15 +10,15 @@
     if (odendi) d.odeme[anahtar] = Object.assign({}, d.odeme[anahtar] || {}, { odendi: true, tarih: tarih || u.isoTarih(new Date()) });
     else delete d.odeme[anahtar];
   }
-  function hucre(ay, anahtar, tutar, kilit) {
+  function hucre(ay, anahtar, tutar) {
     const dr = GT.h.odemeDurum(ay, anahtar);
     const bos = Math.abs(tutar) < 0.005;
     return `<td class="sag ${dr && dr.odendi ? 'odendi' : ''}" data-v="${tutar}"><label class="odeme-isaret">
       <span>${u.tl(tutar)}${dr && dr.odendi ? `<span class="tarih">✔ ${u.tarih(dr.tarih)}</span>` : ''}</span>
-      ${bos ? '<span style="width:17px"></span>' : `<input type="checkbox" data-k="${u.esc(anahtar)}" ${dr && dr.odendi ? 'checked' : ''} ${GT.app.anaKilitli() ? GT.app.girisOz() : kilit ? 'disabled title="Kilitli ay"' : ''}>`}</label></td>`;
+      ${bos ? '<span style="width:17px"></span>' : `<input type="checkbox" data-k="${u.esc(anahtar)}" ${dr && dr.odendi ? 'checked' : ''} >`}</label></td>`;
   }
 
-  function botasTablo(ay, kilit) {
+  function botasTablo(ay) {
     const h = GT.h, ob = h.odemeBotas(ay), tk = ob.taksitler;
     const cokGrup = ob.gruplar.length > 1;
     let html = `<table class="grid ro"><thead><tr>
@@ -26,12 +26,12 @@
       <th colspan="3" class="orta">Fiyat farkı (revize)</th><th colspan="${1 + tk.length}" class="orta vurgu-th">Ödenecek (dönem + fiyat farkı)</th></tr><tr>
       <th class="sag">Ödenecek toplam</th>${tk.map((t) => `<th class="sag">%${Math.round(t.oran * 100)} ödeme</th>`).join('')}
       <th class="sag">Botaş fiyat farkı (+)</th><th class="sag">Enerya fiyat farkı (−)</th><th class="sag">Net fiyat farkı</th>
-      <th class="sag vurgu-th">Ödenecek toplam</th>${tk.map((t, i) => `<th class="sag vurgu-th">${u.esc(t.ad)} · %${Math.round(t.oran * 100)}<br>${u.tarih(t.tarih)} ${kilit ? '' : `<label title="Bu taksitte tümünü işaretle / kaldır" class="hepsi-et">☑<input type="checkbox" class="hepsi" data-i="${i}" hidden></label>`}</th>`).join('')}
+      <th class="sag vurgu-th">Ödenecek toplam</th>${tk.map((t, i) => `<th class="sag vurgu-th">${u.esc(t.ad)} · %${Math.round(t.oran * 100)}<br>${u.tarih(t.tarih)} <label title="Bu taksitte tümünü işaretle / kaldır" class="hepsi-et">☑<input type="checkbox" class="hepsi" data-i="${i}" hidden></label></th>`).join('')}
       </tr></thead><tbody>`;
     const td = (v, sinif) => `<td class="sag ${sinif || ''} ${v < -0.0049 ? 'neg' : ''}" data-v="${v}">${u.tl(v)}</td>`;
     const satir = (s) => `<tr class="renk-satir" style="--renk:${u.sirketRenk(s.sirket)}"><td class="sabit tik" data-detay="botas" data-ad="${u.esc(s.sirket)}" tabindex="0" role="button" title="${u.esc(s.sirket)}: yalnız bu şirketin ayrıntısı">${u.esc(s.sirket)}</td>${td(s.B)}${s.Btk.map((v) => td(v)).join('')}
       ${td(s.E)}${td(s.F)}${td(s.G)}<td class="sag" data-v="${s.J}"><b>${u.tl(s.J)}</b></td>
-      ${s.Jtk.map((v, i) => hucre(ay, h.odemeAnahtar('botas', s.sirket, i), v, kilit)).join('')}</tr>`;
+      ${s.Jtk.map((v, i) => hucre(ay, h.odemeAnahtar('botas', s.sirket, i), v)).join('')}</tr>`;
     const top = (ad, t, sinif) => `<tr class="${sinif}"><td class="sabit">${u.esc(ad)}</td>${td(t.B)}${t.Btk.map((v) => td(v)).join('')}
       ${td(t.E)}${td(t.F)}${td(t.G)}${td(t.J)}${t.Jtk.map((v) => td(v)).join('')}</tr>`;
     for (const g of ob.gruplar) {
@@ -44,10 +44,10 @@
   /** v31 (kullanıcı istedi): LNG / CNG'de fiyat farkı sütunu varsayılan değil; açıkken (özet kutusunun "⚙ Sütunlar"ı ya da bu
       tablonun "＋ Fiyat farkı" düğmesi, ikisi aynı ayar) görünür. Ödenecek tutar her durumda dönem + fiyat farkıdır */
   const cngFF = () => GT.ozet.secili('cng').includes('revize');
-  function cngTablo(ay, kilit) {
+  function cngTablo(ay) {
     const h = GT.h, oc = h.odemeCng(ay), ff = cngFF();
     let html = `<table class="grid ro"><thead><tr><th class="sabit">LNG / CNG tedarikçisi${u.tel() ? '<br><small class="mn-et">tutarlar mn TL</small>' : ''}</th><th>Cari kod</th><th class="sag">Sm3</th><th class="sag">Dönem faturası (KDV dahil)</th>${ff ? '<th class="sag">Fiyat farkı (KDV dahil)</th>' : ''}<th class="sag vurgu-th">Ödenecek tutar</th></tr></thead><tbody>`;
-    for (const s of oc.satirlar) html += `<tr><td class="sabit tik" data-detay="cng" data-ad="${u.esc(s.ted)}" tabindex="0" role="button" title="${u.esc(s.ted)}: yalnız bu tedarikçinin ayrıntısı">${u.esc(s.ted)}</td><td>${u.esc(s.cari)}</td><td class="sag" data-v="${s.sm3}">${u.fmt0(s.sm3)}</td><td class="sag" data-v="${s.donem}">${u.tl(s.donem)}</td>${ff ? `<td class="sag ${u.sinifSayi(s.revize)}" data-v="${s.revize}">${u.tl(s.revize)}</td>` : ''}${hucre(ay, h.odemeAnahtar('cng', s.ted, 0), s.toplam, kilit)}</tr>`;
+    for (const s of oc.satirlar) html += `<tr><td class="sabit tik" data-detay="cng" data-ad="${u.esc(s.ted)}" tabindex="0" role="button" title="${u.esc(s.ted)}: yalnız bu tedarikçinin ayrıntısı">${u.esc(s.ted)}</td><td>${u.esc(s.cari)}</td><td class="sag" data-v="${s.sm3}">${u.fmt0(s.sm3)}</td><td class="sag" data-v="${s.donem}">${u.tl(s.donem)}</td>${ff ? `<td class="sag ${u.sinifSayi(s.revize)}" data-v="${s.revize}">${u.tl(s.revize)}</td>` : ''}${hucre(ay, h.odemeAnahtar('cng', s.ted, 0), s.toplam)}</tr>`;
     if (!oc.satirlar.length) html += `<tr><td colspan="${ff ? 6 : 5}" class="bos">Bu ay LNG/CNG alışı yok</td></tr>`;
     html += `</tbody><tfoot><tr><td class="sabit">Toplam</td><td></td><td class="sag">${u.fmt0(u.sum(oc.satirlar, (s) => s.sm3))}</td><td class="sag">${u.tl(oc.toplam.donem)}</td>${ff ? `<td class="sag">${u.tl(oc.toplam.revize)}</td>` : ''}<td class="sag">${u.tl(oc.toplam.toplam)}</td></tr></tfoot></table>`;
     return GT.grid.sar(html, 'uzun');
@@ -55,12 +55,10 @@
 
   async function topluIsaretle(ay, yenile) {
     const h = GT.h, app = GT.app, ob = h.odemeBotas(ay), oc = h.odemeCng(ay);
-    if (!app.kilitKontrol(ay, true)) return;
     const kalemler = ob.taksitler.map((t, i) => ({ id: 'b' + i, yazi: `Botaş ${t.ad} (%${Math.round(t.oran * 100)}) – vade ${u.tarih(t.tarih)} – ${u.fmt(ob.toplam.Jtk[i])} TL`, tarih: u.isoTarih(t.tarih) }));
     kalemler.push({ id: 'c', yazi: `LNG / CNG tedarikçileri – ${u.fmt(oc.toplam.toplam)} TL` });
     const revize = h.revizeTum().filter((x) => x.rec.mDonem === ay);
-    const revAcik = revize.filter((x) => !app.durumKilitli(x.ay));
-    if (revize.length) kalemler.push({ id: 'r', yazi: `Revize kayıtları (${revAcik.length} kayıt, ödeme durumu)${revAcik.length < revize.length ? ` · ${revize.length - revAcik.length} kayıt kilitli ayda olduğu için atlanır` : ''}` });
+    if (revize.length) kalemler.push({ id: 'r', yazi: `Revize kayıtları (${revize.length} kayıt, ödeme durumu)` });
     const ic = u.el(`<div>
       <p>Seçtiğiniz kalemlerdeki <b>tüm şirket/tedarikçi satırları</b> tek seferde işaretlenir (toplu yatırma).</p>
       <div style="display:flex;flex-direction:column;gap:8px;margin:10px 0">${kalemler.map((k) => `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="k" value="${k.id}"> ${u.esc(k.yazi)}</label>`).join('')}</div>
@@ -513,7 +511,6 @@
       const h = GT.h, app = GT.app;
       const tk = h.taksitler(ay);
       const yenile = () => app.ciz();
-      const kilit = app.durumKilitli(ay);
       app.baslik(kap, 'Ödeme takibi', `${u.ayAd(ay)} alışları · ödeme ayı ${u.ayAd(u.ayKaydir(ay, (GT.S.ana.ayarlar.odemeAyKaydir ?? 1)))} · ${tk.map((t) => `${u.tarih(t.tarih)} %${Math.round(t.oran * 100)}`).join(', ')}`, [
         { duzen: true, yazi: '✔ Toplu ödendi işaretle', tip: 'ana', tik: () => topluIsaretle(ay, yenile) },
         { yazi: '📄 Rapor & Sunum', ipucu: 'Yönetici özeti, aylık / yıllık değişim, aylık rapor ve sunum (PDF)', tik: () => app.git('rapor') },
@@ -521,8 +518,8 @@
       ]);
       // v27 (kullanıcı istedi): sayfanın tamamı ana sayfadaki gibi kutular. Her kutu ⠿ ile taşınır, sağ alt köşeden
       // boyutlanır (içerik kutuyla küçülür / büyür; v29: en çok %90'a, sığmayan kısım kayar). Sıra / boyut ana sayfadakilerle
-      // aynı yerde saklanır (adlar "od" ile başlar). v29 (kullanıcı istedi): düzen kilidi geri geldi (yalnız bu sayfada):
-      // "Düzen kilitli · aç" → değişiklik → "Kilitle"; açıkken "Geri al". Sağda ana sayfadaki hızlı bilgi; kırmızılar bordo
+      // aynı yerde saklanır (adlar "od" ile başlar). v83: düzen kilidi yok, "Geri al" son adımları
+      // geri alır. Sağda ana sayfadaki hızlı bilgi
       const KD = GT.kutuDuzen;
       // v30: yeni varsayılan dizilim bir kez görünsün: bu cihazda saklanan Ödemeler sırası ve üç özet kutusunun boyu silinir
       if (!localStorage.getItem('gt.od.v30')) {
@@ -537,8 +534,8 @@
       }
       const duzen = u.el('<div class="ana-duzen od-ana"><div class="ana-sol"></div></div>'), sol = duzen.firstChild;
       const kok = u.el('<div class="od-duzen"></div>');
-      const bas = u.el(`<header class="bolum-bas od-bas"><h2>Ödeme kutuları</h2><span class="alt">${GT.app.salt ? '✔ = ödendi' : `kutucuk = ödendi${app.kilitEk(kilit)}`} · şirket / tedarikçi adına tıklayınca yalnız onun ayrıntısı</span></header>`);
-      bas.appendChild(KD.duzenAraci(ODEME_SAYFA, { kilit: true, kok }));
+      const bas = u.el(`<header class="bolum-bas od-bas"><h2>Ödeme kutuları</h2><span class="alt">${GT.app.salt ? '✔ = ödendi' : 'kutucuk = ödendi'} · şirket / tedarikçi adına tıklayınca yalnız onun ayrıntısı</span></header>`);
+      bas.appendChild(KD.duzenAraci(ODEME_SAYFA, { geri: true }));
       kok.appendChild(bas);
       const sira = u.el('<div class="od-sira"></div>');
       /** Kutu: içerik kendi başlığıyla kalır; ⠿ tutamacı sol üst köşede (düzen açıkken), boyut tutamacı sağ alt köşede.
@@ -585,8 +582,8 @@
 
       // ayrıntı ve işaretleme
       const rz = u.birimRozet('tl', 'KDV dahil', true);
-      const k1 = u.el(`<div class="kart"><h3>🔥 Botaş ödemeleri <span class="ku-birim">${rz}</span> <span class="soluk kucuk">dönem faturası + net fiyat farkı · ${GT.app.salt ? '✔' : 'kutucuk'} = ödendi · şirkete tıklayınca ayrıntı</span><span class="araclar"></span></h3>${botasTablo(ay, kilit)}</div>`);
-      const k2 = u.el(`<div class="kart"><h3>🚚 LNG / CNG ödemeleri <span class="ku-birim">${rz}</span> <span class="soluk kucuk">${GT.app.salt ? '✔' : 'kutucuk'} = ödendi · tedarikçiye tıklayınca ayrıntı</span><span class="araclar"></span></h3>${cngTablo(ay, kilit)}</div>`);
+      const k1 = u.el(`<div class="kart"><h3>🔥 Botaş ödemeleri <span class="ku-birim">${rz}</span> <span class="soluk kucuk">dönem faturası + net fiyat farkı · ${GT.app.salt ? '✔' : 'kutucuk'} = ödendi · şirkete tıklayınca ayrıntı</span><span class="araclar"></span></h3>${botasTablo(ay)}</div>`);
+      const k2 = u.el(`<div class="kart"><h3>🚚 LNG / CNG ödemeleri <span class="ku-birim">${rz}</span> <span class="soluk kucuk">${GT.app.salt ? '✔' : 'kutucuk'} = ödendi · tedarikçiye tıklayınca ayrıntı</span><span class="araclar"></span></h3>${cngTablo(ay)}</div>`);
       k1.querySelector('.araclar').appendChild(GT.paylas.buton(() => botasModel(ay)));
       // v31: fiyat farkı sütunu isteğe bağlı (özet kutusundaki "⚙ Sütunlar" ile aynı ayar)
       const ffOn = cngFF();
@@ -602,7 +599,6 @@
       [k1, k2].forEach((k) => k.addEventListener('change', (e) => {
         const c = e.target;
         if (!c.matches('input[data-k], input.hepsi')) return;
-        if (!app.kilitKontrol(ay, true)) { c.checked = !c.checked; return; }
         if (c.classList.contains('hepsi')) {
           const i = +c.dataset.i;
           const kutular = u.$$(`input[data-k^="botas|"]`, k1).filter((x) => x.dataset.k.endsWith('|' + i));
