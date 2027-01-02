@@ -219,7 +219,7 @@
     };
   }
   const tarifeTablo = (d) => grupTablo(d, 'tt', { baslik: 'Tarife tipine göre', xl: 'Tarife Tipi', kolon: 'Tarife tipi', ad: X.tarifeAd, alt: (a) => (X.tarifeAd(a) === a ? '' : a), sira: (x, y) => ((X.TARIFE.indexOf(x.a) + 9) % 9) - ((X.TARIFE.indexOf(y.a) + 9) % 9) });
-  const sinifTablo = (d) => grupTablo(d, 'hs', { baslik: 'Hesap sınıfına göre', xl: 'Hesap Sınıfı', kolon: 'Hesap sınıfı', ad: (a) => a || '(hesap sınıfı yazılmamış)' });
+  const sinifTablo = (d) => grupTablo(d, 'hs', { baslik: 'Hesap sınıfına göre', xl: 'Hesap Sınıfı', kolon: 'Hesap sınıfı', ad: (a) => X.sinifAd(a) || '(hesap sınıfı yazılmamış)' });
   const hesapSira = (x, y) => (x.a || 'z').localeCompare(y.a || 'z');
   /** Hesaplar EPDK kademesine göre 1–6 başlığı altında; başlık satırı o kademenin toplamı */
   function kademeli(t) {
