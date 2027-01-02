@@ -96,13 +96,13 @@
     kategoriler: 'Kullanım amacı', botasSatirlari: 'Botaş fatura satırı', listeler: 'Liste', ayarlar: 'Ayar', takipSutunlari: 'Kapanış konusu',
     takipNot: 'Kapanış notu', takipKonu: 'Kapanış konu ayarı', takipKisiler: 'Kapanış kişisi', takipAtama: 'Kapanış sorumlusu', sunumlar: 'Kayıtlı sunum',
     kullanicilar: 'Kullanıcı', revizeKategorileri: 'Revize satırı', cngKategorileri: 'LNG/CNG satırı', donem: 'Dönem Ft',
-    botasKilit: 'Botaş şirket kilidi', botasBos: 'Botaş fiyatı boş', kontrolOnay: 'Veri kontrolü onayı',
+    hesapAd: 'Hesap adı', satisAd: 'Satış veri grubu adı', limitler: 'Tüketim limitleri', botasBos: 'Botaş fiyatı boş', kontrolOnay: 'Veri kontrolü onayı',
   };
   const ALAN = {
     s1: '1. Sm3', s2: '2. Sm3', s: 'Sm3', matrah: 'Elle matrah', indirim: 'İndirim', tutar: 'Elle tutar', sm3: 'Elle Sm3', f1: 'Botaş fiyatı',
     o1: 'ÖTV', f2: '2. fiyat', o2: '2. ÖTV', odendi: 'Ödendi', tarih: 'Tarih', endeks: 'TÜFE endeksi', degisim: 'TÜFE %', gs: 'Giden Sm3', ds: 'Düzeltilen Sm3',
     gt: 'Giden TL', dt: 'Düzeltilen TL', odeme: 'Ödeme durumu', durum: 'Durum', fd: 'Fatura düzenleyecek', kod: 'Fatura kod', ted: 'Tedarikçi',
-    sirket: 'Şirket', mDonem: 'Maliyet dönemi', donem: 'Gaz dönemi', aktif: 'Aktif', ad: 'Ad', renk: 'Renk', fs: 'Fark Sm3', ft: 'Fark TL', fatura: 'Fatura',
+    sirket: 'Şirket', mDonem: 'Maliyet dönemi', donem: 'Gaz dönemi', aktif: 'Aktif', ad: 'Ad', renk: 'Renk', unvan: 'Tam ünvan', grup: 'Grup', sira: 'Sıra', sk: 'Şirket kodu', cari: 'Cari kod', gaz: 'Gaz türü', hesap: '153 hesabı', hesapB: '153 hesabı (Serbest)', hesap621: '621 hesabı', hesap621B: '621 hesabı (Serbest)', hesap740: '740 hesabı', liste: 'Liste', tt: 'Tarife tipi', hs: 'Hesap sınıfı', fs: 'Fark Sm3', ft: 'Fark TL', fatura: 'Fatura',
   };
   function elemanAdi(x) {
     if (!x || typeof x !== 'object') return '';
@@ -124,7 +124,7 @@
       else if (i === 0) parcalar.push(BOLUM[p] || p);
       else if (p === 'm') { /* kategori miktarları: kategori adı sonraki parçada */ }
       else if (p === 'endeks' && yol[0] === 'ufe') parcalar.push('Yİ-ÜFE endeksi');
-      else if (i === 2 && yol[0] === 'endeksElle') parcalar.push(u.ayAd(p));
+      else if (i === 2 && ['endeksElle', 'limitler'].includes(yol[0]) && /^\d{4}-\d\d$/.test(p)) parcalar.push(u.ayAd(p));
       else if (i === 1 && (yol[0] === 'botasFiyat' || yol[0] === 'botasBos')) parcalar.push(u.amac(p).ad);
       else if (i === 1 && ['botas', 'takip'].includes(yol[0])) parcalar.push(p);
       else if (i && yol[i - 1] === 'm') parcalar.push(u.amac(p).ad);
