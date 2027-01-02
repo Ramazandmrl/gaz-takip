@@ -108,13 +108,13 @@
     const y = yon < 0 ? l.filter((x) => x < a).pop() : l.find((x) => x > a); return y ? [y, d === 'don' ? yil(y) + '-01' : ''] : null;
   }
   /** Veri sekmesinde ve giriş ekranlarında son aydan ileri gitmek yeni ay açar */
-  const yeniAyYeri = () => K.bolum() === 'veri' && !app.salt, yeniAyMi = (yon) => yon > 0 && yeniAyYeri();
+  const yeniAyYeri = () => K.bolum() === 'veri' && !app.telSalt && GT.yetki.var('yeniAy', 'e'), yeniAyMi = (yon) => yon > 0 && yeniAyYeri();
   /** Başlıktaki ‹ ›: sayfanın ayı */
   K.kaydir = function (yon) { const s = yanAy(yon); if (!s) { if (yeniAyMi(yon)) app.yeniAy(); return; } if (s[1]) D.bas = s[1]; K.aySec(s[0]); };
 
   // ---------------- ortak parçalar ----------------
   /** Ayarlar'ın bir bölümünü açar */
-  K.ayarAc = (k) => { D.ayar = k; app.git('ayar'); };
+  K.ayarAc = (k) => { D.ayar = k; D.kunye = null; app.git('ayar'); };
   K.seg = (ad, l, v, etiket = '') => `<div class="y-seg" data-yseg="${ad}" role="group"${etiket ? ` aria-label="${etiket}"` : ''}>${l.map(([k, t, ip]) => `<button type="button" data-v="${k}" class="${k === v ? 'on' : ''}" aria-pressed="${k === v}"${ip ? ` title="${esc(ip)}"` : ''}>${u.baslikYaz(t)}</button>`).join('')}</div>`;
   /** A | Y | 3Y | 5Y | Tüm: [kod, kısa ad, açıklama] */
   const SURE = () => { const y = +yil(K.ay()); return [['ay', 'A', 'Ay: ' + u.ayAd(K.ay())], ['yil', 'Y', `Yıl: ${y}`], ['y3', '3Y', `3 yıl: ${y - 2} – ${y}`], ['y5', '5Y', `5 yıl: ${y - 4} – ${y}`], ['tum', 'Tüm', 'Bütün yıllar']]; };
@@ -136,18 +136,19 @@
   K.mini = () => `<span class="y-mini" role="group" aria-label="Bu kutunun süresi">${SURE().map(([k, t, ip]) => `<button type="button" data-ysur="${k}" class="${k === K.don() ? 'on' : ''}" aria-pressed="${k === K.don()}" title="${esc(ip)}">${t}</button>`).join('')}</span>`;
   K.molc = () => `<button type="button" class="y-molc" data-ybal="olcek" aria-haspopup="dialog" title="Rakamlar: ${olcAd(ol())}" aria-label="Rakam ölçeği: ${olcAd(ol())}">${noktalar(ol())}</button>`;
   K.sirketSec = () => `<button type="button" class="y-sirsec${D.sec === 'tum' ? '' : ' secili'}" data-ybal="sirket" aria-haspopup="dialog">${esc(Y.secAd(D.sec))}${I('asagi')}</button>`;
-  /** Bölüm sayfasının başlık satırı. sag: başlığın sağındaki seçenekler (HTML) */
-  K.baslik = (sag = '') => { const b = K.bolum(); return `<div class="y-sbas"><h1><span class="y-ikon" aria-hidden="true">${I(K.BOL[b][1])}</span>${K.BOL[b][0]}</h1>${b === 'ayar' ? '' : K.secici()}<div class="y-sag">${sag}${K.duzenVar(app.sayfa) ? `<button type="button" class="y-dugme" data-yis="duzenSil" title="Kutular ilk yerine ve boyuna döner">${I('geri')}Düzeni Sıfırla</button>` : ''}${['fiyat', 'ayar'].includes(b) ? '' : K.olcekDug()}<span data-ypay></span></div></div>`; };
-  /** Eski ekranların üstündeki satır: ‹ geldiği yer ve ay seçici */
+  /** Bölüm sayfasının başlık satırı. sag: başlığın sağındaki seçenekler (HTML); alt: bölümün içinde açık olan başlık ("Ayarlar › Şirketler") */
+  K.baslik = (sag = '', alt = '') => { const b = K.bolum(); return `<div class="y-sbas"><h1><span class="y-ikon" aria-hidden="true">${I(K.BOL[b][1])}</span>${K.BOL[b][0]}</h1>${alt ? `<h2 class="y-yol">${I('sag')}${alt}</h2>` : ''}${b === 'ayar' ? '' : K.secici()}<div class="y-sag">${sag}${K.duzenVar(app.sayfa) ? `<button type="button" class="y-dugme" data-yis="duzenSil" title="Kutular ilk yerine ve boyuna döner">${I('geri')}Düzeni Sıfırla</button>` : ''}${['fiyat', 'ayar'].includes(b) ? '' : K.olcekDug()}<span data-ypay></span></div></div>`; };
+  /** Eski ekranların üstündeki satır: ‹ geldiği yer, bağlı olduğu sekme (v84) ve ay seçici */
   K.altBas = function (kap) {
-    const sar = u.el(`<div class="y-kok y-altbas" data-yr="${K.bolum()}"></div>`);
-    sar.innerHTML = `<button type="button" class="y-don" data-yis="geri">${I('sol')}${esc(K.geriAd())}</button>${['satis', 'tufe', 'tanimlar', 'ayarlar'].includes(app.sayfa) ? '' : K.secici()}`;
+    const b = K.bolum(), ad = K.BOL[b][0], bol = `<span class="y-ikon" aria-hidden="true">${I(K.BOL[b][1])}</span>${ad}`, ayni = K.geriAd() === ad;
+    const sar = u.el(`<div class="y-kok y-altbas" data-yr="${b}"></div>`);
+    sar.innerHTML = `<button type="button" class="y-don${ayni ? ' bol' : ''}" data-yis="geri">${I('sol')}${ayni ? bol : esc(K.geriAd())}</button>${ayni ? '' : `<${GT.yetki.gor(b) ? `button type="button" data-yis="bolum" title="${ad} sayfasına git"` : 'span'} class="y-bolad">${bol}</${GT.yetki.gor(b) ? 'button' : 'span'}>`}${['satis', 'tufe', 'tanimlar', 'ayarlar'].includes(app.sayfa) ? '' : K.secici()}`;
     kap.appendChild(sar);
   };
   K.geriAd = () => { const o = app.gezilenSon(), ad = o; return ad && K.BOL[ad] ? K.BOL[ad][0] : K.BOL[K.bolum()][0]; };
   K.geri = () => { const o = app.gezilenSon(); if (o && K.BOL[o]) app.sayfaGeri(); else app.git(K.bolum()); };
   /** Kapsayıcı: yeni bölüm sayfalarının kökü */
-  K.sayfa = (kap, html) => { const d = u.el(`<div class="y-kok" data-yr="${K.bolum()}"></div>`); d.innerHTML = html; kap.appendChild(d); return d; };
+  K.sayfa = (kap, html) => { const d = u.el(`<div class="y-kok" data-yr="${K.bolum()}"></div>`); d.innerHTML = html; GT.yetki.suz(d); kap.appendChild(d); return d; };
 
   /** Aynı yerde yeniden çizer: tabloların yana kaydırması ve açık pencere korunur */
   K.yenile = function () {
@@ -254,6 +255,7 @@
   K.penGeri = function () { if (yigin.length > 1) { yigin.pop(); K.penCiz(); } else K.penKapat(); };
   let odakYeri = '';
   K.pen = function (g, kaynak) {
+    if (!GT.yetki.pencere(g)) { u.toast('Bu ayrıntı için yetkiniz yok', 'hata'); return; }
     const ilk = !yigin.length, h = kaynak && yer(kaynak); if (ilk) { oncekiOdak = kaynak || document.activeElement; odakYeri = h ? adres(kaynak, `[data-ygit="${CSS.escape(g)}"]`) : ''; }
     const br = g === 'odeme' ? 't' : (/[:|]([st])$/.exec(g) || [])[1]; // yalnız Sm3 ya da yalnız TL penceresi; içinden açılanlar da öyle kalır
     yigin.push({ g, kutu: h ? h.id : '', o: { kapG: [], ...(h ? h.o : {}), ...(br ? { birim: br } : {}) } }); K.penCiz(kaynak, ilk);
@@ -266,6 +268,7 @@
   }
   /** Sayfa değişirken, çizilmeden önce: geri dönüldüyse pencereyi yeniden açacak işlev */
   K.donusAl = function (geri) {
+    if (app.sayfa !== 'ayar') D.kunye = null; // Ayarlar'a yeniden girince liste açılır
     const d = donus; if (!d) return null; if (d.yeni) { d.yeni = false; return null; } if (!K.BOL[app.sayfa]) return null;
     donus = null; if (d.git && app.ay === d.git) K.aySec(d.ay, false);
     return geri && app.sayfa === d.sayfa && d.yigin.length ? () => { yigin = d.yigin; oncekiOdak = null; K.penCiz(null, true); } : null;
@@ -278,6 +281,7 @@
     const once = yigin.length > 1 ? (icerik(yigin[yigin.length - 2]) || { ad: 'Geri' }).ad : '';
     const bas = K.icinde(g.o, () => ({ tam: K.uzun(), ay: K.ayHap({ b: A.bl || A.r, tek: A.sade }), sag: A.sade ? '' : K.mini() + K.olcekDug() })), duz = K.duzenVar('p-' + g.g.split(':')[0]);
     p.innerHTML = `<div class="y-pen${bas.tam ? ' y-tam' : ''}${A.kim ? ' kim' : ''}" data-gr="${A.gr || ''}" data-yr="${A.r || K.bolum()}" role="dialog" aria-modal="true" aria-label="${esc(A.ad)}" tabindex="-1"><div class="y-pen-bas">${once || app.telefon ? `<button type="button" class="y-don" data-yis="pgeri">${I('sol')}${esc(once || 'Geri')}</button>` : ''}<h3>${A.kim ? `<span class="kod">${esc(A.kim.kod)}</span> ${esc(A.kim.ad)}` : esc(u.baslikYaz(A.ad))}</h3>${bas.ay}<span class="y-alt">${esc(A.alt || '')}</span>${A.rz || ''}<div class="y-sag">${duz ? `<button type="button" class="y-yuv" data-yis="duzenSil" title="Kutular ilk yerine ve boyuna döner" aria-label="Düzeni Sıfırla">${I('geri')}</button>` : ''}${bas.sag}<span data-ypen></span><button type="button" class="y-yuv" data-yis="kapat" aria-label="Kapat">${I('kapat')}</button></div></div><div class="y-pen-ic">${A.ic}</div></div>`;
+    GT.yetki.suz(p);
     const pen = p.firstElementChild, ic = pen.querySelector('.y-pen-ic');
     if (A.model) p.querySelector('[data-ypen]').appendChild(GT.paylas.buton(() => K.icinde(g.o, A.model)));
     ic.scrollTop = ky;
@@ -299,7 +303,7 @@
     kutuStd: (x) => { const h = yer(x), s = adres(x, '.y-mini .on'); if (!h) return; Object.keys(h.o).forEach((k) => delete h.o[k]); D.yil = null; h.ciz(); odakla(s); },
     duzenSil: (x) => { const pen = x.closest('.y-perde'); K.duzenSil(pen ? 'p-' + yigin[yigin.length - 1].g.split(':')[0] : app.sayfa); if (pen) K.penCiz(); else K.yenile(); },
     kdv: () => { D.kdv = D.kdv === 'h' ? 'd' : 'h'; K.yenile(); }, ev: () => app.git('ev'),
-    kontrol: () => GT.kontrol.ac(app.ay),
+    kontrol: () => app.popupAc('kontrol'), bolum: () => app.git(K.bolum()),
   };
   document.addEventListener('click', (e) => {
     const f = (s) => e.target.closest(s); let x;
@@ -318,10 +322,10 @@
     if ((x = f('[data-ybol]'))) { const b = x.dataset.ybol; kapB = kapB.includes(b) ? kapB.filter((z) => z !== b) : kapB.concat([b]); yazLs('gt.kapBolum', JSON.stringify(kapB)); K.yenile(); const y = document.querySelector(`[data-ybol="${b}"]`); if (y) y.focus({ preventScroll: true }); return; }
     if ((x = f('[data-ykap]'))) { const g = x.dataset.ykap, p = yer(x); if (p && (!p.id || p.o.kapG)) { const l = p.o.kapG || []; p.o.kapG = l.includes(g) ? l.filter((z) => z !== g) : l.concat([g]); p.ciz(); return; } D.kapG = D.kapG.includes(g) ? D.kapG.filter((z) => z !== g) : D.kapG.concat([g]); K.yenile(); return; }
     if ((x = f('[data-ysec]'))) { D.sec = x.dataset.ysec; K.yenile(); return; }
-    if ((x = f('[data-yayar]'))) { D.ayar = x.dataset.yayar; if (app.sayfa === 'ayar') { app.ciz(); if (app.telefon) scrollTo(0, 0); } else app.git('ayar'); return; }
+    if ((x = f('[data-yayar]'))) { D.ayar = x.dataset.yayar; D.kunye = null; if (app.sayfa === 'ayar') { app.ciz(); if (app.telefon) scrollTo(0, 0); } else app.git('ayar'); return; }
     if ((x = f('[data-ygit]'))) { K.pen(x.dataset.ygit, x); return; }
     if ((x = f('[data-ysayfa]'))) { const h = x.dataset.yhedef ? JSON.parse(x.dataset.yhedef) : null; ayril(x); K.penKapat(true); app.git(x.dataset.ysayfa, h); return; }
-    if ((x = f('[data-yeski]'))) { const h = yer(x); K.icinde(h && h.o, () => GT.yeni.eski(x.dataset.yeski)); return; }
+    if ((x = f('[data-yeski]'))) { if (!GT.yetki.eski(x.dataset.yeski)) return; const h = yer(x); K.icinde(h && h.o, () => GT.yeni.eski(x.dataset.yeski)); return; }
     if ((x = f('[data-yis]')) && IS[x.dataset.yis]) IS[x.dataset.yis](x);
   });
   document.addEventListener('keydown', (e) => {
@@ -335,15 +339,26 @@
     u.$('#ySekmeler').innerHTML = '<span class="y-kayan" aria-hidden="true"></span>' + K.SIRA.map((b) => `<a class="y-sekme" href="#/${b}" data-yr="${b}" data-s="${b}" title="${K.BOL[b][0]}"><span class="y-ikon">${I(K.BOL[b][1])}</span><span class="y-ad">${K.BOL[b][0]}</span>${b === 'veri' ? '<small class="y-nokta" hidden></small>' : ''}</a>`).join('');
     u.$$('[data-simge]').forEach((e) => { e.innerHTML = I(e.dataset.simge); });
     u.$('#yTema').onclick = () => { app.geceYap(!app.gece()); };
-    u.$('#yTelGeri').onclick = () => (K.penAcik() ? K.penGeri() : K.BOL[app.sayfa] ? (app.sayfa === 'ayar' && D.ayar !== 'liste' ? (D.ayar = 'liste', app.ciz()) : app.git('ev')) : K.geri());
+    u.$('#yTelGeri').onclick = () => (K.penAcik() ? K.penGeri() : K.BOL[app.sayfa] ? (app.sayfa === 'ayar' && D.kunye ? GT.kunye.kapat() : app.sayfa === 'ayar' && D.ayar !== 'liste' ? (D.ayar = 'liste', app.ciz()) : app.git('ev')) : K.geri());
     K.temaGoster(); if (window.ResizeObserver) new ResizeObserver(kayan).observe(u.$('#ySekmeler'));
   };
   /** Açık sekmenin dolu düğmesi: sekmelerin arkasında tek parça durur, yeni sekmeye kayar */
   function kayan() {
     const n = u.$('#ySekmeler'), a = n && n.querySelector('.y-sekme.on'); if (!a || !a.offsetWidth) return;
     n.style.setProperty('--sl', a.offsetLeft + 'px'); n.style.setProperty('--sr', n.clientWidth - a.offsetLeft - a.offsetWidth + 'px'); n.dataset.yr = a.dataset.s;
-    if (!n.classList.contains('hazir')) requestAnimationFrame(() => requestAnimationFrame(() => n.classList.add('hazir'))); // ilk yerleşme kaymadan olur
+    const h = n.closest('header'); h.style.setProperty('--ytx', n.getBoundingClientRect().left - h.getBoundingClientRect().left + a.offsetLeft + a.offsetWidth / 2 + 'px'); // sayfaya inen uç sekmenin tam altında durur
+    if (!n.classList.contains('hazir')) requestAnimationFrame(() => requestAnimationFrame(() => { n.classList.add('hazir'); h.classList.add('hazir'); })); // ilk yerleşme kaymadan olur
   }
+  /** v84 (kullanıcı istedi: "nerede olunduğu ana sekme ile bağı belli olmalı"): başlık satırının arkasındaki açık tonlu şerit üst çubuktan çıkar.
+      Sayfanın dışında tek parça durur; sayfa değişirken yerinde kalır, yalnız rengi geçer. Boyu başlık satırına göre ölçülür */
+  let seritGoz = null;
+  K.basSerit = function () {
+    const s = u.$('#ySerit'), e = u.$('#icerik .y-sbas, #icerik .y-altbas'); if (!s) return;
+    if (seritGoz) seritGoz.disconnect();
+    if (!e || app.telefon) { s.style.height = '0px'; return; }
+    const olc = () => { let y = e.offsetHeight + 12, x = e; while (x) { y += x.offsetTop; x = x.offsetParent; } s.style.height = Math.max(0, y - s.offsetTop) + 'px'; };
+    olc(); if (window.ResizeObserver) { seritGoz = new ResizeObserver(olc); seritGoz.observe(e); }
+  };
   /** Sayfa geçişi: sağdaki sekmeye geçince sayfa sağdan, soldakine geçince soldan gelir; alt sayfa sağdan açılır, geri dönünce soldan */
   K.gecis = function (eski, yeni) {
     const ad = (s) => s.split('?')[0], b = (s) => (K.BOL[ad(s)] ? ad(s) : menu(ad(s)).bol || 'ana'), f = K.SIRA.indexOf(b(yeni)) - K.SIRA.indexOf(b(eski)), yon = f ? Math.sign(f) : K.BOL[ad(yeni)] ? -1 : 1, e = u.$('#icerik'), k = document.documentElement.classList;
@@ -353,11 +368,11 @@
   K.temaGoster = () => { const b = u.$('#yTema'), g = app.gece(); if (!b) return; b.innerHTML = I(g ? 'gunes' : 'ay'); b.title = g ? 'Açık görünüme geç' : 'Koyu görünüme geç'; b.setAttribute('aria-label', b.title); };
   K.menuIsaretle = function () {
     if (ozSayfa !== app.sayfa) { OZ = {}; ozSayfa = app.sayfa; for (const k of ['mt', 'mo', 'ska', 'gst']) D[k] = VARS[k]; } // başka sayfaya geçildi: kutular ve büyük kutunun ölçü, kaynak, gösterim seçimi standarda döner
-    const b = K.bolum(); u.$$('.y-sekme').forEach((a) => { const on = a.dataset.s === b; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    const b = K.bolum(); u.$$('.y-sekme').forEach((a) => { const on = a.dataset.s === b; a.hidden = !GT.store.bosMu() && !GT.yetki.gor(a.dataset.s); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     kayan(); document.documentElement.dataset.ybolum = b; document.documentElement.dataset.yacik = app.sayfa;
-    const g = u.$('#yTelGeri span'); if (g) g.textContent = K.BOL[app.sayfa] ? (app.sayfa === 'ayar' && D.ayar !== 'liste' ? 'Ayarlar' : 'Gaz Takip') : K.geriAd();
+    const g = u.$('#yTelGeri span'); if (g) g.textContent = K.BOL[app.sayfa] ? (app.sayfa === 'ayar' && D.kunye ? GT.yetki.ad(D.kunye.tur) : app.sayfa === 'ayar' && D.ayar !== 'liste' ? 'Ayarlar' : 'Gaz Takip') : K.geriAd();
     // Veri sekmesinin üstündeki kırmızı sayı: girilmesi gereken veri
-    let n = 0; try { if (!app.salt && !GT.store.bosMu() && GT.yeni) n = GT.yeni.eksikSayisi(); } catch (e) { console.error(e); }
+    let n = 0; try { if (!app.telSalt && !GT.store.bosMu() && GT.yeni) n = GT.yeni.eksikSayisi(); } catch (e) { console.error(e); }
     u.$$('.y-nokta').forEach((e) => { e.hidden = !n; e.textContent = n; e.title = n ? `${n} veri girilmeyi bekliyor` : ''; });
   };
 
