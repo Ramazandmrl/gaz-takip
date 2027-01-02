@@ -32,7 +32,7 @@
   K.eslesme = () => (ek && ek.kural ? ek : null);
   /** Tanımlar sayfası ilk değişiklikte çağırır: liste tanımların içine alınır */
   K.sakla = (l) => { if (!K.kayitli()) GT.S.ana.karMerkezleri = l; sozluk = null; GT.store.anaDegisti(); };
-  K.sapDon = () => { delete GT.S.ana.karMerkezleri; sozluk = null; liste = null; GT.store.anaDegisti(); return K.getir(); };
+  K.sapDon = () => { delete GT.S.ana.karMerkezleri; sozluk = null; liste = null; GT.store.serbestIslem(() => GT.store.anaDegisti()); return K.getir(); };
   /** Kod → ad ('' = adı yok) */
   K.ad = function (kod) {
     const l = K.liste();
