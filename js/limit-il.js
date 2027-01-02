@@ -3,7 +3,7 @@
    - 12 aylık liste (Ocak … Aralık), 4 Nisan 2026'dan geçerli: https://www.botas.gov.tr/uploads/dosyaYoneticisi/325499-kfu_limitler.pdf
    - son iki sayı: Kasım ve Aralık 2026 için 26.10.2026 tarihli yeni liste: https://www.botas.gov.tr/uploads/dosyaYoneticisi/188939-aylik-tuketim-limitleri1.pdf
    Kural (BOTAŞ usul ve esasları): limit il ve takvim ayı bazındadır, ilçe limiti yoktur; aşan abonenin o ayki tüketiminin tamamı 2. Kademe'den faturalanır.
-   Botaş yeni liste yayımlayınca AY'a o aylar, satırlara sayıları eklenir. */
+   Botaş yeni liste yayımlayınca Ayarlar › Tüketim limitleri › Güncelle ile gelir (js/limit-cek.js). */
 (function () {
   'use strict';
   const GT = window.GT;
@@ -93,8 +93,19 @@
   };
   const taban = {}, guncel = Object.fromEntries(AY.map((a) => [a, {}]));
   for (const il in V) { taban[il] = V[il].slice(0, 12); AY.forEach((a, i) => { guncel[a][il] = V[il][12 + i]; }); }
-  GT.limitIl = {
-    ilk: '2026-04', son: '2027-10', taban, guncel,
+  /** Güncelle düğmesiyle (js/limit-cek.js) gelen aylar tanımlarda durur: ana.limitler = { liste: { '2027-01': { il: rakam } }, okundu, kaynak } */
+  const ek = () => ((GT.S && GT.S.ana && GT.S.ana.limitler) || {}).liste || {};
+  const L = (GT.limitIl = {
+    ilk: '2026-04', son: '2027-10', taban, resmi: guncel,
+    get guncel() { return Object.assign({}, guncel, ek()); },
+    /** Bir ilin o ayki limiti; yeni listesi yoksa 12 aylık listenin o ayı. Listelerin kapsamadığı ayda null */
+    deger(il, ay) { const g = ek()[ay] || guncel[ay]; if (g && typeof g[il] === 'number') return g[il]; return ay >= L.ilk && ay <= L.son && taban[il] ? taban[il][+ay.slice(5) - 1] : null; },
+    /** Ayın kendi listesi var mı (yoksa 12 aylık listeden) */
+    yeniMi: (ay) => !!(ek()[ay] || guncel[ay]),
+    /** İçinde bulunulan ay */
+    yeniAy: () => GT.u.buAy(),
+    /** Gösterilecek 12 ay, en yenisi başta */
+    aylar: () => { const s = [L.yeniAy(), GT.u.ayKaydir(L.ilk, 11), ...Object.keys(L.guncel)].sort().pop(); return Array.from({ length: 12 }, (_, i) => GT.u.ayKaydir(s, -i)); },
     kaynak: [['4 Nisan 2026 listesi (12 ay)', 'https://www.botas.gov.tr/uploads/dosyaYoneticisi/325499-kfu_limitler.pdf'], ['26.10.2026 listesi (Kasım ve Aralık 2026)', 'https://www.botas.gov.tr/uploads/dosyaYoneticisi/188939-aylik-tuketim-limitleri1.pdf']],
-  };
+  });
 })();
