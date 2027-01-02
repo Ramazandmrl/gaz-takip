@@ -205,7 +205,7 @@
 
   /** "Veri Kontrolü" penceresi. v64: başta durum (kırmızı / yeşil), sonra giderilmesi gerekenler tek liste, en altta bölümler */
   K.ac = function (ay) {
-    const r = K.calistir(ay), s = r.sayim, salt = GT.app && GT.app.salt;
+    const r = K.calistir(ay), s = r.sayim, salt = GT.app.telSalt || !GT.yetki.var('kontrol', 'd');
     let kapat = null;
     const ek = r.bulgular.filter((b) => b.eksik);
     let h = '<div class="kn">';
