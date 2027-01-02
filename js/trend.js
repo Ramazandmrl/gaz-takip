@@ -232,7 +232,7 @@
       dosya: `${M === 'otv' ? 'otv' : 'gaz-birim-fiyatlari'}${M === 'dahil' ? '-otv-dahil' : ''}${K ? `-${K}` : ''}-${ay}`,
     });
     ic.querySelector('.fd-arac').appendChild(GT.paylas.buton(model));
-    return u.modal({ baslik: baslik(), birim: birimRz(), icerik: ic, genis: true, sigdir: true, butonlar: GT.app.salt ? [] : [{ yazi: 'Fiyatları düzenle →', deger: 'git', sayfa: true }] })
+    return u.modal({ baslik: baslik(), birim: birimRz(), icerik: ic, genis: true, sigdir: true, butonlar: GT.app.telSalt || !GT.yetki.gor('fiyatBotas') ? [] : [{ yazi: 'Fiyatları düzenle →', deger: 'git', sayfa: true }] })
       .then((v) => { if (v === 'git') GT.app.git('fiyatlar', { sekme: 'botas', kwh: false }); });
   };
   /** TÜFE penceresi: ana sayfada Hızlı bilgi ve TÜFE kutucuğu aynı pencereyi açar (kullanıcı istedi).
