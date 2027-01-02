@@ -22,7 +22,7 @@
 
   /** Bir şirketin fişi: tedarikçi başına 153 satırları (borç) ve karşı hesap satırı (alacak) */
   function fis(ay, s) {
-    const h = GT.h, ic = h.icmal(ay, s.ad), hs = GT.S.ana.ayarlar.hesaplar || {}, k = 1 + h.kdv(), b = ic.botas;
+    const h = GT.h, ic = h.icmal(ay, s.ad), hs = GT.S.ana.ayarlar.hesaplar || {}, bh = h.botasHesap(), k = 1 + h.kdv(), b = ic.botas;
     const donem = u.ayAd(ay), satirlar = [];
     const grup = (ted, kalemler) => {
       const l = kalemler.filter((x) => dolu(x.tutar) || dolu(x.sm3));
@@ -36,12 +36,14 @@
       satirlar.push({ sirket: s.ad, sk: s.sk, ted, cari, hesap: hs.karsi || '', ack: `${ted} ${donem} alışı karşılığı`, sm3: null, borc: top < 0 ? -top : null, alacak: top > 0 ? top : null, karsi: true, tutar: 0 });
     };
     grup('BOTAŞ', [
-      { hesap: hs.botasKonut, ack: `${donem} doğal gaz alışı · Konut`, sm3: b.konutSm3, tutar: b.konutTL },
-      { hesap: hs.botasSerbest, ack: `${donem} doğal gaz alışı · Serbest`, sm3: b.serbestSm3, tutar: b.serbestTL },
+      { hesap: bh.k153, ack: `${donem} doğal gaz alışı · Konut`, sm3: b.konutSm3, tutar: b.konutTL },
+      { hesap: bh.s153, ack: `${donem} doğal gaz alışı · Serbest`, sm3: b.serbestSm3, tutar: b.serbestTL },
     ]);
     for (const c of ic.cng) grup(c.ted, [{ hesap: c.hesap || h.tedarikci(c.ted).hesap, ack: `${donem} ${c.gaz || 'LNG / CNG'} alışı`, sm3: c.sm3, tutar: c.tl }]);
     return { sirket: s.ad, sk: s.sk, satirlar, sm3: u.sum(satirlar, (r) => (r.karsi ? 0 : r.sm3)), borc: u.sum(satirlar, (r) => r.borc), alacak: u.sum(satirlar, (r) => r.alacak), net: u.sum(satirlar, (r) => r.tutar) };
   }
+  /** Hesap kodu, altında adı (v83, kullanıcı istedi: 153, 621 ve 740 hesapları adlarıyla) */
+  const hesapHtml = (kod) => `${u.esc(kod || '—')}${GT.h.hesapAd(kod) ? `<small class="kf-had">${u.esc(GT.h.hesapAd(kod))}</small>` : ''}`;
   const fisler = (ay, ss) => ss.map((s) => fis(ay, s)).filter((f) => f.satirlar.length);
 
   /** LNG / CNG tutarının 621 (gaz bedeli) ve 740 (hizmet bedeli) dağılımı */
@@ -57,7 +59,7 @@
 
   /** Dağılım kartı (TÜFE sayfasındaki pencerede de açılır; js/tufe-pencere.js) */
   function dagilimKart(dg) {
-    const sut = [{ b: 'Şirket', k: 'sirket' }, { b: 'Tedarikçi', k: 'ted' }, { b: 'Sm3', k: 'sm3', tip: 'num', d: 0 }, { b: '621 hesap', k: 'k621' }, { b: '621 · gaz bedeli', k: 'h621', tip: 'num' }, { b: '740 hesap', k: 'k740' }, { b: '740 · hizmet bedeli', k: 'h740', tip: 'num' }, { b: 'Toplam', k: 'toplam', tip: 'num' }];
+    const sut = [{ b: 'Şirket', k: 'sirket' }, { b: 'Tedarikçi', k: 'ted' }, { b: 'Sm3', k: 'sm3', tip: 'num', d: 0 }, { b: '621 hesap', k: 'k621', html: (r) => hesapHtml(r.k621) }, { b: '621 · gaz bedeli', k: 'h621', tip: 'num' }, { b: '740 hesap', k: 'k740', html: (r) => hesapHtml(r.k740) }, { b: '740 · hizmet bedeli', k: 'h740', tip: 'num' }, { b: 'Toplam', k: 'toplam', tip: 'num' }];
     const k2 = u.el(`<div class="kart kf-dagilim"><h3>LNG / CNG maliyet dağılımı <span class="soluk kucuk">621 gaz bedeli · 740 hizmet bedeli · KDV hariç TL</span></h3>${GT.grid.tabloHtml(sut, dg, { toplam: 'Toplam' })}
       <p class="pn-not">Hizmet bedeli = Sm3 × lokasyonun hizmet birim fiyatı (TÜFE ile güncellenir). Gaz bedeli = fatura tutarı − hizmet bedeli.</p></div>`);
     k2.querySelector('.grid-sar').classList.add('uzun');
@@ -67,14 +69,14 @@
 
   /** Bu muhasebe dönemine giren revize faturaları: 153 hesaplara etkisi (KDV hariç, işaretli) */
   function revizeler(ay, ss) {
-    const h = GT.h, hs = GT.S.ana.ayarlar.hesaplar || {}, k = 1 + h.kdv(), l = [];
+    const h = GT.h, bh = h.botasHesap(), k = 1 + h.kdv(), l = [];
     const tum = h.revizeTum().filter((x) => x.rec.mDonem === ay);
     for (const s of ss) {
       const ic = h.icmal(ay, s.ad), kendi = tum.filter((x) => x.rec.sirket === s.ad);
       const say = (ted, not) => kendi.filter((x) => u.trUpper(x.rec.ted) === ted && (!not || x.h.not === not)).length;
       const ekle = (ted, hesap, ack, tutar, sayi) => { if (dolu(tutar)) l.push({ sirket: s.ad, sk: s.sk, ted, hesap: hesap || '', ack, sayi, tutar, kdvli: tutar * k }); };
-      ekle('BOTAŞ', hs.botasKonut, "Enerya'nın kestiği fatura · Konut 153", ic.botas.konutTLRev, say('BOTAŞ', 'Enerya sm3 revize'));
-      ekle('BOTAŞ', hs.botasSerbest, "Botaş'ın kestiği fatura · Serbest 153", ic.botas.serbestTLRev, say('BOTAŞ', 'Botaş sm3 revize'));
+      ekle('BOTAŞ', bh.k153, "Enerya'nın kestiği fatura · Konut 153", ic.botas.konutTLRev, say('BOTAŞ', 'Enerya sm3 revize'));
+      ekle('BOTAŞ', bh.s153, "Botaş'ın kestiği fatura · Serbest 153", ic.botas.serbestTLRev, say('BOTAŞ', 'Botaş sm3 revize'));
       for (const c of ic.cng) ekle(c.ted, c.hesap || h.tedarikci(c.ted).hesap, `${c.gaz || 'LNG / CNG'} revize faturası`, c.tlRev, say(c.ted, null));
     }
     return l;
@@ -86,7 +88,7 @@
     let g = '';
     for (const f of fl) {
       g += `<tr class="grup-satir"><th colspan="3">${nokta(f.sirket)}${u.esc(f.sirket)}<small>şirket kodu ${u.esc(f.sk || '—')}</small></th><td>${f0(f.sm3)}</td><td>${f2(f.borc)}</td><td>${f2(f.alacak)}</td></tr>`;
-      for (const r of f.satirlar) g += `<tr class="${r.karsi ? 'kf-karsi' : ''}"><th>${r.karsi ? '' : u.esc(r.ted)}</th><td class="sol kf-hesap">${u.esc(r.hesap || '—')}</td><td class="sol kf-ack">${u.esc(r.ack)}</td><td>${r.karsi ? '' : f0(r.sm3)}</td><td>${f2(r.borc)}</td><td>${f2(r.alacak)}</td></tr>`;
+      for (const r of f.satirlar) g += `<tr class="${r.karsi ? 'kf-karsi' : ''}"><th>${r.karsi ? '' : u.esc(r.ted)}</th><td class="sol kf-hesap">${hesapHtml(r.hesap)}</td><td class="sol kf-ack">${u.esc(r.ack)}</td><td>${r.karsi ? '' : f0(r.sm3)}</td><td>${f2(r.borc)}</td><td>${f2(r.alacak)}</td></tr>`;
     }
     const B = u.sum(fl, (f) => f.borc), A = u.sum(fl, (f) => f.alacak);
     const ayak = fl.length ? `<tr class="genel"><th colspan="3">${fl.length > 1 ? 'Genel toplam' : 'Toplam'}</th><td>${f0(u.sum(fl, (f) => f.sm3))}</td><td>${f2(B)}</td><td>${f2(A)}</td></tr>` : '';
@@ -125,18 +127,18 @@
     </div>`));
     if (eksikHesap) {
       const uy = u.el('<div class="uyari-kutu">Bazı satırlarda hesap kodu tanımlı değil (— ile gösterilir). <u style="cursor:pointer">Ayarlar sayfasından girin →</u></div>');
-      uy.querySelector('u').onclick = () => GT.app.git('tanimlar');
+      uy.querySelector('u').onclick = () => GT.kabuk.ayarAc('tedarikciler');
       kap.appendChild(uy);
     }
 
     const k1 = u.el(`<div class="kart kf-kart"><h3>Fatura giriş · muhasebe fişi <span class="soluk kucuk">${u.esc(kapsam)} · ${u.ayAd(ay)} · KDV hariç TL</span><span class="araclar"></span></h3>${ft.html}
-      <p class="pn-not"><b class="${dengeli ? 'kn-tamam' : 'kn-hata'}">${dengeli ? '✓ Borç = Alacak' : '✗ Borç ve alacak eşit değil'}</b> · Borç: 153 hesaplar (Botaş Konut / Serbest, LNG-CNG tedarikçi hesabı). Alacak: karşı hesap. Alışı olmayan tedarikçiler yazılmaz. Hesap kodları Ayarlar sayfasındadır.</p></div>`);
+      <p class="pn-not"><b class="${dengeli ? 'kn-tamam' : 'kn-hata'}">${dengeli ? '✓ Borç = Alacak' : '✗ Borç ve alacak eşit değil'}</b> · Borç: 153 hesaplar (Botaş Konut / Serbest, LNG-CNG tedarikçi hesabı). Alacak: karşı hesap. Alışı olmayan tedarikçiler yazılmaz. Hesap kodları Ayarlar › Tedarikçiler'dedir.</p></div>`);
     k1.querySelector('.araclar').appendChild(GT.paylas.buton(() => fisModel(ay, fl, kapsam)));
     kap.appendChild(k1);
 
     if (dg.length) kap.appendChild(dagilimKart(dg));
 
-    const sutR = [{ b: 'Şirket', k: 'sirket' }, { b: 'Tedarikçi', k: 'ted' }, { b: 'Hesap', k: 'hesap' }, { b: 'Açıklama', k: 'ack' }, { b: 'Kayıt', k: 'sayi', tip: 'num', d: 0 }, { b: 'Fatura tutarı (KDV hariç)', k: 'tutar', tip: 'num' }, { b: 'KDV dahil', k: 'kdvli', tip: 'num' }];
+    const sutR = [{ b: 'Şirket', k: 'sirket' }, { b: 'Tedarikçi', k: 'ted' }, { b: 'Hesap', k: 'hesap', html: (r) => hesapHtml(r.hesap) }, { b: 'Açıklama', k: 'ack' }, { b: 'Kayıt', k: 'sayi', tip: 'num', d: 0 }, { b: 'Fatura tutarı (KDV hariç)', k: 'tutar', tip: 'num' }, { b: 'KDV dahil', k: 'kdvli', tip: 'num' }];
     const k3 = u.el(`<div class="kart"><h3>Revize faturaları <span class="soluk kucuk">${u.ayAd(ay)} muhasebe dönemi · 153 hesaplara etkisi</span><span class="araclar"><button class="btn kucuk">Revize sayfası →</button></span></h3>${GT.grid.tabloHtml(sutR, rv, { toplam: 'Toplam', bos: 'Bu muhasebe döneminde revize faturası yok' })}
       <p class="pn-not">Eksi tutar hesabı azaltır (alacak), artı tutar artırır (borç). Enerya'nın kestiği faturanın tamamı Konut 153'ten, Botaş'ın kestiği faturanın tamamı Serbest 153 hesabına girilir. Dönem faturaları ${u.fmt(D, 2)} + revize ${u.fmt(R, 2)} = icmal maliyet ${u.fmt(D + R, 2)} TL.</p></div>`);
     k3.querySelector('.grid-sar').classList.add('uzun');
@@ -182,11 +184,11 @@
     for (const f of fisler(ay, ss)) for (const r of f.satirlar) fl.push(Object.assign({ donem: ad }, r, { kdvli: r.karsi ? null : r.kdvli }));
     const kn = GT.kontrol.calistir(ay);
     GT.xlsx.indir(`Kayit_${ay}`, [
-      GT.xlsx.tablo('Fatura Giriş', [{ b: 'Şirket kodu', k: 'sk' }, { b: 'Şirket', k: 'sirket' }, { b: 'Dönem', k: 'donem' }, { b: 'Tedarikçi', k: 'ted', w: 18 }, { b: 'Cari', k: 'cari' }, { b: 'Hesap', k: 'hesap' }, { b: 'Açıklama', k: 'ack', w: 44 },
+      GT.xlsx.tablo('Fatura Giriş', [{ b: 'Şirket kodu', k: 'sk' }, { b: 'Şirket', k: 'sirket' }, { b: 'Dönem', k: 'donem' }, { b: 'Tedarikçi', k: 'ted', w: 18 }, { b: 'Cari', k: 'cari' }, { b: 'Hesap', k: 'hesap' }, { b: 'Hesap adı', f: (r) => h.hesapAd(r.hesap), w: 34 }, { b: 'Açıklama', k: 'ack', w: 44 },
         { b: 'Sm3', k: 'sm3', tip: 'num' }, { b: 'Borç', k: 'borc', tip: 'num' }, { b: 'Alacak', k: 'alacak', tip: 'num' }, { b: 'KDV dahil', k: 'kdvli', tip: 'num' }], fl, { toplam: true, ust: [[`Fatura giriş (muhasebe fişi) – ${ad} · KDV hariç TL`]] }),
-      GT.xlsx.tablo('LNG-CNG 621-740', [{ b: 'Şirket kodu', k: 'sk' }, { b: 'Şirket', k: 'sirket' }, { b: 'Tedarikçi', k: 'ted', w: 18 }, { b: 'Gaz', k: 'gaz' }, { b: 'Sm3', k: 'sm3', tip: 'num' }, { b: '621 hesap', k: 'k621' }, { b: '621 gaz bedeli', k: 'h621', tip: 'num' }, { b: '740 hesap', k: 'k740' }, { b: '740 hizmet bedeli', k: 'h740', tip: 'num' }, { b: 'Toplam', k: 'toplam', tip: 'num' }],
+      GT.xlsx.tablo('LNG-CNG 621-740', [{ b: 'Şirket kodu', k: 'sk' }, { b: 'Şirket', k: 'sirket' }, { b: 'Tedarikçi', k: 'ted', w: 18 }, { b: 'Gaz', k: 'gaz' }, { b: 'Sm3', k: 'sm3', tip: 'num' }, { b: '621 hesap', k: 'k621' }, { b: '621 hesap adı', f: (r) => h.hesapAd(r.k621), w: 34 }, { b: '621 gaz bedeli', k: 'h621', tip: 'num' }, { b: '740 hesap', k: 'k740' }, { b: '740 hesap adı', f: (r) => h.hesapAd(r.k740), w: 34 }, { b: '740 hizmet bedeli', k: 'h740', tip: 'num' }, { b: 'Toplam', k: 'toplam', tip: 'num' }],
         dagilim(ay, ss), { toplam: true, ust: [[`LNG / CNG maliyet dağılımı – ${ad} · KDV hariç TL`]] }),
-      GT.xlsx.tablo('Revize Faturaları', [{ b: 'Şirket kodu', k: 'sk' }, { b: 'Şirket', k: 'sirket' }, { b: 'Tedarikçi', k: 'ted', w: 18 }, { b: 'Hesap', k: 'hesap' }, { b: 'Açıklama', k: 'ack', w: 40 }, { b: 'Kayıt', k: 'sayi' }, { b: 'Fatura tutarı (KDV hariç)', k: 'tutar', tip: 'num', w: 22 }, { b: 'KDV dahil', k: 'kdvli', tip: 'num' }],
+      GT.xlsx.tablo('Revize Faturaları', [{ b: 'Şirket kodu', k: 'sk' }, { b: 'Şirket', k: 'sirket' }, { b: 'Tedarikçi', k: 'ted', w: 18 }, { b: 'Hesap', k: 'hesap' }, { b: 'Hesap adı', f: (r) => h.hesapAd(r.hesap), w: 34 }, { b: 'Açıklama', k: 'ack', w: 40 }, { b: 'Kayıt', k: 'sayi' }, { b: 'Fatura tutarı (KDV hariç)', k: 'tutar', tip: 'num', w: 22 }, { b: 'KDV dahil', k: 'kdvli', tip: 'num' }],
         revizeler(ay, ss), { toplam: true, ust: [[`Revize faturaları – ${ad} muhasebe dönemi`]] }),
       GT.xlsx.tablo('İcmal Özet', OZET_SUT, ozet(ay), { toplam: true, ust: [[`İcmal – ${ad}`]] }),
       GT.xlsx.tablo('Mutabakat', [{ b: 'Kontrol (KDV dahil TL)', k: 'ad', w: 30 }, { b: 'Kayıt', k: 'kayit', tip: 'num' }, { b: 'Ödemeler', k: 'odeme', tip: 'num' }, { b: 'Fark', k: 'fark', tip: 'num' }, { b: 'Durum', f: (r) => (r.tamam ? 'tutuyor' : 'FARK VAR') }, { b: 'Açıklama', k: 'aciklama', w: 50 }],
