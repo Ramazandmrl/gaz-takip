@@ -184,16 +184,22 @@
       while (satirlar.length && satirlar[satirlar.length - 1] === '') satirlar.pop();
       return satirlar.map((s) => s.split('\t'));
     },
+    /** Cihazda "hareketi azalt" ayarı açık mı */
+    hareketAz: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+    /** Kapanan pencere (v82): iş hemen biter, görüntüsü 200 ms'de silinerek gider. Giden pencere tıklanmaz ve odak almaz;
+        açık pencere ararken ":not(.gider)" yazılır (u.pencereler) */
+    sondur(e) { if (u.hareketAz() || !e.isConnected) { e.remove(); return; } e.classList.add('gider'); e.inert = true; setTimeout(() => e.remove(), 200); },
+    /** Açık pencereler, alttan üste */
+    pencereler: () => Array.from(document.querySelectorAll('.modal-arka:not(.gider)')),
     toast(mesaj, tip, sure) {
       let kutu = document.getElementById('toastlar');
       if (!kutu) { kutu = document.createElement('div'); kutu.id = 'toastlar'; document.body.appendChild(kutu); }
       const t = document.createElement('div');
-      t.className = 'toast ' + (tip || '');
+      t.className = 'toast gor ' + (tip || ''); // belirmesi css'te (@starting-style)
       t.innerHTML = `${GT.ikon({ ok: 'onay', hata: 'carpi', uyari: 'zil' }[tip] || 'bilgi')}<span></span>`; t.lastChild.textContent = mesaj;
       kutu.appendChild(t);
-      setTimeout(() => t.classList.add('gor'), 10);
       // uzun yönerge (ör. "WhatsApp'ta sohbeti seçip Ctrl+V") okunabilsin diye daha uzun kalır
-      setTimeout(() => { t.classList.remove('gor'); setTimeout(() => t.remove(), 300); }, sure || (tip === 'hata' ? 6000 : String(mesaj).length > 60 ? 5200 : 3200));
+      setTimeout(() => { t.classList.remove('gor'); setTimeout(() => t.remove(), 220); }, sure || (tip === 'hata' ? 6000 : String(mesaj).length > 60 ? 5200 : 3200));
     },
     /** Birim rozeti (v25, kullanıcı istedi): rakamların ne olduğu ilk bakışta anlaşılsın ("TL", "Sm3", "TL/Sm3", "%").
         tur: tl | sm3 | fiyat | oran | adet; ek: yanındaki kısa açıklama (ör. "KDV dahil"); tam: true tam rakam, false milyon,
@@ -224,7 +230,7 @@
     modal({ baslik, icerik, butonlar, genis, sigdir, kapanabilir = true, acilinca, birim, geri, kal }) {
       // sigdir: pencere içeriği kadar genişler (en dar hâliyle açılır; tabloya sütun eklenince genişler)
       return new Promise((res) => {
-        const P = (Array.from(document.querySelectorAll('.modal-arka')).pop() || {}).pen, kalir = !!(kal || (P && P.kal)); // P: altta kalan pencere
+        const P = (u.pencereler().pop() || {}).pen, kalir = !!(kal || (P && P.kal)); // P: altta kalan pencere
         const dugmeler = (butonlar || [{ yazi: 'Tamam', tip: 'ana', deger: true }]).filter((b) => !(b.sayfa && kalir));
         const bilgi = kapanabilir && dugmeler.every((b) => b.sayfa); // seçim ya da kayıt istemeyen pencere
         const geriVar = kapanabilir && (geri === undefined ? !!P && (bilgi || kalir) : geri !== false), zincir = bilgi || (geriVar && kalir);
@@ -236,20 +242,21 @@
         if (typeof icerik === 'string') ic.innerHTML = icerik; else if (icerik) ic.appendChild(icerik);
         const alt = arka.querySelector('.modal-alt');
         const kapat = (deger) => {
+          if (arka.classList.contains('gider')) return;
           const icte = arka.contains(document.activeElement);
-          arka.remove(); document.removeEventListener('keydown', esc);
+          u.sondur(arka); document.removeEventListener('keydown', esc);
           if (icte && once && once.isConnected && !yazi(once)) once.focus({ preventScroll: true }); // klavyeyle kalınan yere dönülür
           res(deger);
         };
         /** Bu pencereyi ve altındaki bilgi pencerelerini kapatır */
         const hepsiniKapat = () => {
-          const l = zincir ? Array.from(document.querySelectorAll('.modal-arka')) : [];
+          const l = zincir ? u.pencereler() : [];
           const i = l.indexOf(arka); kapat(null);
           for (let j = i - 1; j >= 0 && l[j].pen && l[j].pen.zincir; j--) l[j].pen.kapat(null);
         };
         arka.pen = { kapat, zincir, kal: kalir, baslik: String(baslik || ''), yol };
         // iç içe pencerelerde Esc yalnız en üsttekini kapatır
-        const esc = (e) => { if (e.key === 'Escape' && kapanabilir && arka === Array.from(document.querySelectorAll('.modal-arka')).pop()) { e.stopImmediatePropagation(); kapat(null); } };
+        const esc = (e) => { if (e.key === 'Escape' && kapanabilir && arka === u.pencereler().pop()) { e.stopImmediatePropagation(); kapat(null); } };
         dugmeler.forEach((b) => {
           const btn = document.createElement('button');
           btn.className = 'btn ' + (b.tip || '');
