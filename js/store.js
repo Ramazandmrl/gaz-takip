@@ -101,11 +101,14 @@
       const once = onceStr === undefined ? undefined : JSON.parse(onceStr);
       const farklar = GT.fark ? GT.fark.bul(once, data) : [];
       // v37 (kullanıcı istedi): telefonda yalnız görüntüleme — değişiklik kaydedilmez, son hâline döndürülür
-      if (!store.serbest && onceStr !== undefined && GT.app && GT.app.salt) {
+      // v84 (kullanıcı istedi): yetkisi olmayan değişiklik de aynı yoldan geri döner (js/yetki.js › denetle)
+      const engel = store.serbest || onceStr === undefined || !GT.app ? null : GT.app.telSalt ? { tel: true } : geriAliniyor ? null : GT.yetki.denetle(path === ANA, once, data, farklar.length < 400 ? farklar : GT.fark.bul(once, data, 1e6));
+      if (engel) {
         veriKoy(path, once);
         if (path === ANA) anaTamamla(once);
         if (GT.h) GT.h.temizle();
-        u.toast('📱 Telefonda yalnız görüntüleme: değişiklik kaydedilmedi. Giriş masaüstü programdan yapılır.', 'hata');
+        if (engel.tel) u.toast('📱 Telefonda yalnız görüntüleme: değişiklik kaydedilmedi. Giriş masaüstü programdan yapılır.', 'hata');
+        else GT.yetki.yok(engel.id, engel.is, true);
         GT.emit('yenidenCiz');
         return;
       }
@@ -130,7 +133,9 @@
       if (data.kayitlar.length > KAYIT_SINIR) data.kayitlar.length = KAYIT_SINIR;
       store.degisti(path);
     },
-    /** Telefondaki "yalnız görüntüleme" denetimine takılmayan sistem işlemleri (yeniden adlandırma, geri yükleme...) */
+    /** Geri alma adımlarını siler (v84: oturum değişince; bir kişinin işini başkası geri alamaz) */
+    yiginBosalt() { geriYigin = []; ileriYigin = []; GT.emit('geriDurum'); },
+    /** Telefondaki "yalnız görüntüleme" ve yetki denetimine takılmayan sistem işlemleri (yeniden adlandırma, geri yükleme...) */
     serbestIslem(fn) { const e = store.serbest; store.serbest = true; try { return fn(); } finally { store.serbest = e; } },
     // ---------- geri al / yinele ----------
     geriSayisi() { return geriYigin.length; },
@@ -206,7 +211,7 @@
     const ay = ayOf(path);
     const yer = ay ? u.ayAd(ay) : 'Tanımlar';
     if (once === undefined) return `${yer}: yeni dosya`;
-    if (farklar.length === 1) { const f = farklar[0]; return `${yer} · ${GT.fark.etiket(f.yol, once, data)}` + (pinMi(f) ? '' : `: ${GT.fark.degerYazi(f.e)} → ${GT.fark.degerYazi(f.n)}`); }
+    if (farklar.length === 1) { const f = farklar[0]; return `${yer} · ${GT.fark.etiket(f.yol, once, data)}` + (pinMi(f) ? '' : `: ${GT.fark.degerYazi(f.e, f.yol)} → ${GT.fark.degerYazi(f.n, f.yol)}`); }
     return `${yer} · ${farklar.length >= 400 ? '400+' : farklar.length} alan (${GT.fark.etiket(farklar[0].yol, once, data)} …)`;
   }
   /** Değişiklik kaydı: dosyanın içinde son KAYIT_SINIR işlem (kim, ne zaman, ne değişti) */
@@ -217,7 +222,7 @@
       k: (GT.app && GT.app.kullaniciAdi && GT.app.kullaniciAdi()) || '',
       c: (GT.app && GT.app.cihaz && GT.app.cihaz()) || '',
       n: farklar.length,
-      d: farklar.slice(0, KAYIT_DETAY).map((f) => ({ y: GT.fark.etiket(f.yol, once, data), e: pinMi(f) ? '••••' : GT.fark.degerYazi(f.e), n: pinMi(f) ? '••••' : GT.fark.degerYazi(f.n) })),
+      d: farklar.slice(0, KAYIT_DETAY).map((f) => ({ y: GT.fark.etiket(f.yol, once, data), e: GT.fark.degerYazi(f.e, f.yol), n: GT.fark.degerYazi(f.n, f.yol) })),
     };
     if (geriAliniyor) k.g = geriAliniyor;
     if (!Array.isArray(data.kayitlar)) data.kayitlar = [];
