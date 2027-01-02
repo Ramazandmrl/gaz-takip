@@ -6,7 +6,7 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 81;
+  GT.SURUM = 82;
 
   /** Sayfalar. İlk sekizi üstteki başlıklardır (v76, kullanıcı istedi); 'bol' yazanlar o başlığın altında, kutulardan açılan ayrıntı ekranlarıdır.
       Görünüşleri js/kabuk.js'tedir. "ev" telefonun uygulama klasörüdür */
@@ -785,7 +785,7 @@
         // yazı kutusunda düzenleme sürerken tarayıcının kendi geri alması çalışsın
         const o = document.activeElement;
         const yaziyor = o && (o.tagName === 'TEXTAREA' || (o.tagName === 'INPUT' && /^(text|password|search|number|)$/.test(o.type)) || o.isContentEditable);
-        if (yaziyor || document.querySelector('.modal-arka')) return;
+        if (yaziyor || u.pencereler().length) return;
         e.preventDefault();
         if (tus === 'y' || e.shiftKey) app.ileriAl(); else app.geriAl();
       }
