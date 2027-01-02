@@ -6,7 +6,7 @@
   GT.sayfalar = {};
   /** Program sürümü (v31, kullanıcı istedi: ana sayfada kaçıncı sürüm olduğu yazsın). Yayınlarken sw.js'teki SURUM
       ('gaz-takip-vNN') ile birlikte artırılır */
-  GT.SURUM = 83;
+  GT.SURUM = 85;
 
   /** Sayfalar. İlk sekizi üstteki başlıklardır (v76, kullanıcı istedi); 'bol' yazanlar o başlığın altında, kutulardan açılan ayrıntı ekranlarıdır.
       Görünüşleri js/kabuk.js'tedir. "ev" telefonun uygulama klasörüdür */
@@ -42,9 +42,11 @@
     const dokunmatik = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
     return dokunmatik && Math.min(screen.width || 9999, screen.height || 9999) <= 600;
   })();
-  app.salt = app.telefon && localStorage.getItem('gt.telDuzen') !== '1';
+  app.telSalt = app.telefon && localStorage.getItem('gt.telDuzen') !== '1';
+  /** Açık ekran yalnız okunur mu: telefon ya da (v84) kişinin bu başlıkta yetkisi yok */
+  Object.defineProperty(app, 'salt', { get: () => app.telSalt || GT.yetki.salt() });
   document.documentElement.classList.toggle('tel', app.telefon);
-  document.documentElement.classList.toggle('tel-salt', app.salt);
+  document.documentElement.classList.toggle('tel-salt', app.telSalt);
 
   // ---------------- kullanıcı / giriş / yetki ----------------
   const pinOzet = (ad, pin) => u.sha256('gaz-takip|' + u.trLower(ad) + '|' + String(pin).trim());
@@ -60,7 +62,7 @@
     if (!liste.length) return true;
     const onceki = localStorage.getItem('gt.sonKullanici') || '';
     const ic = u.el(`<div><div class="giris-logo"><img src="icons/icon-192.png" alt=""><div><b>Gaz Takip Programı</b><span class="soluk">Sisteme giriş</span></div></div>
-      <div class="form"><label>Kullanıcı<select name="ad">${u.secenekler(liste.map((k) => ({ v: k.ad, y: k.ad + (k.rol === 'yetkili' ? ' (yetkili)' : '') })), onceki)}</select></label>
+      <div class="form"><label>Kullanıcı<select name="ad">${u.secenekler(liste.map((k) => ({ v: k.ad, y: k.ad + (k.rol === 'yetkili' ? ' (yetkili)' : '') })), onceki || liste[0].ad)}</select></label>
       <label>PIN<input type="password" name="pin" inputmode="numeric" autocomplete="current-password"></label></div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" name="hatirla" checked> Bu cihazda oturumum açık kalsın</label></div>`);
     const r = await u.modal({
@@ -86,7 +88,8 @@
     if (!Array.isArray(a.girisler)) a.girisler = [];
     a.girisler.unshift({ ad: r.ad, t: new Date().toISOString(), c: app.cihaz() });
     if (a.girisler.length > 100) a.girisler.length = 100;
-    GT.store.anaDegisti();
+    GT.store.serbestIslem(() => GT.store.anaDegisti());
+    GT.store.yiginBosalt();
     kullaniciGoster();
     u.toast(`Hoş geldiniz, ${r.ad}`, 'ok');
     return true;
@@ -94,15 +97,17 @@
   app.cikis = async function () {
     if (!(await app.yarimSor())) return; // kaydedilmemiş iş varsa önce sorulur
     localStorage.removeItem('gt.kullanici');
-    kullaniciGoster();
+    GT.store.yiginBosalt();
+    kullaniciGoster(); app.ciz(); // giriş ekranının arkasında rakam kalmaz
     await app.girisEkrani(true);
     app.ciz();
   };
+  app.oturumGoster = () => kullaniciGoster();
   /** Yetkili onayı: kullanıcı tanımlı değilse basit onay, tanımlıysa yetkili kullanıcının PIN'i */
   app.yetkiIste = async function (neden) {
     const yetkililer = app.kullanicilar().filter((k) => k.rol === 'yetkili');
     if (!yetkililer.length) {
-      return u.onay(`${neden}?\n\nNot: "Ayarlar › Kullanıcılar" bölümünden yetkili kullanıcı ve PIN tanımlarsanız bu işlem için PIN sorulur.`, { baslik: 'Yetkili işlemi', evet: 'Evet' });
+      return u.onay(`${neden}?\n\nNot: Ayarlar › Kullanıcılar'da yetkili ve PIN tanımlarsanız bu işlem için PIN sorulur.`, { baslik: 'Yetkili işlemi', evet: 'Evet' });
     }
     const simdi = app.kullanici();
     const ic = u.el(`<div><p>${u.esc(neden)}? Bu işlem için yetkili kullanıcının PIN'i gerekir.</p><div class="form">
@@ -125,7 +130,7 @@
     const k = app.kullanici();
     b.classList.toggle('gizli', !app.kullanicilar().length);
     b.querySelector('.metin').textContent = k ? k.ad : 'Giriş';
-    b.title = k ? `${k.ad}${k.rol === 'yetkili' ? ' (yetkili)' : ''} · çıkış için tıklayın` : 'Sisteme giriş';
+    b.title = k ? `${k.ad} · ${GT.yetki.ROL[k.rol] ? GT.yetki.ROL[k.rol].ad : 'Veri Girişi'} · PIN değiştirme ve çıkış` : 'Sisteme giriş';
   }
 
   /** Verideki en son ay */
@@ -199,7 +204,9 @@
     const kap = u.$('#icerik');
     if (GT.store.bosMu() && app.sayfa !== 'ayarlar') { karsilama(kap); return; }
     const s = GT.sayfalar[app.sayfa] || GT.sayfalar.ana;
+    GT.yetki.isaretle();
     GT.kabuk.menuIsaretle();
+    if (!GT.store.bosMu() && !GT.yetki.sayfa(app.sayfa)) { yetkisiz(kap); GT.kabuk.basSerit(); return; }
     const m = MENU.find((x) => x.ad === app.sayfa);
     document.title = (m ? m.yazi + ' · ' : '') + 'Gaz Takip Programı';
     const kaydir = window.scrollY;
@@ -218,17 +225,27 @@
     // v58: başka sayfaya geçince içerik belirerek gelir (Rade'deki gibi); aynı sayfa yeniden çizilirken yapılmaz
     if (app._ayniSayfa !== app.sayfa && !app.telefon) { kap.classList.remove('sayfa-gir'); void kap.offsetWidth; kap.classList.add('sayfa-gir'); }
     app._ayniSayfa = app.sayfa;
+    GT.kabuk.basSerit();
     geriGoster();
     gezGoster();
     GT.gorunum.goster();
   };
-  /** Sayfa başlığı + araç çubuğu. Araç tanımında duzen: true olan düğme veriyi değiştirir; telefonda (yalnız görüntüleme) gösterilmez */
+  /** v84: açık sayfanın yetkisi yoksa (oturum kapandı, yetki değişti) sayfa yerine kısa bilgi */
+  function yetkisiz(kap) {
+    const ilk = GT.yetki.ilk(), giris = app.kullanicilar().length && !app.kullanici();
+    kap.dataset.sayfa = 'yetkisiz';
+    kap.innerHTML = `<div class="y-kok"><div class="y-yetkisiz"><span class="y-ikon">${GT.simge('kilit')}</span><h1>${giris ? 'Giriş Yapın' : 'Bu Bölüm Size Kapalı'}</h1><p>${giris ? 'Programı kullanmak için adınızı ve PIN’inizi girin.' : 'Açılması için programın yetkilisine başvurun.'}</p>${giris ? '<button type="button" class="y-dugme dolu" data-g="gir">Giriş Yap</button>' : ilk ? `<button type="button" class="y-dugme dolu" data-g="ilk">${ilk === 'ev' ? 'Açılışa' : GT.kabuk.BOL[ilk][0]} Dön</button>` : ''}</div></div>`;
+    kap.onclick = null;
+    const b = kap.querySelector('[data-g]'); if (b) b.onclick = async () => { if (b.dataset.g === 'ilk') { app.git(ilk); return; } if (await app.girisEkrani(false)) { const y = GT.yetki.ilk(); if (!GT.yetki.sayfa(app.sayfa) && y) app.git(y); else app.ciz(); } };
+  }
+  /** Sayfa başlığı + araç çubuğu. Araç tanımında duzen: true olan düğme veriyi değiştirir; telefonda (yalnız görüntüleme) gösterilmez.
+      yk: 'başlık.iş' (v84) → kişinin o işe yetkisi yoksa gösterilmez */
   app.baslik = function (kap, baslik, alt, araclar) {
     const d = u.el(`<div class="sayfa-bas"><div><h2>${u.esc(baslik)}</h2>${alt ? `<div class="alt">${alt}</div>` : ''}</div><div class="araclar"></div></div>`);
     const a = d.querySelector('.araclar');
     (araclar || []).forEach((b) => {
       if (!b) return;
-      if (app.salt && b.duzen) return;
+      if ((app.salt && b.duzen) || (b.yk && !GT.yetki.var(...b.yk.split('.')))) return;
       const btn = document.createElement('button');
       btn.className = 'btn ' + (b.tip || '');
       btn.innerHTML = b.html || u.esc(b.yazi);
@@ -242,6 +259,7 @@
   /** Sayfaya git. hedef: sayfanın durumuna yazılacak alanlar (örn. { sekme: 'botas' }), once: çizimden hemen önce çalışır; ikisi de
       sabitlenmiş açılış görünümünün (js/gorunum.js) üstüne yazılır */
   app.git = function (sayfa, hedef, once) {
+    if (!GT.store.bosMu() && !GT.yetki.sayfa(sayfa)) { u.toast(`${GT.kabuk.BOL[sayfa] ? GT.kabuk.BOL[sayfa][0] : u.baslikYaz(sayfaAdi(sayfa))} için yetkiniz yok`, 'hata'); return; }
     // tanımlar ve yedekleme artık Ayarlar sayfasının içindedir
     if ((sayfa === 'tanimlar' || sayfa === 'ayarlar') && !GT.store.bosMu()) { const s = (hedef || {}).sekme; GT.kabuk.d.ayar = sayfa === 'ayarlar' ? 'yedek' : s === 'genel' ? 'hesap' : s || 'sirketler'; if (app.sayfa === 'ayar') { app.ciz(); return; } sayfa = 'ayar'; hedef = null; }
     if (hedef || once) {
@@ -262,13 +280,15 @@
   function gezGoster() {
     const g = u.$('#sayfaGeri');
     if (!g) return;
-    const o = gezilen[gezilen.length - 1];
+    const kn = app.sayfa === 'ayar' && GT.kabuk.d.kunye, o = kn ? kn.tur : gezilen[gezilen.length - 1]; // v85: detay künyeden önce listeye dönülür
     g.disabled = !o;
-    g.title = o ? 'Önceki sayfa: ' + sayfaAdi(o) : 'Önceki sayfa yok';
+    g.title = o ? 'Önceki sayfa: ' + (kn ? GT.yetki.ad(o) : sayfaAdi(o)) : 'Önceki sayfa yok';
     g.setAttribute('aria-label', g.title);
   }
   app.gezilenSon = () => gezilen[gezilen.length - 1] || '';
+  app.gezGoster = () => gezGoster();
   app.sayfaGeri = function () {
+    if (app.sayfa === 'ayar' && GT.kabuk.d.kunye) { GT.kunye.kapat(); return; }
     const o = gezilen.pop();
     if (!o) return;
     app._geriDon = true;
@@ -276,7 +296,7 @@
   };
   function popupAc(ad) {
     if (ad === 'takip') { app.git('takip'); return; } // v29: Kapanış Takip artık sayfa
-    if (ad === 'kontrol' && GT.kontrol) GT.kontrol.ac(app.ay);
+    if (ad === 'kontrol' && GT.kontrol) { if (GT.yetki.gor('kontrol')) GT.kontrol.ac(app.ay); else GT.yetki.yok('kontrol'); }
   }
   app.popupAc = popupAc;
   function rota() {
@@ -294,6 +314,8 @@
     }
     const onceki = app.sayfa;
     app.sayfa = GT.sayfalar[h] && (h !== 'ev' || app.telefon) ? h : kok0;
+    // v84: görünmeyen sayfanın adresi yazıldıysa (ya da ana sayfa kapalıysa) kişinin gördüğü ilk sekme açılır
+    if (!GT.store.bosMu() && !GT.yetki.sayfa(app.sayfa)) { const ilk = GT.yetki.ilk(); if (ilk) { app.sayfa = ilk; history.replaceState(history.state, '', '#/' + ilk); app._hedef = null; } }
     if (GT.kabuk.BOL[app.sayfa]) app.sonBolum = app.sayfa; // giriş ekranı Veri'den açıldıysa o sekme seçili kalır
     const simdi = app.sayfa;
     const gecis = rota.acildi && onceki !== simdi;
@@ -406,6 +428,7 @@
   // Fiyatlar'da önceki aydan gelir (o.hazirla: js/views/fiyatlar.js). Ayın TÜFE'si girilmemişse açıldıktan sonra ayrı uyarı çıkar.
   // Son ayın Botaş fiyatları silindiyse (boşsa) yeni ay açılmaz: önce o ay doldurulur.
   app.yeniAy = async function (o = {}) {
+    if (!GT.yetki.var('yeniAy', 'e')) { GT.yetki.yok('yeniAy', 'e'); app.ayDoldur(); return null; }
     const liste = GT.store.aylar();
     const son = liste.length ? liste[liste.length - 1] : null;
     if (son && GT.fiyatTaslak && GT.fiyatTaslak.bosAy(son)) {
@@ -442,7 +465,7 @@
     const d = GT.store.donem(ay, true);
     if (takip && !Object.keys(d.takip).length) {
       for (const s of GT.h.sirketler()) d.takip[s.ad] = {};
-      GT.store.donemDegisti(ay);
+      GT.store.serbestIslem(() => GT.store.donemDegisti(ay)); // ay açma yetkisi yeter
     }
     const ek = !varMi && o.hazirla ? o.hazirla(ay) : '';
     u.toast(varMi ? `${u.ayAd(ay)} zaten açıktı, seçildi` : `${u.ayAd(ay)} açıldı${ek ? '. ' + ek : ''}`, 'ok');
@@ -496,6 +519,7 @@
   }
   /** Yedek / başlangıç verisi dosyası seçip yükler */
   app.yedekYukle = async function (mod) {
+    if (!GT.yetki.var('yedek', 'd')) return GT.yetki.yok('yedek', 'd');
     const [f] = await u.dosyaSec('.json,application/json');
     if (!f) return false;
     let yedek;
@@ -537,6 +561,7 @@
   app.excelVerisi = baslangicGetir;
   /** Depo boşsa Excel'den aktarılmış veriyi yükler. Yüklediyse true. */
   app.baslangicYukle = async function (sor) {
+    if (sor && !GT.yetki.var('yedek', 'd')) { GT.yetki.yok('yedek', 'd'); return false; }
     const veri = await baslangicGetir();
     if (!veri || !veri.dosyalar) return false;
     const say = Object.keys(veri.dosyalar).length;
@@ -612,6 +637,7 @@
     GT.on('degisti', senkronGoster);
     GT.on('uzaktanGeldi', () => {
       kullaniciGoster();
+      if (app.kullanicilar().length && !app.kullanici() && !u.pencereler().length) app.girisEkrani(true).then(() => app.ciz()); // v84: kullanıcılar başka cihazda tanımlandı ya da bu kişi pasif yapıldı
       const eski = app.ay;
       if (!GT.store.aylar().includes(eski)) app.ay = varsayilanAy();
       app.ayDoldur();
@@ -639,7 +665,7 @@
     u.$('#kullanici').onclick = async () => {
       const k = app.kullanici();
       if (!k) { await app.girisEkrani(false); app.ciz(); return; }
-      if (await u.onay(`${k.ad} olarak oturum açık. Çıkış yapılsın mı?`, { baslik: 'Oturum', evet: 'Çıkış yap' })) app.cikis();
+      GT.yetkiEkran.oturum();
     };
     GT.on('geriDurum', geriGoster);
     GT.on('yenidenCiz', () => setTimeout(() => app.ciz(), 0));
