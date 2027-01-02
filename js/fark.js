@@ -96,13 +96,13 @@
     kategoriler: 'Kullanım amacı', botasSatirlari: 'Botaş fatura satırı', listeler: 'Liste', ayarlar: 'Ayar', takipSutunlari: 'Kapanış konusu',
     takipNot: 'Kapanış notu', takipKonu: 'Kapanış konu ayarı', takipKisiler: 'Kapanış kişisi', takipAtama: 'Kapanış sorumlusu', sunumlar: 'Kayıtlı sunum',
     kullanicilar: 'Kullanıcı', revizeKategorileri: 'Revize satırı', cngKategorileri: 'LNG/CNG satırı', donem: 'Dönem Ft',
-    hesapAd: 'Hesap adı', satisAd: 'Satış veri grubu adı', limitler: 'Tüketim limitleri', botasBos: 'Botaş fiyatı boş', kontrolOnay: 'Veri kontrolü onayı',
+    hesapAd: 'Hesap adı', satisAd: 'Satış veri grubu adı', limitler: 'Tüketim limitleri', botasBos: 'Botaş fiyatı boş', kontrolOnay: 'Veri kontrolü onayı', yetki: 'Yetki', rol: 'Rol', pin: 'PIN',
   };
   const ALAN = {
     s1: '1. Sm3', s2: '2. Sm3', s: 'Sm3', matrah: 'Elle matrah', indirim: 'İndirim', tutar: 'Elle tutar', sm3: 'Elle Sm3', f1: 'Botaş fiyatı',
     o1: 'ÖTV', f2: '2. fiyat', o2: '2. ÖTV', odendi: 'Ödendi', tarih: 'Tarih', endeks: 'TÜFE endeksi', degisim: 'TÜFE %', gs: 'Giden Sm3', ds: 'Düzeltilen Sm3',
     gt: 'Giden TL', dt: 'Düzeltilen TL', odeme: 'Ödeme durumu', durum: 'Durum', fd: 'Fatura düzenleyecek', kod: 'Fatura kod', ted: 'Tedarikçi',
-    sirket: 'Şirket', mDonem: 'Maliyet dönemi', donem: 'Gaz dönemi', aktif: 'Aktif', ad: 'Ad', renk: 'Renk', unvan: 'Tam ünvan', grup: 'Grup', sira: 'Sıra', sk: 'Şirket kodu', cari: 'Cari kod', gaz: 'Gaz türü', hesap: '153 hesabı', hesapB: '153 hesabı (Serbest)', hesap621: '621 hesabı', hesap621B: '621 hesabı (Serbest)', hesap740: '740 hesabı', liste: 'Liste', tt: 'Tarife tipi', hs: 'Hesap sınıfı', fs: 'Fark Sm3', ft: 'Fark TL', fatura: 'Fatura',
+    sirket: 'Şirket', mDonem: 'Maliyet dönemi', donem: 'Gaz dönemi', aktif: 'Aktif', ad: 'Ad', renk: 'Renk', unvan: 'Tam ünvan', vd: 'Vergi dairesi', vkn: 'Vergi no', iban: 'IBAN', adres: 'Adres', tel: 'Telefon', faks: 'Faks', eposta: 'E-posta', grup: 'Grup', sira: 'Sıra', sk: 'Şirket kodu', cari: 'Cari kod', gaz: 'Gaz türü', hesap: '153 hesabı', hesapB: '153 hesabı (Serbest)', hesap621: '621 hesabı', hesap621B: '621 hesabı (Serbest)', hesap740: '740 hesabı', liste: 'Liste', tt: 'Tarife tipi', hs: 'Hesap sınıfı', fs: 'Fark Sm3', ft: 'Fark TL', fatura: 'Fatura',
   };
   function elemanAdi(x) {
     if (!x || typeof x !== 'object') return '';
@@ -130,6 +130,7 @@
       else if (i && yol[i - 1] === 'm') parcalar.push(u.amac(p).ad);
       else if (i === 1 && ['hizmet', 'fiyatOzel'].includes(yol[0])) parcalar.push(lokAdi(p));
       else if (i === 1 && yol[0] === 'odeme') parcalar.push(odemeAdi(p));
+      else if (i === 3 && yol[0] === 'kullanicilar') parcalar.push(GT.yetki.ad(p));
       else parcalar.push(BOLUM[p] || ALAN[p] || p);
       c = s; c2 = s2;
     });
@@ -137,7 +138,9 @@
   }
   function lokAdi(id) { const l = GT.h ? GT.h.lokasyon(id) : null; return l ? l.lokasyon + ' (' + l.sirket + ')' : id; }
   function odemeAdi(k) { const p = String(k).split('|'); return p[0] === 'botas' ? `Botaş ${p[1]} ${+p[2] + 1}. taksit` : p[0] === 'cng' ? `LNG/CNG ${p[1]}` : k; }
-  function degerYazi(v) {
+  /** yol: farkın yeri; kullanıcı kaydında PIN gizlenir, rol ve yetki okunur yazılır (v84) */
+  function degerYazi(v, yol) {
+    if (yol && yol[0] === 'kullanicilar' && v !== undefined) { if (yol[2] === 'pin') return '••••'; if (yol[2] === 'rol') return GT.yetki.ROL[v] ? GT.yetki.ROL[v].ad : v; if (yol[2] === 'yetki' && typeof v === 'string') return GT.yetki.yazi(v); }
     if (v === undefined || v === null || v === '') return '—';
     if (typeof v === 'number') return u.fmt(v, 6).replace(/(,\d*?)0+$/, '$1').replace(/,$/, '');
     if (typeof v === 'boolean') return v ? 'Evet' : 'Hayır';
