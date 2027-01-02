@@ -5,8 +5,8 @@
    - Yer: localStorage 'gt.acilis' = { sayfa: { d: sayfa durumu, ls: { anahtar: değer }, o: sayfanın kendi bilgisi } }; cihaza özeldir.
    - "‹ Önceki sayfa" ile dönülen sayfa bırakıldığı gibi kalır. Bir bağlantı belirli bir yere götürüyorsa (app.git(sayfa, hedef, once))
      hedef, sabit görünümün üstüne yazılır.
-   - Saklanmayanlar: çalışma ayı (program hep güncel ayla açılır), arama yazısı, kilitler, kaydedilmemiş girişler ve kutuların yeri / boyu
-     (onların kendi 🔒 düzen kilidi ve Kaydet'i var).
+   - Saklanmayanlar: çalışma ayı (program hep güncel ayla açılır), arama yazısı, düzen, kaydedilmemiş girişler ve kutuların yeri / boyu
+     (onlar kendi yerlerinde saklanır).
    - Sayfa kendi durumunu bilir: GT.sayfalar[x].gorunum = { durum(), al(d), ver(d, o) } (dönemi "bugünkü çeyrek" gibi saklamak için). */
 (function () {
   'use strict';
