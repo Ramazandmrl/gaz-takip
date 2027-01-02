@@ -155,20 +155,20 @@
   K.calistir = function (ay) {
     const app = GT.app;
     const t = GT.h.bellek ? GT.h.bellek('kontrol|' + ay, () => hesapla(ay)) : hesapla(ay);
-    const kilitli = !!(app && app.ayKilitli && app.ayKilitli(ay));
+    const gecmis = !!app && ay < app.sonAy();
     const d = GT.S.donem[ay], onay = (d && d.kontrolOnay) || {};
     const l = t.bulgular.slice();
     // v64: Fiyatlar'da kaydedilmemiş Botaş fiyatı (bellekteki taslak; kayıtlı veri değişmediği için önbelleğe girmez)
     const tb = GT.fiyatTaslak ? GT.fiyatTaslak.bekleyen(ay).length : 0;
     if (tb) l.unshift({ sev: 'uyari', grup: 'fiyat', m: `Fiyatlar sayfasında ${tb} kullanım amacının Botaş fiyatı değiştirildi ama kaydedilmedi.`, git: 'fiyatlar', ayrinti: 'Fiyatlar › Botaş birim fiyatları: kontrol edip 💾 Kaydet\'e basın.', kabul: false, anahtar: 'fiyat|taslak' });
-    // eksik: hata her zaman; uyarı yalnız kilitlenmemiş ayda ve "doğru" diye işaretlenmediyse
+    // eksik: hata her zaman; uyarı yalnız son açık ayda ve "doğru" diye işaretlenmediyse
     const bulgular = l.map((b) => {
       const ok = b.kabul && !!onay[b.anahtar];
-      return Object.assign({}, b, { onay: ok, eksik: !ok && (b.sev === 'hata' || (b.sev === 'uyari' && !kilitli)) });
+      return Object.assign({}, b, { onay: ok, eksik: !ok && (b.sev === 'hata' || (b.sev === 'uyari' && !gecmis)) });
     });
     const say = (f) => bulgular.filter(f).length;
     return {
-      ay, bulgular, mutabakat: t.mutabakat, revizeKars: t.revizeKars, kilitli,
+      ay, bulgular, mutabakat: t.mutabakat, revizeKars: t.revizeKars, gecmis,
       sayim: { hata: say((b) => b.sev === 'hata'), uyari: say((b) => b.sev === 'uyari' && !b.onay), bilgi: say((b) => b.sev === 'bilgi'), onay: say((b) => b.onay), eksik: say((b) => b.eksik) },
     };
   };
@@ -211,7 +211,7 @@
     let h = '<div class="kn">';
     h += ek.length
       ? `<div class="kn-durum eksik" role="alert"><span class="kn-d-ik" aria-hidden="true">!</span><div class="kn-d-yazi"><b>${ek.length} eksik var</b><span>Aşağıdaki maddeleri giderin; hepsi giderilince bu alan ve Kontrol düğmesi yeşile döner.</span></div></div>`
-      : `<div class="kn-durum tamam" role="status"><span class="kn-d-ik" aria-hidden="true">✓</span><div class="kn-d-yazi"><b>Eksik yok</b><span>${u.ayAd(ay)} girişleri bütün kontrollerden geçti${r.kilitli ? ' (kilitli ay: uyarılar eksik sayılmaz)' : ''}.</span></div></div>`;
+      : `<div class="kn-durum tamam" role="status"><span class="kn-d-ik" aria-hidden="true">✓</span><div class="kn-d-yazi"><b>Eksik yok</b><span>${u.ayAd(ay)} girişleri bütün kontrollerden geçti${r.gecmis ? ' (geçmiş ay: uyarılar eksik sayılmaz)' : ''}.</span></div></div>`;
     if (ek.length) {
       h += `<section class="kn-eksik"><h4>Giderilmesi gerekenler<small>${ek.length}</small></h4><ol>`;
       for (const x of ek) {
@@ -237,7 +237,6 @@
       const o = e.target.closest('[data-onay], [data-geri]');
       if (o) {
         const app = GT.app;
-        if (!app.anaKontrol('İşaretlemek için önce') || !app.kilitKontrol(ay)) return;
         const d = GT.store.donem(ay, true);
         if (o.dataset.onay !== undefined) (d.kontrolOnay = d.kontrolOnay || {})[o.dataset.onay] = true;
         else if (d.kontrolOnay) { delete d.kontrolOnay[o.dataset.geri]; if (!Object.keys(d.kontrolOnay).length) delete d.kontrolOnay; }
@@ -250,7 +249,7 @@
       const b = e.target.closest('[data-git]');
       if (!b) return;
       if (kapat) kapat(null);
-      GT.app.gir(b.dataset.git);
+      GT.app.git(b.dataset.git);
     });
     return u.modal({ baslik: `Veri kontrolü · ${u.ayAd(ay)}`, icerik: ic, genis: true, butonlar: [], acilinca: (c, kp) => { kapat = kp; } });
   };
