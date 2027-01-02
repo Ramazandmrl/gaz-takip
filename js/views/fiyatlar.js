@@ -136,7 +136,7 @@
   function botasFiyat(kap, ay, dr, bs) {
     const app = GT.app, h = GT.h, a = GT.S.ana;
     const onceki = u.ayKaydir(ay, -1);
-    const duzen = !app.salt;
+    const duzen = !app.telSalt && GT.yetki.var('fiyatBotas', 'd'), siler = duzen && GT.yetki.var('fiyatBotas', 's'), acar = !app.telSalt && GT.yetki.var('yeniAy', 'e') && duzen; // v84
     const aylar = GT.store.aylar(), i = aylar.indexOf(ay), son = app.sonAy();
     const geri = i > 0 ? aylar[i - 1] : null, ileri = i >= 0 && i < aylar.length - 1 ? aylar[i + 1] : null;
     const kats = a.kategoriler.map((k) => k.ad);
@@ -149,11 +149,11 @@
         <button type="button" class="fy-ok" data-is="geri" ${geri ? `aria-label="Önceki ay: ${u.ayAd(geri)}" title="${u.ayAd(geri)}"` : 'disabled aria-label="Önceki ay yok"'}>‹</button>
         <b class="fy-ay-ad">${u.ayAd(ay)}</b>
         <button type="button" class="fy-ok" data-is="ileri" ${ileri ? `aria-label="Sonraki ay: ${u.ayAd(ileri)}" title="${u.ayAd(ileri)}"` : 'disabled aria-label="Son açılan ay"'}>›</button>
-      </div>${app.salt ? '' : `
+      </div>${!acar ? '' : `
       <button type="button" class="btn ana fy-yeni" data-is="yeni" title="${u.esc(yeniIpucu)}">${GT.ikon('takvim')} Yeni ay aç</button>`}
       <div class="fy-bekle" role="status" aria-live="polite"></div>
       <div class="fy-sag">${duzen ? `<button type="button" class="btn kucuk fy-getir" data-is="getir" hidden title="${u.ayAd(onceki)} Botaş fiyatları aynen bu aya gelir; kontrol edip 💾 Kaydet'e basarsınız">${GT.ikon('kopya')} ${u.ayAd(onceki)} fiyatlarını getir</button>
-        <button type="button" class="btn kucuk fy-sil" data-is="sil" hidden title="${u.ayAd(ay)} Botaş birim fiyatlarının tamamını siler (önce uyarır)">🗑 Ay fiyatını sil</button>` : ''}</div>
+        <button type="button" class="btn kucuk fy-sil${siler ? '' : ' gizli'}" data-is="sil" hidden title="${u.ayAd(ay)} Botaş birim fiyatlarının tamamını siler (önce uyarır)">🗑 Ay fiyatını sil</button>` : ''}</div>
     </div>`);
     const bekle = ust.querySelector('.fy-bekle'), sil = ust.querySelector('.fy-sil'), getir = ust.querySelector('.fy-getir');
     if (bs) ust.querySelector('.fy-sag').appendChild(bs);
@@ -271,9 +271,9 @@
       { b: 'Fiyat + ÖTV', k: 'top', tip: 'ro', d: 6 },
       { b: 'Kaynak', k: 'kaynak', tip: 'roText', isaret: (r) => degisti(r.ad) },
     ];
-    if (duzen) sutunlar.push({ b: '', k: 'sil', tip: 'btn', w: 34, yazi: '🗑', aciklama: 'Bu satırın fiyatını sil (💾 Kaydet ile kaydedilir, Vazgeç geri alır)', tik: (r) => satirSil(r) });
+    if (siler) sutunlar.push({ b: '', k: 'sil', tip: 'btn', w: 34, yazi: '🗑', aciklama: 'Bu satırın fiyatını sil (💾 Kaydet ile kaydedilir, Vazgeç geri alır)', tik: (r) => satirSil(r) });
     GT.grid.ciz(g, kwhTablo({
-      satirlar: a.kategoriler,
+      satirlar: a.kategoriler, pasif: !duzen,
       arac: ust,
       satirSinif: satirSinifi,
       sutunlar,
@@ -391,7 +391,8 @@
       const bas = app.baslik(kap, 'Fiyat listeleri', `${u.ayAd(ay)} · Botaş fiyatları, LNG/CNG hizmet ve sistem kullanım bedelleri · TÜFE ayrı sayfada`, [GT.kontrol.dugme(ay), ['hizmet', 'bedel', 'skb', 'il', 'skbtum'].includes(dr.sekme) ? null : { yazi: '📉 TÜFE →', tik: () => app.git('tufe') }]); // v46: o sekmelerde TÜFE şeridinin kendi düğmesi var
       const sek = u.el('<div class="sekmeler"><button data-s="botas">Botaş birim fiyatları giriş</button><button data-s="gecmis">Botaş fiyat geçmişi</button><button data-s="hizmet">LNG/CNG Hizmet fiyatı giriş</button><button data-s="bedel">SKB / Hizmet bedelleri</button><button data-s="il">Dağıtım Şirketi Bazlı tüm fiyatlar</button><button data-s="skbtum" title="Bütün şirketlerin 2005’ten bugüne sistem kullanım bedelleri, uzun liste; Excel’e hazır">Tüm SKB · Excel</button></div>');
       if (dr.sekme === 'skb') dr.sekme = 'bedel'; // v41'deki adı
-      if (!sek.querySelector(`[data-s="${dr.sekme}"]`)) dr.sekme = 'botas';
+      u.$$('button', sek).forEach((b) => { if (!GT.yetki.gor(GT.yetki.fiyatSekme(b.dataset.s))) b.remove(); }); // v84: yetkisi olmayan sekme görünmez
+      if (!sek.querySelector(`[data-s="${dr.sekme}"]`)) dr.sekme = sek.querySelector('button').dataset.s;
       sek.querySelector(`[data-s="${dr.sekme}"]`).classList.add('aktif');
       sek.onclick = (e) => { const b = e.target.closest('button'); if (b) { dr.sekme = b.dataset.s; app.ciz(); } };
       kap.appendChild(sek);
