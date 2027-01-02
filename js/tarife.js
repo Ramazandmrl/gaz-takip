@@ -811,7 +811,7 @@
     const e = fiyatEkrani({ ay, son: ay, idler: s ? [s.id] : T.seriler().filter((x) => x.grup === 'boru').map((x) => x.id), alan, gAnahtar: 'pg', kalici: false, degisti: yaz });
     kutu = e.ic; kutu.classList.add('fiyat-detay', 'tg-pencere');
     kutu.querySelector('.tg-dugme').appendChild(GT.paylas.buton(e.paylas, 'Pencereyi paylaş'));
-    return u.modal({ baslik: adi(sonu), birim: rozet(alan), icerik: kutu, genis: true, sigdir: true, butonlar: [{ yazi: 'Fiyatlar sayfasında aç →', deger: 'gecmis', sayfa: true }].concat(GT.app.salt ? [] : [{ yazi: 'Fiyatları düzenle →', deger: 'git', sayfa: true }]) })
+    return u.modal({ baslik: adi(sonu), birim: rozet(alan), icerik: kutu, genis: true, sigdir: true, butonlar: (GT.yetki.gor('fiyatGecmis') ? [{ yazi: 'Fiyatlar sayfasında aç →', deger: 'gecmis', sayfa: true }] : []).concat(GT.app.telSalt || !GT.yetki.gor('fiyatBotas') ? [] : [{ yazi: 'Fiyatları düzenle →', deger: 'git', sayfa: true }]) })
       .then((v) => {
         if (!v) return;
         const x = v === 'gecmis' ? e.durum() : null;
