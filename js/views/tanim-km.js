@@ -26,11 +26,11 @@
     if (!kodlar.includes(d.kmSirket)) d.kmSirket = null;
     const sAd = (k) => (k ? `${k} ${GT.satis.sirketAd(k)}` : 'Genel'), yz = (v) => String(v === null || v === undefined ? '' : v).trim();
     const uyar = (x) => { const q = kucuk(d.kmAra).trim(); return (d.kmSirket === null || d.kmSirket === undefined || x.sirket === d.kmSirket) && (!q || kucuk(`${x.kod} ${x.ad} ${x.il} ${x.sap}`).includes(q)); };
-    const ust = u.el(`<div><div class="cizgi-ara km-ara"><input type="search" placeholder="Kod, ad, il ara" aria-label="Kar merkezi ara" value="${u.esc(d.kmAra || '')}">${K.kayitli() && !GT.app.salt ? '<button type="button" class="btn" data-i="sap">SAP listesine dön</button>' : ''}<button type="button" class="btn" data-i="xl">⬇ Excel</button><span class="km-pay"></span></div>
+    const ust = u.el(`<div><div class="cizgi-ara km-ara"><input type="search" placeholder="Kod, ad, il ara" aria-label="Kar merkezi ara" value="${u.esc(d.kmAra || '')}">${K.kayitli() && !GT.app.telSalt && GT.yetki.var('satisgrup', 'd') && GT.yetki.var('satisgrup', 's') ? '<button type="button" class="btn" data-i="sap">SAP listesine dön</button>' : ''}<button type="button" class="btn" data-i="xl">⬇ Excel</button><span class="km-pay"></span></div>
       <div class="km-cip" role="group" aria-label="Şirket">${[[null, 'Tümü']].concat(kodlar.map((k) => [k, sAd(k)])).map(([k, a], i) => `<button type="button" class="kd-cip${(d.kmSirket ?? null) === k ? ' aktif' : ''}" data-n="${i}" aria-pressed="${(d.kmSirket ?? null) === k}">${u.esc(a)} <small>${k === null ? tum.length : tum.filter((x) => x.sirket === k).length}</small></button>`).join('')}</div></div>`);
     const say = new Map(); tum.forEach((x) => { const a = x.sirket + '|' + kucuk(x.ad); say.set(a, (say.get(a) || 0) + 1); });
     GT.tanimListe.ciz(kap, {
-      id: 'kar-merkezleri', ad: 'Kar merkezleri', tekil: 'kar merkezi', veri: () => K.liste(), anahtar: (r) => String(r.kod), sakla: (l) => K.sakla(l), ust, suz: uyar, yok: 'Bu aramaya uyan kar merkezi yok',
+      id: 'kar-merkezleri', yk: 'satisgrup', ad: 'Kar merkezleri', tekil: 'kar merkezi', veri: () => K.liste(), anahtar: (r) => String(r.kod), sakla: (l) => K.sakla(l), ust, suz: uyar, yok: 'Bu aramaya uyan kar merkezi yok',
       sira: (a, b) => String(a.kod).localeCompare(String(b.kod), 'tr', { numeric: true }),
       sutunlar: () => [
         { b: 'Kod', k: 'kod', tip: 'text', w: 80, yer: 'Kod' }, { b: 'Kar merkezi', k: 'ad', tip: 'text', w: 190, yer: 'Ad' },
@@ -105,7 +105,7 @@
     const d = D(), iller = Object.keys(L.taban), bizimIl = new Set(B.map((s) => s.il)), yn = L.yeniAy(), son = L.sonBakis(), I = GT.simge;
     const S = iller.map((il) => ({ il, sinif: bizimIl.has(il) ? 'lim-biz' : '', sol: [u.esc(il)], duz: [il] }));
     const baska = B.filter((s) => s.baska);
-    const ust = u.el(`<div class="tn-ust lim-ust"><div class="lim-dur"><b>${u.ayAd(yn)}</b><span>${L.yeniMi(yn) ? 'yeni liste geçerli' : 'Botaş’ın 12 aylık listesi geçerli, bu ay için yeni liste yok'}</span></div><span class="tn-sag">${son ? `<small>Son bakış ${u.tarih(son)} ${u.saat(new Date(son))}</small>` : ''}<button type="button" class="y-dugme" data-l="ayr">${I('bag')}Ayrıntı ve Kaynak</button><button type="button" class="y-dugme" data-l="xl">${I('excel')}Excel</button>${GT.app.salt ? '' : `<button type="button" class="y-dugme dolu" data-l="gun">${I('yenile')}Güncelle</button>`}</span></div>`);
+    const ust = u.el(`<div class="tn-ust lim-ust"><div class="lim-dur"><b>${u.ayAd(yn)}</b><span>${L.yeniMi(yn) ? 'yeni liste geçerli' : 'Botaş’ın 12 aylık listesi geçerli, bu ay için yeni liste yok'}</span></div><span class="tn-sag">${son ? `<small>Son bakış ${u.tarih(son)} ${u.saat(new Date(son))}</small>` : ''}<button type="button" class="y-dugme" data-l="ayr">${I('bag')}Ayrıntı ve Kaynak</button><button type="button" class="y-dugme" data-l="xl">${I('excel')}Excel</button>${GT.app.telSalt || !GT.yetki.var('limit', 'd') ? '' : `<button type="button" class="y-dugme dolu" data-l="gun">${I('yenile')}Güncelle</button>`}</span></div>`);
     ust.onclick = async (e) => {
       const b = e.target.closest('[data-l]'); if (!b || b.disabled) return;
       if (b.dataset.l === 'ayr') { limitAyrinti(); return; }
@@ -194,7 +194,7 @@
     const oz = (k) => (alan === 'tt' ? X.tarifeOz(k) : hesap ? '' : k), simdi = (k) => (alan === 'tt' ? X.tarifeAd(k) : hesap ? GT.h.hesapAd(k) : X.sinifAd(k));
     const sira = alan === 'tt' ? (a, b) => X.TARIFE.indexOf(a.k) - X.TARIFE.indexOf(b.k) : hesap ? (a, b) => a.k.localeCompare(b.k) : (a, b) => u.karsilastir(a.k, b.k);
     GT.tanimListe.ciz(kap, {
-      id: 'satis-' + alan, ad, tekil: alan === 'hs' ? 'hesap sınıfı' : alan === 'tt' ? 'tarife tipi' : 'hesap', anahtar: (r) => r.k, sira, silme: false,
+      id: 'satis-' + alan, yk: 'satisgrup', ad, tekil: alan === 'hs' ? 'hesap sınıfı' : alan === 'tt' ? 'tarife tipi' : 'hesap', anahtar: (r) => r.k, sira, silme: false,
       veri: () => X.gruplarAlan(alan).map((x) => Object.assign({}, x, { ad: simdi(x.k) })),
       sutunlar: () => (hesap ? [
         { b: 'Hesap', k: 'k', tip: 'roText', w: 110 }, { b: 'Hesap adı', k: 'ad', tip: 'text', w: 300, yer: 'Hesap adı' },
