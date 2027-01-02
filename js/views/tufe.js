@@ -2,14 +2,12 @@
    v47 (kullanıcı istedi):
    - Üstte iki sekme: liste ve Karşılaştır (js/tufe-karsi.js). Liste 1994'ten bugüne ay ay aşağı uzar; yıl satırlarını ya da ayları
      kapatan düğmeler tablonun üstündedir, satırda aç / kapat yoktur.
-   - Kilit iki kademelidir: en üstteki kilit açılınca her ayın yanında bir kilit belirir; o ayın kilidi açılınca yalnız o satır yazılır olur.
-     Kapanmış (kilitli) bir ayın hesabını değiştirecek kayıtta ayrıca onay sorulur (E.islet). Resmî değer her zaman geri gelebilir.
+   - v83 (kullanıcı istedi: kilit yok): her ayın yanındaki kalem o satırı yazılır yapar; ✓ Kaydet ile kaydedilir. Resmî değer her zaman geri gelebilir.
    - "SKB" etiketi iki ay önceki TÜFE'de (SKB değerlemesi), "GB" etiketi cari ayın TÜFE'sinde (güvence bedeli değerlemesi).
    - Excel'den yükle ve Excel şablonu: js/tufe-excel.js.
    v48: SKB ve GB aynı renkte küçük simge; tablolar sıkılaştı.
    v54 (kullanıcı istedi):
-   - Üst kısım tek sıra: başlık, sekmeler, Excel, paylaş ve sağ uçta iki küçük kilit (Sayfa / Program). Ne işe yaradıkları üzerlerine gelince yazar;
-     geçmiş ayların uzun "kilitli" şeridi bu sayfada çizilmez (kilitSimge), yerini Program kilidi alır.
+   - Üst kısım tek sıra: başlık, sekmeler, Excel, paylaş.
    - Listede önce yıl, sonra ay. Yılın adına tıklanınca yalnız o yıl açılır / kapanır (iki listede birden); sayfa yeniden çizilmez, bakılan yıl yerinde kalır.
    - Satırın üzerine gelince aynı ay iki listede de renklenir. Tıklayınca seçilir (Ctrl: ekle / çıkar, Shift: aralık, ok tuşları); Ctrl+C, Kopyala
      ya da sürükleme başlıklarıyla birlikte verir, rakamlar Excel'e sayı olarak gider.
@@ -35,9 +33,6 @@
     skb: (ay) => `<b class="te-cip skb" title="${u.esc(u.ayAd(ay))} SKB'si (sistem kullanım bedeli) bu ayın TÜFE'si ile hesaplanır. LNG/CNG hizmet bedeli de öyle."><i>${u.esc(u.ayKisa(ay))} </i>SKB</b>`,
     gb: (ay) => `<b class="te-cip gb" title="${u.esc(u.ayAd(ay))} GB'si (güvence bedeli) bu ayın TÜFE'si ile hesaplanır."><i>${u.esc(u.ayKisa(ay))} </i>GB</b>`,
   };
-  /** Ay kilidi ve sağ üstteki iki kilit: kilitli kırmızı, açık yeşil (js/ikon.js) */
-  const KILIT = (acik) => GT.ikon(acik ? 'kilit-acik' : 'kilit');
-  const ASMA = (acik) => GT.ikon(acik ? 'kilit-acik' : 'kilit', 'te-asma');
   const O = () => { const d = (GT.app.durum.tufe = GT.app.durum.tufe || {}); for (const k of ['acik', 'taslak', 'kapali']) if (!d[k]) d[k] = {}; if (!d.sec) d.sec = { l: {}, son: null, uc: null }; if (!d.yl) d.yl = []; return d; };
 
   // ---------------------------------------------------------------------
@@ -67,10 +62,10 @@
     else if (acik) {
       tip = 'bekler';
       bas = `${u.ayAd(a)} TÜFE'si açıklandı${r === null ? '' : `: ${yz(r)}`}`;
-      alt = salt ? 'Programa henüz işlenmedi (bilgisayardan güncellenir).' : `Programda henüz yok. ${GT.app.izleme() ? 'Önce “Veri gir” düğmesine, sonra ' : GT.app.anaKilitli() ? 'Önce sağ üstteki kilidi açın, sonra ' : ''}Güncelle'ye basın: rakam çekilir ve TÜFE'nin kullanıldığı her yere işlenir.`;
+      alt = salt ? 'Programa henüz işlenmedi (bilgisayardan güncellenir).' : `Programda henüz yok. Güncelle'ye basın: rakam çekilir ve TÜFE'nin kullanıldığı her yere işlenir.`;
     } else { tip = 'tamam'; bas = `TÜFE güncel: ${s ? `${u.ayAd(s)} ${yz(sd)}` : '–'}`; alt = u.esc(sira); }
     const k = u.el(`<section class="te-serit ${tip}" aria-live="polite"><i class="te-ik" aria-hidden="true">${tip === 'tamam' ? '✓' : '!'}</i><div class="te-ser-y"><b>${u.esc(bas)}</b><span>${alt}</span></div>
-      ${salt ? '' : `<button type="button" class="te-guncelle"${GT.app.girisOz()}>${IKON}<span>Güncelle</span></button>`}</section>`);
+      ${salt ? '' : `<button type="button" class="te-guncelle">${IKON}<span>Güncelle</span></button>`}</section>`);
     const d = k.querySelector('.te-guncelle');
     if (d) { if (o.suren) calisiyor(k); d.onclick = () => guncelle(k); }
     return k;
@@ -83,7 +78,7 @@
   }
   async function guncelle(k) {
     const o = O(), app = GT.app;
-    if (o.suren || !app.anaKontrol()) return;
+    if (o.suren) return;
     o.suren = {}; o.sonuc = null; calisiyor(k);
     let r;
     try {
@@ -93,7 +88,7 @@
         r.islenen.push({ ay: r.olagandisi.ay, ek: u.ayKaydir(r.olagandisi.ay, E.gecikme()), oran: r.olagandisi.oran, nereden: ['TCMB'] }); r.olagandisi = null;
       }
     } catch (e) { r = null; } finally { o.suren = null; }
-    o.sonuc = r ? sonucYaz(r) : { tip: 'bekler', bas: 'Güncellenemedi', alt: 'Beklenmeyen bir sorun oldu; rakamı elle de yazabilirsiniz: sağ üstteki Sayfa kilidini, sonra ayın yanındaki kilidi açın.' };
+    o.sonuc = r ? sonucYaz(r) : { tip: 'bekler', bas: 'Güncellenemedi', alt: 'Beklenmeyen bir sorun oldu; rakamı elle de yazabilirsiniz: ayın yanındaki kaleme basın.' };
     o.sonuc.son = E.sonGirilen();
     if (r && r.islenen.length) { for (const x of r.islenen) { delete o.acik['tufe|' + x.ay]; delete o.taslak['tufe|' + x.ay]; } u.toast(`✓ ${r.islenen.map((x) => `${u.ayAd(x.ay)} TÜFE ${yz(x.oran)}`).join(', ')} programa işlendi`, 'ok'); }
     if (app.sayfa === 'tufe') { app.ciz(); const d = document.querySelector('.te-guncelle'); if (d) d.focus({ preventScroll: true }); if (r && r.islenen.length) parlat(r); }
@@ -106,12 +101,11 @@
   function sonucYaz(r) {
     const n2 = r.islenen.flatMap((x) => x.nereden), nereden = r.islenen.every((x) => x.nereden.length === 2) ? 'TCMB ve hakediş.org aynı rakamı veriyor' : n2.includes('TCMB') ? 'Kaynak: TCMB' : n2.includes('hakediş.org') ? 'Kaynak: hakediş.org' : 'İnternetten okunamadı; programın içindeki resmî liste kullanıldı';
     const fark = r.farkli.length ? ` <b class="te-uyar">Dikkat: ${r.farkli.map((x) => `${u.ayAd(x.ay)} programda ${yz(x.prog)}, TCMB'de ${yz(x.tcmb)}`).join('; ')}.</b>` : '';
-    if (r.celiski) return { tip: 'bekler', bas: `${u.ayAd(r.celiski.ay)}: iki kaynak farklı`, alt: `TCMB ${yz(r.celiski.oran)}, hakediş.org endeksi ${yz(r.celiski.endeks)} veriyor. Kaydedilmedi; doğru rakamı ayın yanındaki kilidi açıp yazın.` };
-    if (r.kilitli) return { tip: 'bekler', bas: `${u.ayAd(r.kilitli.ek)} kilitli`, alt: `${u.ayAd(r.kilitli.ay)} TÜFE'si bu ayın hizmet bedelini değiştirir. Önce o ayın kilidini açın, sonra yeniden Güncelle'ye basın.` };
-    if (r.olagandisi) return { tip: 'bekler', bas: `${u.ayAd(r.olagandisi.ay)} kaydedilmedi`, alt: `Okunan oran ${yz(r.olagandisi.oran)}. Doğru rakamı ayın yanındaki kilidi açıp yazabilirsiniz.` };
+    if (r.celiski) return { tip: 'bekler', bas: `${u.ayAd(r.celiski.ay)}: iki kaynak farklı`, alt: `TCMB ${yz(r.celiski.oran)}, hakediş.org endeksi ${yz(r.celiski.endeks)} veriyor. Kaydedilmedi; doğru rakamı ayın yanındaki kaleme basıp yazın.` };
+    if (r.olagandisi) return { tip: 'bekler', bas: `${u.ayAd(r.olagandisi.ay)} kaydedilmedi`, alt: `Okunan oran ${yz(r.olagandisi.oran)}. Doğru rakamı ayın yanındaki kaleme basıp yazabilirsiniz.` };
     if (r.islenen.length) return { tip: 'tamam', bas: `${r.islenen.map((x) => `${u.ayAd(x.ay)} TÜFE ${yz(x.oran)}`).join(', ')} programa işlendi`, alt: `${r.islenen.map((x) => `${u.ayAd(x.ek)} hesabında <b>${car(x.oran)}</b> kullanılacak`).join(', ')}. ${nereden}.${fark}` };
     const a = E.bekleyen()[0];
-    if (r.cevrimdisi) return { tip: 'bekler', bas: 'İnternetten okunamadı', alt: `Bağlantıyı kontrol edip yeniden deneyin ya da sağ üstteki Sayfa kilidini, sonra ayın yanındaki kilidi açıp rakamı elle yazın. <a href="${KAYNAK.tcmb}" target="_blank" rel="noopener">TCMB ↗</a> <a href="${KAYNAK.tuik}" target="_blank" rel="noopener">TÜİK ↗</a>` };
+    if (r.cevrimdisi) return { tip: 'bekler', bas: 'İnternetten okunamadı', alt: `Bağlantıyı kontrol edip yeniden deneyin ya da ayın yanındaki kaleme basıp rakamı elle yazın. <a href="${KAYNAK.tcmb}" target="_blank" rel="noopener">TCMB ↗</a> <a href="${KAYNAK.tuik}" target="_blank" rel="noopener">TÜİK ↗</a>` };
     if (E.aciklandi(a)) return { tip: 'bekler', bas: `${u.ayAd(a)} henüz yayımlanmamış`, alt: `TCMB'de ve hakediş.org'da son ay ${u.ayAd(r.son)}. Biraz sonra yeniden deneyin.${fark}` };
     const n = (GT.S.ana.tufe || []).filter((x) => GT.h.tufeDegisim(x.ay) !== null).length;
     return { tip: r.farkli.length ? 'bekler' : 'tamam', bas: `TÜFE güncel: ${u.ayAd(E.sonGirilen())} ${yz(GT.h.tufeDegisim(E.sonGirilen()))}`, alt: `Yeni açıklanan ay yok${r.farkli.length ? '.' : `; programdaki ${n} ayın hepsi TCMB ile aynı.`}${fark} Sıradaki: ${u.esc(u.ayAd(a))}, ${u.esc(tarihUzun(E.aciklama(a)))}.` };
@@ -128,7 +122,7 @@
     return { e03, e25, d, yil };
   }
 
-  /** Yarım kalan satırı denetler ve kaydeder → kaydedildiyse (ya da değişiklik yoksa) true. Sayfa açık olmasa da çalışır (ana kilit, Çıkış) */
+  /** Yarım kalan satırı denetler ve kaydeder → kaydedildiyse (ya da değişiklik yoksa) true. Sayfa açık olmasa da çalışır (Çıkış) */
   async function satirKaydet(k) {
     const o = O(), [seri, a] = k.split('|'), T = seri === 'tufe', kutu = `input[data-seri="${seri}"][data-ay="${a}"]`, kapat = () => { delete o.acik[k]; delete o.taslak[k]; };
     const bk = T && (a > (E.sonGirilen() || '') || E.bekleyen(GT.h.tufeKaynakAy(GT.app.sonAy())).includes(a)), m = o.taslak[k] || (bk ? E.hazir(a) : null);
@@ -144,9 +138,9 @@
     u.toast(`🔒 ${u.ayAd(a)} ${AD[seri]} ${yz(E.aylik(seri, a))} kaydedildi${ek ? `; ${u.ayAd(ek)} hesabında kullanılır` : ''}`, 'ok');
     return true;
   }
-  /** Kilidi açık ve değiştirilmiş ama kaydedilmemiş satırlar, eskiden yeniye ('tufe|2026-11') */
+  /** Değiştirilmiş ama kaydedilmemiş satırlar, eskiden yeniye ('tufe|2026-11') */
   const yarimSatirlar = () => { const o = O(); return Object.keys(o.taslak).filter((k) => o.acik[k]).sort((p, q) => p.split('|')[1].localeCompare(q.split('|')[1])); };
-  GT.tufeTaslak = { // v60: js/kilit.js kullanır
+  GT.tufeTaslak = { // v60: js/cikis.js kullanır
     liste: () => yarimSatirlar().map((k) => {
       const [seri, a] = k.split('|');
       return {
@@ -155,11 +149,10 @@
         geriAl: () => { const o = O(); delete o.acik[k]; delete o.taslak[k]; return true; },
       };
     }),
-    kilitle() { const o = O(); o.kilit = false; o.acik = {}; o.taslak = {}; },
   };
 
   function alanlar(ay) {
-    const app = GT.app, H = GT.h, o = O(), salt = !!app.salt, duz = !salt && !!o.kilit && !app.anaKilitli();
+    const app = GT.app, H = GT.h, o = O(), salt = !!app.salt, duz = !salt;
     const ka = H.tufeKaynakAy(ay), bek = E.bekleyen(H.tufeKaynakAy(app.sonAy())), sonK = E.sonGirilen() || '';
     const bekler = (a) => a > sonK || bek.includes(a); // programa henüz girilmemiş TÜFE ayı
     const acikMi = (seri, a) => duz && !!o.acik[`${seri}|${a}`];
@@ -174,10 +167,10 @@
 
     const kutu = (seri, a, alan, v, ad) => `<td class="gr"><input class="gi tf-gi" type="text" inputmode="decimal" autocomplete="off" data-seri="${seri}" data-ay="${a}" data-alan="${alan}" value="${ok(v) ? u.fmt(v, 2) : ''}" aria-label="${u.esc(`${u.ayAd(a)} ${AD[seri]} ${ad}`)}"></td>`;
     const hc = (v, f, s = '', c = '') => `<td class="${s}"${c ? ` data-c="${c}"` : ''}>${ok(v) ? f(v) : bos}</td>`;
-    /** Satırın ilk iki hücresi: yıl, sonra ay (yanında kilit, "Kas 26 SKB" simgesi ve uyarı) */
+    /** Satırın ilk iki hücresi: yıl, sonra ay (yanında kalem, "Kas 26 SKB" simgesi ve uyarı) */
     function ayBas(seri, a, ek = '') {
       const ac = acikMi(seri, a), ad = u.ayAd(a), r = E.elleMi(seri, a);
-      const kl = duz ? `<button type="button" class="te-rk${ac ? ' acik' : ''}" data-kilit="${seri}|${a}" aria-pressed="${ac}" aria-label="${u.esc(`${ad} ${AD[seri]}: ${ac ? 'açık, kilitle' : 'kilitli, aç'}`)}" title="${ac ? 'Açık. Kaydedip kilitlemek için tıklayın' : `Kilitli. ${u.esc(ad)} ${AD[seri]} rakamını değiştirmek için açın`}">${KILIT(ac, 15)}</button>` : '';
+      const kl = duz ? `<button type="button" class="te-rk${ac ? ' acik' : ''}" data-duz="${seri}|${a}" aria-pressed="${ac}" aria-label="${u.esc(`${ad} ${AD[seri]}: ${ac ? 'kaydet' : 'düzenle'}`)}" title="${ac ? 'Kaydet' : `${u.esc(ad)} ${AD[seri]} rakamını değiştir`}">${GT.simge('kalem')}</button>` : '';
       return `<th class="te-y" scope="row" data-ad="${u.esc(ad)}">${a.slice(0, 4)}</th><td class="te-m"><span class="te-ayh">${kl}<span>${u.AYLAR[+a.slice(5) - 1]}</span>${seri === 'tufe' ? (a === ka ? CIP.skb(ay) : '') + (a === ay ? CIP.gb(ay) : '') : ''}${r !== null ? `<i class="te-elle" title="Elle değiştirildi. TÜİK'in rakamı: ${en(r)}" aria-label="elle değiştirildi">✎</i>` : ''}${ek}</span></td>`;
     }
     /** Ekranda (ve kopyada) görünen rakamlar; programa girilmemiş ama açıklanmış ay hazır değeriyle */
@@ -209,7 +202,7 @@
       if (!ok(d)) return `${not}Aylık oranı ya da ${a >= '2005-01' ? 'iki endeksten birini' : 'endeksi'} yazın; diğerleri hesaplanır.`;
       if (Math.abs(d) > (a < '2003-01' ? 0.3 : 0.15)) return `<b class="te-uyar">Aylık değişim ${yz(d)} çıkıyor; rakamı kontrol edin.</b>`;
       const r = E.dene(() => E.duzelt('tufe', a, m)).degisen, ek = E.etki(a);
-      if (r.length) return `${not}Hesabı değişir: ${r.map((x) => `<b>${u.esc(u.ayAd(x.ay))}</b> ${yz(x.o)} → <b>${yz(x.y)}</b>${x.kilitli ? ' 🔒' : ''}`).join(', ')}.`;
+      if (r.length) return `${not}Hesabı değişir: ${r.map((x) => `<b>${u.esc(u.ayAd(x.ay))}</b> ${yz(x.o)} → <b>${yz(x.y)}</b>`).join(', ')}.`;
       if (bekler(a) && ek) return `${not}<b>${u.esc(u.ayAd(ek))}</b> hesabında <b>${car(d)}</b> kullanılacak.`;
       return `${not}Programdaki hiçbir ayın hesabını değiştirmez.`;
     }
@@ -312,7 +305,7 @@
       const n = Object.keys(S.l).length;
       b.classList.toggle('dolu', n > 0);
       b.innerHTML = n ? `<b>${secOzet()} seçildi</b><button type="button" class="te-kop" data-kopyala>Kopyala</button><button type="button" class="te-kapa" data-secsil title="Seçimi kaldır (Esc)" aria-label="Seçimi kaldır">✕</button><span class="te-ipucu">Ctrl+C ya da Excel'e sürükleyin</span>`
-        : `<span class="te-ipucu">${duz ? 'Değiştirmek istediğiniz ayın yanındaki kilidi açın' : 'Kopyalamak için aya tıklayın (Ctrl: birden fazla)'}</span>`;
+        : `<span class="te-ipucu">${duz ? 'Değiştirmek istediğiniz ayın yanındaki kaleme basın' : 'Kopyalamak için aya tıklayın (Ctrl: birden fazla)'}</span>`;
     }
     function secOzet() {
       const l = Object.keys(S.l), p = ['tufe', 'ufe'].map((seri) => { const x = l.filter((k) => seriOf(k) === seri), y = x.filter((k) => k.length < 10).length, a = x.length - y; return x.length ? `${AD[seri]} ${[a ? `${a} ay` : '', y ? `${y} yıl` : ''].filter(Boolean).join(', ')}` : ''; });
@@ -397,26 +390,12 @@
       return m;
     }
     const kapat = (k) => { delete o.acik[k]; delete o.taslak[k]; };
-    const kaydet = async (k) => { if (await satirKaydet(k)) ciz(`[data-kilit="${k}"]`); };
-    // v76: rakamı olan ay yalnız düzeltme açıkken açılır; açıklanıp programa girilmemiş ay doğrudan girilir
-    const dolu = (k) => { const [seri, a] = ayir(k); return ok(E.deger(seri, a)) && !(seri === 'tufe' && E.bekleyen().includes(a)) && !GT.app.duzeltAcik('ana') && !GT.app.yeniSatir({ ay: a }); };
-    async function kilit(k) { if (o.acik[k]) { await kaydet(k); return; } if (dolu(k)) { GT.app.doluUyar(); return; } o.acik[k] = true; ciz(ilkKutu(k)); }
-    async function resmiyeDon(k) { const [seri, a] = ayir(k); if (await E.islet(() => E.duzelt(seri, a, null))) { kapat(k); u.toast(`${u.ayAd(a)} ${AD[seri]} TÜİK'in rakamına döndü: ${en(E.deger(seri, a))}`, 'ok'); ciz(`[data-kilit="${k}"]`); } }
+    const kaydet = async (k) => { if (await satirKaydet(k)) ciz(`[data-duz="${k}"]`); };
+    async function duzenle(k) { if (o.acik[k]) { await kaydet(k); return; } o.acik[k] = true; ciz(ilkKutu(k)); }
+    async function resmiyeDon(k) { const [seri, a] = ayir(k); if (await E.islet(() => E.duzelt(seri, a, null))) { kapat(k); u.toast(`${u.ayAd(a)} ${AD[seri]} TÜİK'in rakamına döndü: ${en(E.deger(seri, a))}`, 'ok'); ciz(`[data-duz="${k}"]`); } }
     async function sil(a) {
       if (!(await u.onay(`${u.ayAd(a)} TÜFE kaydı silinsin mi? ${u.ayAd(u.ayKaydir(a, E.gecikme()))} hesabında TÜFE artışı kalmaz.`, { evet: 'Sil', tehlike: true }))) return;
       if (await E.islet(() => { GT.S.ana.tufe = GT.S.ana.tufe.filter((x) => x.ay !== a); })) { kapat('tufe|' + a); ciz(); }
-    }
-    /** En üstteki kilit: kapanırken yarım kalan giriş varsa sorulur */
-    async function anaKilit() {
-      if (!app.anaKontrol()) return;
-      if (!o.kilit) { o.kilit = true; if (ayYok()) o.kapali = {}; ciz('.te-kld.sayfa'); return; }
-      const yarim = yarimSatirlar();
-      if (yarim.length) {
-        const c = await u.modal({ baslik: 'Kaydedilmemiş değişiklik', icerik: `<p>${yarim.map((k) => { const [s, a] = ayir(k); return u.esc(`${u.ayAd(a)} ${AD[s]}`); }).join(', ')} değiştirildi ama kaydedilmedi.</p>`, butonlar: [{ yazi: 'Geri dön', deger: null }, { yazi: 'Kaydetme', deger: 'at' }, { yazi: 'Kaydet ve kilitle', tip: 'ana', deger: 'kaydet' }] });
-        if (!c) return;
-        if (c === 'kaydet') for (const k of yarim) if (!(await satirKaydet(k))) { ciz(ilkKutu(k)); return; }
-      }
-      o.kilit = false; o.acik = {}; o.taslak = {}; ciz('.te-kld.sayfa');
     }
     kok.addEventListener('input', (e) => { if (e.target.matches('.tf-gi')) canli(e.target); });
     kok.addEventListener('change', (e) => {
@@ -427,12 +406,12 @@
     });
     kok.addEventListener('keydown', (e) => {
       if (!e.target.matches('.tf-gi')) return; const k = `${e.target.dataset.seri}|${e.target.dataset.ay}`;
-      if (e.key === 'Enter') { e.preventDefault(); kaydet(k); } else if (e.key === 'Escape') { e.preventDefault(); kapat(k); ciz(`[data-kilit="${k}"]`); }
+      if (e.key === 'Enter') { e.preventDefault(); kaydet(k); } else if (e.key === 'Escape') { e.preventDefault(); kapat(k); ciz(`[data-duz="${k}"]`); }
     });
     kok.addEventListener('focusin', (e) => { if (e.target.matches('.tf-gi')) e.target.select(); });
     kok.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-      if (d.kilit) kilit(d.kilit); else if (d.kaydet) kaydet(d.kaydet); else if (d.vazgec) { kapat(d.vazgec); ciz(`[data-kilit="${d.vazgec}"]`); } else if (d.resmi) resmiyeDon(d.resmi); else if (d.sil) sil(d.sil);
+      if (d.duz) duzenle(d.duz); else if (d.kaydet) kaydet(d.kaydet); else if (d.vazgec) { kapat(d.vazgec); ciz(`[data-duz="${d.vazgec}"]`); } else if (d.resmi) resmiyeDon(d.resmi); else if (d.sil) sil(d.sil);
       else if (d.seri) { o.seri = d.seri; kok.dataset.seri = o.seri; kok.querySelectorAll('.te-sec button').forEach((x) => x.setAttribute('aria-pressed', x === b)); } else if (d.gizle) gizle(d.gizle); else if (d.yilac) yilAc(d.yilac); else if ('yilhepsi' in d) { yilSec([]); yd.focus({ preventScroll: true }); } else if ('yilpen' in d) yilPen(yp.hidden); else if (d.yy) yilSec(o.yl.includes(d.yy) ? o.yl.filter((y) => y !== d.yy) : o.yl.concat(d.yy)); else if (d.yson) yilSec(yillar.slice(0, +d.yson));
       else if ('kopyala' in d) { const v = kopyaVeri(); if (v) u.kopyala(v.html, v.metin).then((x) => u.toast(x ? kopyaYazi(v) : 'Kopyalanamadı', x ? 'ok' : 'hata')); } else if ('secsil' in d) { S.l = {}; secGoster(); }
     });
@@ -459,7 +438,7 @@
     for (const [k, seri] of [[kT, 'tufe'], [kU, 'ufe']]) k.querySelector('.te-pay').appendChild(GT.paylas.buton(() => ({ ust: GT.ozet.baslik(), baslik: AD[seri], alt: seri === 'tufe' ? 'Tüketici fiyatları · TÜİK' : 'Yurt içi üretici fiyatları · TÜİK', bolumler: [bolum(seri)], not: not(seri), dosya: `${seri === 'tufe' ? 'tufe' : 'yi-ufe'}-${ay}` })));
     if (!salt) cubuk.querySelector('.te-iki-pay').appendChild(GT.paylas.buton(ikiModel, 'İkisini paylaş'));
     cubukYaz();
-    return { k: kok, bolum, ikiModel, not, bek, anaKilit, hazirla: () => { secGoster(); hizala(kok); } };
+    return { k: kok, bolum, ikiModel, not, bek, hazirla: () => { secGoster(); hizala(kok); } };
   }
   /** Yan yana dururken iki alanın satırları aynı hizada kalsın (giriş satırı açılınca yükseklik değişir) */
   function hizala(kok) {
@@ -526,26 +505,6 @@
     return u.modal({ baslik: hz ? 'LNG / CNG hizmet bedelleri' : 'Sistem kullanım bedeli', icerik: ic, genis: true, sigdir: true, butonlar: [] });
   }
 
-  /** Sayfanın sağ üstündeki küçük kilitler: Sayfa (TÜFE / Yİ-ÜFE rakamları); geçmiş bir ay seçiliyse yanında o ayın kilidi ("Ağu 26").
-      Açıklama üzerine gelince çıkar. v60: "Program" adı üst çubuktaki ana kilide geçti; o kapalıyken ikisi de açılmaz */
-  function kilitler(ay, sayfaKilit) {
-    const app = GT.app, o = O(), A = u.esc(u.ayAd(ay)), gecmis = ay < app.sonAy(), ana = app.anaKilitli(), pAcik = !app.kilitli(ay), sAcik = !!o.kilit && !ana, oz = app.girisOz();
-    const once = 'Önce sağ üstteki program kilidini açın; sonra ';
-    const dg = (tur, ad, acik, bas, yazi, ek = '') => `<span class="te-kl"><button type="button" class="te-kld ${tur}${acik ? ' acik' : ''}" data-kl="${tur}" aria-pressed="${!acik}" aria-label="${ad} kilidi: ${acik ? 'açık' : 'kilitli'}" aria-describedby="te-kl-${tur}"${ek}>${ASMA(acik)}<span>${ad}</span></button><span class="te-balon" role="tooltip" id="te-kl-${tur}"><b>${bas}</b>${yazi}</span></span>`;
-    const k = u.el(`<span class="te-kilitler">${dg('sayfa', 'Sayfa', sAcik, sAcik ? 'Bu sayfa açık' : 'Sadece bu sayfanın kilidini açar', sAcik ? 'Değiştirmek istediğiniz ayın yanındaki kilidi açın. İşiniz bitince buraya tıklayıp yeniden kilitleyin.' : `TÜFE ve Yİ-ÜFE rakamları yanlışlıkla değişmesin diye kapalıdır. ${ana ? once + 'buraya tıklayınca' : 'Tıklayınca'} her ayın yanında küçük bir kilit çıkar; hangisini açarsanız yalnız o ay değişir.`, oz)}${
-      !gecmis ? ''
-        : pAcik ? dg('ay', u.ayKisa(ay), true, `${A} açık`, 'Bütün sayfalarda bu ayın rakamları değiştirilebilir; kimin ne zaman değiştirdiği kaydedilir. İşiniz bitince tıklayıp yeniden kilitleyin.')
-          : dg('ay', u.ayKisa(ay), false, `${A} kilitli`, `Bütün sayfalarda bu ayın fiyat ve alış rakamları kapalıdır. ${ana ? once + 'buraya tıklayınca' : 'Tıklayınca'} yalnız ${A} düzenlemeye açılır.`, oz)}</span>`);
-    k.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-kl]'); if (!b) return;
-      if (b.dataset.kl === 'sayfa') sayfaKilit(); else if (gecmis) { if (pAcik) app.kilitle(ay); else app.kilitAc(ay); }
-    });
-    // Esc balonu kapatır; fare düğmeden ayrılınca yeniden açılabilir
-    k.addEventListener('keydown', (e) => { if (e.key === 'Escape') k.classList.add('sus'); });
-    for (const ev of ['mouseleave', 'focusout']) k.addEventListener(ev, () => k.classList.remove('sus'));
-    return k;
-  }
-
   /** Sağdaki bölüm (k) ekrandan uzunsa: kendi içinde kaymaz, sayfayla birlikte iner ve çıkar. Aşağı kayarken sonu ekranın altına gelince, yukarı
       kayarken başı üst çubuğun altına gelince orada durur. Yön değişince bulunduğu yer üst boşluk olarak yazılır, böylece hiç sıçramaz */
   function yapistir(k, g, liste) {
@@ -574,7 +533,6 @@
 
   GT.sayfalar.tufe = {
     ayBagli: true,
-    kilitSimge: true, // v54: uzun kilit şeridi yerine başlıktaki küçük kilitler (v60: geçmiş ayın kilidi ayın adını taşır)
     // açılış görünümü (js/gorunum.js): yalnız açık sekmenin seçimleri. Son yıl ve hazır karşılaştırmalar adıyla yazılır: yeni ay / yıl gelince kayar
     gorunum: {
       durum: O,
@@ -600,14 +558,13 @@
       g.classList.toggle('te-yalniz', sek0 === 'yer');
       kap.append(serit(), g);
       if (!app.salt) {
-        const xl = u.el('<span class="te-xl-dg"><button type="button" class="btn te-xl-ana" data-xl="aktar" title="Bütün TÜFE ve Yİ-ÜFE rakamlarını (1994\'ten bugüne) Excel dosyası olarak indirir">' + GT.ikon.yazida('indir') + 'Excel\'e aktar</button><button type="button" class="btn" data-xl="yukle"' + app.girisOz() + ' title="Doldurulan Excel dosyasını okur; önce değişecek rakamları gösterir">' + GT.ikon.yazida('yukle') + 'Excel\'den yükle</button><button type="button" class="btn" data-xl="sablon" title="Doldurup geri yüklemek için bütün aylarla dolu Excel dosyasını indirir">' + GT.ikon.yazida('excel') + 'Excel şablonu</button></span>');
-        xl.onclick = async (e) => { const b = e.target.closest('[data-xl]'); if (!b) return; if (b.dataset.xl === 'aktar') E.excel.aktar(); else if (b.dataset.xl === 'sablon') E.excel.indir(); else if (app.anaKontrol() && await E.excel.sec()) { o.acik = {}; o.taslak = {}; o.sonuc = null; if (app.sayfa === 'tufe') app.ciz(); } };
+        const xl = u.el('<span class="te-xl-dg"><button type="button" class="btn te-xl-ana" data-xl="aktar" title="Bütün TÜFE ve Yİ-ÜFE rakamlarını (1994\'ten bugüne) Excel dosyası olarak indirir">' + GT.ikon.yazida('indir') + 'Excel\'e aktar</button><button type="button" class="btn" data-xl="yukle" title="Doldurulan Excel dosyasını okur; önce değişecek rakamları gösterir">' + GT.ikon.yazida('yukle') + 'Excel\'den yükle</button><button type="button" class="btn" data-xl="sablon" title="Doldurup geri yüklemek için bütün aylarla dolu Excel dosyasını indirir">' + GT.ikon.yazida('excel') + 'Excel şablonu</button></span>');
+        xl.onclick = async (e) => { const b = e.target.closest('[data-xl]'); if (!b) return; if (b.dataset.xl === 'aktar') E.excel.aktar(); else if (b.dataset.xl === 'sablon') E.excel.indir(); else if (await E.excel.sec()) { o.acik = {}; o.taslak = {}; o.sonuc = null; if (app.sayfa === 'tufe') app.ciz(); } };
         arac.append(xl);
       }
       if (app.salt && sek0 === 'liste') arac.appendChild(GT.paylas.buton(a.ikiModel, 'İkisini paylaş'));
       arac.appendChild(GT.paylas.buton(() => ({ ust: GT.ozet.baslik(), baslik: 'TÜFE ve Yİ-ÜFE', vurgu: u.ayAd(ay), alt: 'TÜİK endeksleri', birimler: null,
         bolumler: [Object.assign(y.bolum(), { baslik: 'TÜFE nerede kullanılıyor' }), Object.assign(a.bolum('tufe'), { baslik: 'TÜFE · tüketici fiyatları' }), Object.assign(a.bolum('ufe'), { baslik: 'Yİ-ÜFE · yurt içi üretici fiyatları' })], not: a.not('tufe'), dosya: `tufe-ufe-${ay}` }), 'Sayfayı paylaş'));
-      if (!app.salt) arac.append(kilitler(ay, a.anaKilit));
       if (sek0 === 'yer') return;
       a.hazirla(); if (!app.salt) yapistir(y.k, g, a.k);
       let gen = 0;
