@@ -127,11 +127,10 @@
   /** O aya ve sayfaya geç, satırı göster ve ilk giriş kutusuna odaklan */
   function git(it, H) {
     const app = GT.app;
-    // v45: satırın kilidi açık gelir; boş kayıt eklenmez
-    const hedef = it.tufeAy && app.anaKilitli() ? { sekme: 'liste', kapali: {} } : it.tufeAy ? { sekme: 'liste', kapali: {}, kilit: true, acik: Object.assign({}, (app.durum.tufe || {}).acik, { ['tufe|' + it.tufeAy]: true }) } : Object.assign({}, it.filtre || {}, it.sayfa === 'fiyatlar' && !app.anaKilitli() ? { kilit: true } : {}); // v62: program açıksa sayfa kilidi açık gelir
+    // v45: satır girişe açık gelir; boş kayıt eklenmez
+    const hedef = it.tufeAy ? { sekme: 'liste', kapali: {}, acik: Object.assign({}, (app.durum.tufe || {}).acik, { ['tufe|' + it.tufeAy]: true }) } : Object.assign({}, it.filtre || {});
     if (app.ay !== H.ay || app.yil) { app.ay = H.ay; app.yil = null; localStorage.setItem('gt.ay', H.ay); app.ayDoldur(); }
-    app.gir(it.sayfa, hedef);
-    app.anaKontrol(); // v60: program kilitliyse satır gösterilir, kilidin yeri söylenir
+    app.git(it.sayfa, hedef);
     // telefonda pencere sayfayı kapatmasın: küçülür
     if (window.matchMedia && window.matchMedia('(max-width: 820px)').matches && !H.kucuk) { H.kucuk = true; yaz(H); ciz(); }
     if (it.satir) setTimeout(() => vurgula(it.sayfa, it.satir, 0), 80);
