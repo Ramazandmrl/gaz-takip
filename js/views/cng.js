@@ -222,7 +222,7 @@
       const app = GT.app, h = GT.h, dr = durum();
       app.baslik(kap, 'LNG / CNG alışları', `${u.ayAd(ay)} · birim fiyat = Botaş fiyatı + ÖTV + hizmet bedeli`, [
         GT.kontrol.dugme(ay),
-        { duzen: true, yazi: '＋ Lokasyon', tik: () => GT.kabuk.ayarAc('lokasyonlar') },
+        { duzen: true, yk: GT.yetki.gor('lokasyonlar') ? 'lokasyonlar.e' : 'ayar.e', yazi: '＋ Lokasyon', tik: () => GT.kabuk.ayarAc('lokasyonlar') },
         { yazi: '⬇ Excel', tik: () => excel(ay) },
       ]);
       kap.appendChild(GT.endeks.serit(ay)); // v46: hizmet bedeline uygulanan TÜFE
