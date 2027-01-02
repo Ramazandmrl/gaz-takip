@@ -147,7 +147,7 @@
     const x = u.el(`<div class="tufe-serit"><b class="ts-et">TÜFE</b>
       <span class="ts-b"><small>${u.esc(u.ayAd(ay))} hesabında kullanılan</small><span>${u.esc(u.ayAd(ka))} <b>${t === null ? 'girilmedi' : yz(t)}</b>${t === null ? '' : ` <i>× ${u.fmt(1 + t, 4)}</i>`}</span></span>
       ${s && s !== ka ? `<span class="ts-b"><small>güncel TÜFE</small><span>${u.esc(u.ayAd(s))} <b>${yz(H.tufeDegisim(s))}</b></span></span>` : ''}
-      ${bek && !GT.app.salt ? `<span class="ts-b bekler"><small>açıklandı, programda yok</small><span>${u.esc(u.ayAd(b))}${E.resmiOran(b) === null ? '' : ` <b>${yz(E.resmiOran(b))}</b>`}</span></span>` : ''}
+      ${bek && !GT.app.telSalt && GT.yetki.var('tufe', 'd') ? `<span class="ts-b bekler"><small>açıklandı, programda yok</small><span>${u.esc(u.ayAd(b))}${E.resmiOran(b) === null ? '' : ` <b>${yz(E.resmiOran(b))}</b>`}</span></span>` : ''}
       <button type="button">TÜFE sayfası ›</button></div>`);
     x.querySelector('button').onclick = () => GT.app.git('tufe');
     return x;
