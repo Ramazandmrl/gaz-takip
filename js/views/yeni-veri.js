@@ -29,8 +29,10 @@
     ekle('odeme', 'odeme', 'kart', 'Ödeme işaretleri', ['surer', '18 / 25 ve tedarikçi ödemeleri'], ['odeme'], 'odemeler');
     return l;
   });
+  /** v84: kişinin gördüğü ve giriş yapabildiği setler (js/yetki.js) */
+  const Z = GT.yetki, gorunen = (s) => Z.gor(Z.KUTU[s.id]), girer = (s) => !app.telSalt && (Z.var(Z.KUTU[s.id], 'd') || Z.var(Z.KUTU[s.id], 'e'));
   /** Girilmeyi bekleyen veri setleri (son açılan ay) */
-  N.eksikSayisi = () => N.setler(app.sonAy()).filter((s) => s.d[0] === 'gir').length;
+  N.eksikSayisi = () => N.setler(app.sonAy()).filter((s) => s.d[0] === 'gir' && gorunen(s) && girer(s)).length;
 
   // ---------------- kutular ----------------
   /** Kutunun rakamları: [büyük, altındaki] */
@@ -47,9 +49,9 @@
   const KDV = { botas: 1, lng: 1, revize: 1, odeme: 1 };
   const DURUM = { dolu: ['Dolu', 'iyi', 'onay'], gir: ['Eksik', 'uy', 'kalem'], bekle: ['Bekliyor', '', 'saat'], yok: ['Rapor Yok', '', 'belge'], surer: ['', '', ''] };
   function kutu(s, ay) {
-    const [d, yazi] = s.d, [ad, sn, ik] = DURUM[d], r = RAKAM[s.id](ay), ac = d !== 'bekle' || s.id === 'tufe', yazar = !app.salt && !['satis', 'odeme'].includes(s.id);
+    const [d, yazi] = s.d, [ad, sn, ik] = DURUM[d], r = RAKAM[s.id](ay), ac = d !== 'bekle' || s.id === 'tufe', yazar = girer(s) && !['satis', 'odeme'].includes(s.id);
     const kd = KDV[s.id] ? `<span class="y-kdvy">${B(kdvAd())}</span>` : s.id === 'satis' ? '<span class="y-kdvy">KDV Hariç</span>' : '';
-    const dug = !ac ? '' : `<span class="y-dugme${d === 'gir' && !app.salt ? ' dolu' : ''}">${B(!yazar ? 'Aç' : d === 'gir' ? 'Veri gir' : s.dug || 'Aç')}${I('sag')}</span>`, et = ac ? 'button' : 'div';
+    const dug = !ac ? '' : `<span class="y-dugme${d === 'gir' && yazar ? ' dolu' : ''}">${B(!yazar ? 'Aç' : d === 'gir' ? 'Veri gir' : s.dug || 'Aç')}${I('sag')}</span>`, et = ac ? 'button' : 'div';
     return `<${et} class="y-kutu y-vkut" data-yr="${s.r}" data-durum="${d}"${ac ? ` type="button" data-ysayfa="${s.sayfa}"${s.hedef ? ` data-yhedef="${esc(JSON.stringify(s.hedef))}"` : ''}` : ''}><span class="bas"><span class="y-ikon">${I(s.ik)}</span><em>${B(s.ad)}</em>${ad ? `<span class="y-drm ${sn}">${I(ik)}${ad}</span>` : ''}</span>
       <span class="d1">${r[0]}${s.id === 'odeme' ? kd : ''}</span><span class="d2">${r[1] ? r[1] + kd : '&nbsp;'}</span><span class="alt">${C(yazi)}</span>
       <span class="vk-alt"><span class="vk-yer" title="Bu veri değişince birlikte değişen bölümler">${s.yer.map((y) => `<span><i data-yr="${y}"></i>${K.BOL[y][0]}</span>`).join(' ')}</span>${dug}</span></${et}>`;
@@ -57,18 +59,19 @@
 
   /** Ay kapanışı (v77: ana sayfadan Rapor'a; v81: Rapor bütünüyle görsel olunca buraya): seçili ayın kutucukları */
   function kapanis(ay) {
+    if (!Z.sayfa('takip')) return '';
     const f = (s, ad, ik) => { const k = Y.kapanis(s, ay); return k.toplam ? { kucuk: 1, r: 'raporlar', ik, gr: Y.renk(s), ad: esc(ad), d: ['%' + Math.round(k.oran * 100)], oran: k.oran * 100, alt: k.dolu === k.toplam ? 'tamam' : `<b>${k.toplam - k.dolu}</b> kutucuk kaldı`, git: 'kapanis:' + s } : null; };
     const l = [f('tum', 'Bütün işler', 'onay')].concat(Y.gruplar().map((g) => f(g.id, g.ad, 'bina'))).filter(Boolean); if (!l.length) return '';
     return N.bolum('Kapanış', ayAd(ay), N.kutular(l.concat([{ kucuk: 1, r: 'raporlar', ik: 'liste', ad: 'Kapanış Takip', d: ['Aç'], alt: 'işaretleme ve takvim', sayfa: 'takip' }]), 4, 'veri:kapanis'), '', 'kapanis');
   }
 
   function veri(kap) {
-    const ay = K.ay(), l = N.setler(ay), eks = l.filter((s) => s.d[0] === 'gir').length, dolu = l.filter((s) => s.d[0] === 'dolu').length, n = l.length - 1;
+    const ay = K.ay(), l = N.setler(ay).filter(gorunen), sy = l.filter((s) => s.id !== 'odeme'), eks = sy.filter((s) => s.d[0] === 'gir').length, dolu = sy.filter((s) => s.d[0] === 'dolu').length, n = sy.length, yazan = l.some(girer);
     const du = (ad, oz, ik, sn = '', ip = '') => `<button type="button" class="y-dugme${sn}" ${oz}${ip ? ` title="${ip}"` : ''}>${ik ? I(ik) : ''}${B(ad)}</button>`;
-    const kural = app.salt ? `<div class="y-kural">${I('telefon')}<span>Telefonda yalnız görüntülenir; giriş bilgisayardan yapılır.</span></div>`
-      : `<div class="y-kural y-vdur">${I(eks ? 'kalem' : 'onay')}<span class="vd-y"><b>${eks ? `${eks} veri bekliyor` : 'Bekleyen veri yok'}</b><small>${ayAd(ay)} · ${dolu} / ${n} veri dolu</small></span><span class="vd-cub" aria-hidden="true">${l.slice(0, n).map((s) => `<i class="${s.d[0]}" title="${B(s.ad)}"></i>`).join('')}</span></div>`;
+    const kural = !n ? '' : app.telSalt ? `<div class="y-kural">${I('telefon')}<span>Telefonda yalnız görüntülenir; giriş bilgisayardan yapılır.</span></div>`
+      : `<div class="y-kural y-vdur">${I(eks ? 'kalem' : 'onay')}<span class="vd-y"><b>${eks ? `${eks} veri bekliyor` : 'Bekleyen veri yok'}</b><small>${ayAd(ay)} · ${dolu} / ${n} veri dolu${yazan ? '' : ' · yalnız görüntüleme'}</small></span><span class="vd-cub" aria-hidden="true">${sy.map((s) => `<i class="${s.d[0]}" title="${B(s.ad)}"></i>`).join('')}</span></div>`;
     const kutular = kutuYeri('kutu', l.map((s) => ({ id: s.id, k: 3, min: 3, ad: B(s.ad), sinif: '', html: () => kutu(s, ay) })), 4);
-    ciz(kap, `${kdvDug()}${du('Veri kontrolü', 'data-yis="kontrol"', 'hedef', '', 'Eksik giriş, olağan dışı miktar ve Kayıt ile Ödemeler karşılaştırması')}`, [`<section class="y-ustbol">${kural}${kutular}</section>`, kapanis(ay)], null);
+    ciz(kap, `${kdvDug()}${!Z.gor('kontrol') ? '' : du('Veri kontrolü', 'data-yis="kontrol"', 'hedef', '', 'Eksik giriş, olağan dışı miktar ve Kayıt ile Ödemeler karşılaştırması')}`, [`<section class="y-ustbol">${kural}${kutular}</section>`, kapanis(ay)], null);
   }
   GT.sayfalar.veri = sayfa(veri);
 })();
