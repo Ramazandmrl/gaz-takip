@@ -171,7 +171,22 @@
     let kalan = tutar;
     return taksitler.map((t, i) => { const v = i === taksitler.length - 1 ? kalan : tutar * t.oran; kalan -= v; return v; });
   };
-  h.sirketler = () => (S().ana.sirketler || []).filter((s) => s.aktif !== false).slice().sort((a, b) => (a.sira || 0) - (b.sira || 0));
+  /** Ayarlar'daki etkin şirketlerin tümü (giriş ekranlarının seçim listeleri) */
+  h.tumSirketler = () => (S().ana.sirketler || []).filter((s) => s.aktif !== false).sort((a, b) => (a.sira || 0) - (b.sira || 0));
+  const sayiVar = (o) => (typeof o === 'number' ? o !== 0 : !!o && typeof o === 'object' && Object.values(o).some(sayiVar));
+  /** v83 (kullanıcı istedi): verisi (Botaş miktarı, LNG / CNG alışı ya da revize) olan şirketlerin adları */
+  h.verili = () => bellek('verili', () => {
+    const v = new Set();
+    for (const d of Object.values(S().donem)) {
+      if (!d) continue;
+      for (const [ad, b] of Object.entries(d.botas || {})) if (!v.has(ad) && sayiVar(b)) v.add(ad);
+      for (const r of d.cng || []) if (sayiVar(r.m) || r.sm3 || r.tutar) v.add(h.lokasyon(r.lok).sirket);
+      for (const r of d.revize || []) if (r.sirket) v.add(r.sirket);
+    }
+    return v;
+  });
+  /** Raporların, kutuların ve denetimlerin şirketleri: verisi olmayan şirket (ör. yalnız tanımlanmış olan) hiçbirinde görünmez. Hiç veri yoksa hepsi */
+  h.sirketler = () => bellek('sirketler', () => { const l = h.tumSirketler(), v = h.verili(), r = l.filter((s) => v.has(s.ad)); return r.length ? r : l; }).slice();
   h.odemeBotas = (ay) => bellek('ob|' + ay, () => {
     const tk = h.taksitler(ay);
     const satirlar = h.sirketler().map((s) => {
@@ -186,6 +201,10 @@
     return { taksitler: tk, satirlar, gruplar, toplam: topla(satirlar) };
   });
   h.tedarikci = (ad) => (S().ana.tedarikciler || []).find((t) => t.ad === ad) || { ad };
+  /** BOTAŞ'ın hesapları (Ayarlar › Tedarikçiler): k153 / s153 Konut ve Serbest alışı, k621 / s621 maliyeti, h740 */
+  h.botasHesap = () => { const b = h.tedarikci('BOTAŞ'), a = ayarlar().hesaplar || {}; return { k153: b.hesap || a.botasKonut || '', s153: b.hesapB || a.botasSerbest || '', k621: b.hesap621 || '', s621: b.hesap621B || '', h740: b.hesap740 || '' }; };
+  /** Hesap kodunun adı (ana.hesapAd); adı girilmemişse '' */
+  h.hesapAd = (kod) => ((S().ana.hesapAd || {})[String(kod || '').trim()] || '');
   h.odemeCng = (ay) => bellek('oc|' + ay, () => {
     const harita = new Map();
     for (const r of h.cngAy(ay)) {
