@@ -56,10 +56,7 @@
   }
 
   // ---------- kayıt formu ----------
-  const DURUM_ALANI = ['odeme', 'durum', 'kod'];
   async function kayitFormu(ay, mevcut) {
-    if (!GT.app.anaKontrol()) return;
-    if (mevcut && !GT.app.kilitKontrol(mevcut.ay)) return;
     const r = mevcut ? mevcut.rec : { mDonem: ay, donem: u.ayKaydir(ay, -2), gaz: 'CNG', durum: '', odeme: '' };
     const ic = u.el(`<div class="form">
       <label>Maliyet (muhasebe) dönemi<input type="month" name="mDonem" value="${u.esc(r.mDonem || ay)}"></label>
@@ -97,7 +94,6 @@
       }],
     });
     if (!sonuc) return;
-    if (!GT.app.kilitKontrol(sonuc.mDonem)) return;
     const s = sirketBul(sonuc.sirket);
     const yeni = {
       sk: s ? s.sk : r.sk, sirket: sonuc.sirket, gaz: sonuc.gaz, ted: sonuc.ted, donem: sonuc.donem,
@@ -120,7 +116,6 @@
 
   // ---------- toplu yapıştır ----------
   async function topluYapistir(ay) {
-    if (!GT.app.anaKontrol()) return;
     const ic = u.el(`<div>
       <p>Excel'deki <b>revize</b> sayfasından satırları kopyalayıp aşağıya yapıştırın. Sütun sırası Excel'deki gibidir:</p>
       <p class="kucuk soluk">${EXCEL_SIRASI.map(u.esc).join(' · ')}</p>
@@ -165,18 +160,15 @@
     });
     if (!r) return;
     const aylar = new Set();
-    const kilitli = r.filter((rec) => GT.app.kilitli(rec.mDonem));
-    const eklenecek = r.filter((rec) => !GT.app.kilitli(rec.mDonem));
     // Excel'deki sıra korunsun: ters sırayla en üste ekle
-    eklenecek.slice().reverse().forEach((rec) => { kayitEkle(rec.mDonem, rec); aylar.add(rec.mDonem); });
+    r.slice().reverse().forEach((rec) => { kayitEkle(rec.mDonem, rec); aylar.add(rec.mDonem); });
     aylar.forEach((a) => GT.store.donemDegisti(a));
-    u.toast(`${eklenecek.length} revize kaydı eklendi` + (kilitli.length ? ` · ${kilitli.length} kayıt kilitli ayda olduğu için eklenmedi (${Array.from(new Set(kilitli.map((x) => u.ayAd(x.mDonem)))).join(', ')})` : ''), kilitli.length ? 'uyari' : 'ok');
+    u.toast(`${r.length} revize kaydı eklendi`, 'ok');
     GT.app.ciz();
   }
 
   // ---------- toplu işlem (görünen kayıtlar) ----------
   async function topluIslem(liste) {
-    if (!GT.app.anaKontrol()) return;
     if (!liste.length) { u.toast('Görünen kayıt yok'); return; }
     const ic = u.el(`<div><p>Filtrede görünen <b>${liste.length}</b> kayda uygulanacak.</p><div class="form">
       <label>Ödeme durumu<select name="odeme">${u.secenekler(L().odemeDurumu || [], '', '(değiştirme)')}</select></label>
@@ -186,12 +178,6 @@
       <label style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--kirmizi)"><input type="checkbox" name="sil"> Bu kayıtları sil</label></div>`);
     const r = await u.modal({ baslik: 'Toplu işlem', icerik: ic, butonlar: [{ yazi: 'Vazgeç', deger: null }, { yazi: 'Uygula', tip: 'ana', deger: (c) => { const o = {}; u.$$('[name]', c).forEach((e) => { o[e.name] = e.type === 'checkbox' ? e.checked : e.value; }); return o; } }] });
     if (!r) return;
-    // kilitli aylardaki kayıtlar atlanır (ödeme/durum/kod bir önceki ayda da açıktır)
-    const tamKilit = r.sil || r.fd;
-    const tum = liste;
-    liste = tum.filter((x) => (tamKilit ? !GT.app.kilitli(x.ay) : !GT.app.durumKilitli(x.ay)));
-    if (liste.length < tum.length) u.toast(`${tum.length - liste.length} kayıt kilitli ayda olduğu için atlandı`, 'uyari');
-    if (!liste.length) return;
     const aylar = new Set(liste.map((x) => x.ay));
     if (r.sil) {
       if (!(await u.onay(`${liste.length} revize kaydı silinecek. Emin misiniz?\n(Silinen kayıtlar GitHub geçmişinden geri alınabilir.)`, { evet: 'Sil', tehlike: true }))) return;
@@ -302,11 +288,9 @@
       const g = u.el('<div></div>');
       kap.appendChild(g);
       const hs = (x) => GT.h.revizeHesap(x.rec);
-      // satır kilidi: kaydın bulunduğu ay kilitliyse alanlar kapalı; ödeme/durum/kod bir önceki ayda da açık
-      const acik = (x, k) => (DURUM_ALANI.includes(k) ? !app.durumKilitli(x.ay) : !app.kilitli(x.ay));
       const sutunlar = [
           { b: 'Şirket', k: 'sirket', tip: 'sel', sec: (GT.S.ana.sirketler || []).map((s) => s.ad), w: 110 },
-          { b: '', k: '_d', tip: 'btn', yazi: '✎', aciklama: 'Kaydı düzenle', tik: (x) => (app.anaKilitli() || app.duzeltAcik(x.ay) || app.yeniSatir(x.rec) ? kayitFormu(ay, x) : app.doluUyar()) },
+          { b: '', k: '_d', tip: 'btn', yazi: '✎', aciklama: 'Kaydı düzenle', tik: (x) => kayitFormu(ay, x) },
           { b: 'Maliyet dön.', k: 'mDonem', tip: 'text', fmt: (v) => u.ayKisa(v), w: 80 },
           { b: 'Gaz türü', k: 'gaz', tip: 'sel', sec: L().gazTuru || [] },
           { b: 'Tedarikçi', k: 'ted', tip: 'sel', sec: () => tedAdlari() },
@@ -324,16 +308,8 @@
           { b: 'Ödeme', k: 'odeme', tip: 'sel', sec: L().odemeDurumu || [] },
           { b: 'Fatura kod', k: 'kod', tip: 'text' },
       ];
-      for (const s of sutunlar) {
-        if (!['num', 'text', 'sel'].includes(s.tip)) continue;
-        s.duzen = (x) => acik(x, s.k); s.serbest = DURUM_ALANI.includes(s.k);
-        if (['gs', 'ds', 'gt', 'dt'].includes(s.k)) s.dolu = () => true; // kayıtlı revizede 0 da girilmiş bir tutardır
-        s.sinif = (x) => (acik(x, s.k) ? '' : 'kilitli');
-      }
       GT.grid.ciz(g, {
         satirlar: goster, altToplam: true, bos: 'Filtreye uyan revize kaydı yok',
-        kilitli: false, duzeltme: (x) => app.duzeltAcik(x.ay),
-        satirSinif: (x) => (app.ayKilitli(x.ay) ? 'kilitli-satir' : ''),
         sutunlar,
         al(x, s) {
           if (['fs', 'ft', 'fatura', 'kdvli', 'not'].includes(s.k)) return hs(x)[s.k];
@@ -345,7 +321,6 @@
           if (s.k === 'mDonem') {
             const a = u.ayParse(v);
             if (!a) { u.toast('Geçersiz dönem: ' + v, 'hata'); return; }
-            if (a !== x.ay && !app.kilitKontrol(a)) return;
             if (a !== x.ay) { degisenAylar.add(x.ay); tasi(x, a); }
           } else if (s.k === 'donem') {
             const a = u.ayParse(v);
